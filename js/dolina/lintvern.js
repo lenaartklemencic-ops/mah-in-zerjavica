@@ -14,11 +14,7 @@ Dolina.lintvern=function(K){
         rock('plain',j%2?jade:emerald,i*r,.122,z,.192,.57,.53,.2,i*.34,i*.27);
         if(j>4)pole('plain',ivory,.192*i,.54-(j-5)*.069,z,.083,.005,.35,5,-.51,0,-.31*i)
       }
-      for(const j of [-1,1]){
-        const p=[.48*i,-.05,j*.72],q=[.8*i,-.39,j*.72-.5],r=[.64*i,-.51,j*.72-.87];
-        line('plain',emerald,p,q,.218,.153,8);line('plain',jade,q,r,.161,.084);
-        for(let l=-1;l<=1;l++)line('plain',ivory,r,[r[0]+l*.086,-.56,r[2]-.216],.042,.002)
-      }
+
       line('plain',0x382f37,[.47*i,.45,.05],[.74*i,-.1,.05],.052);
       line('metal',brass,[.66*i,.05,.05],[.66*i,.04,.32],.023)
     }
@@ -141,11 +137,17 @@ Dolina.lintvern=function(K){
     local.position.set(x,y,z);local.rotation.set(rx,ry,rz,'YXZ');local.scale.set(w,h,d);local.updateMatrix();
     put(m,mat.multiplyMatrices(base.matrix,local.matrix))
   }
+  const paw=model(({line,s})=>{
+    line('plain',emerald,[0,0,0],[.09,-.42,-.22],.213,.148,8);
+    line('plain',jade,[.09,-.42,-.22],[.05,-.89,-.06],.147,.085,7);
+    s('plain',scale,.05,-.9,.045,.276,.19,.42);
+    for(let i=-1;i<=1;i++)line('plain',ivory,[.05+i*.073,-.89,.1],[.05+i*.108,-.995,.32],.053,.002)
+  });
   const neckFrame=new T.Object3D(),pivot=new T.Vector3(...spine[0]),snout=new T.Vector3();
   const spineFrame=new T.Matrix4(),flapLag=new Float32Array(13),riseLag=new Float32Array(13);
   let prev=0,lastRide;
   function draw(s,y,t){
-    const f=s.ride,w=t*4.49,bank=f.turn*.49,dt=Math.min(.09,Math.max(0,t-prev));prev=t;
+    const f=s.ride,w=t*4.49,bank=f.turn*.49+(f.roll?f.hand*2*pi*K.ease(0,1,f.roll):0),dt=Math.min(.09,Math.max(0,t-prev));prev=t;
     if(lastRide!==f){flapLag.fill(0);riseLag.fill(0);lastRide=f}
     for(let i=12;i>=0;i--){
       const k=1-Math.exp(-dt*(i?16:9));
@@ -153,10 +155,12 @@ Dolina.lintvern=function(K){
       riseLag[i]+=((i?riseLag[i-1]:f.climb)-riseLag[i])*k
     }
     const reveal=f.phase==='mount'?K.ease(.72,1.43,f.t):1;
-    base.scale.setScalar(Math.max(.004,reveal));
-    base.position.set(s.x/32,y+.157*sin(w-.91),s.y/32);
+    const land=f.phase==='land'?K.ease(.16,.85,f.t):0;
+    base.scale.setScalar(Math.max(.004,reveal*(f.phase==='land'?1-K.ease(1.11,1.265,f.t):1)));
+    base.position.set(s.x/32,y+.157*sin(w-.91)*(1-land)-land*.07*sin(K.ease(.8,1.1,f.t)*pi),s.y/32);
     base.rotation.set(-f.climb*.16+.043*cos(w),pi/2-s.dir,bank,'YXZ');base.updateMatrix();
     put(body,base.matrix);
+    for(const i of [-1,1])for(const j of [-1,1])part(paw,.55*i,-.135,.76*j,(1-land)*1.16,.09*i,-.09*i);
     // Pitch the neck down into the slipstream; the head compensates for the wing beat.
     const thrust=K.sat(Math.abs(f.speed||0)/14.4),breath=sin(w-.56);
     const nod=.018+thrust*.082-.158*f.climb+.024*breath;
@@ -177,7 +181,7 @@ Dolina.lintvern=function(K){
     }
     part(fin,x,h,z,tilt,rot);
     flap.value=w;roll.value=f.turn;
-    unfurl.value=f.phase==='mount'?Math.min(1,Math.max(0,f.t-.8)):f.phase==='land'?Math.max(0,1-f.t):1;
+    unfurl.value=f.phase==='mount'?Math.min(1,Math.max(0,f.t-.8)):f.phase==='land'?1-K.ease(.5,1.1,f.t):1;
     for(const {entry} of wings)put(entry,base.matrix)
     return base
   }

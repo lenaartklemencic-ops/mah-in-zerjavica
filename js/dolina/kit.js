@@ -99,6 +99,23 @@ Dolina.kit = function (scene) {
   const shade=model(({part,plane})=>part(plane,'shade',0xffffff,0,.025,0,1,1,1,-pi/2));
   const glow=model(({part,plane})=>part(plane,'glow',0xffffff,0,0,0));
   const batches=new Map(),tmp=new T.Object3D(),tmpC=new T.Color(),up=new V(0,1,0);
+  // Geometry is shared. Only transitional trees use a small pool of translucent materials.
+  const fades=new WeakMap();
+  function fadeModel(shape,f){
+    if(f>=.98)return shape;
+    const k=Math.max(1,Math.min(5,Math.round(f*6)));
+    if(!fades.has(shape))fades.set(shape,[]);
+    const rows=fades.get(shape);
+    return rows[k]??=shape.map(({g,m})=>{
+      const key=m+'fade'+k;
+      if(!materials[key]){
+        const a=materials[m],b=a.clone();b.onBeforeCompile=a.onBeforeCompile;b.customProgramCacheKey=()=>a.customProgramCacheKey()+'-fade';
+        b.transparent=true;b.opacity=a.opacity*k/6;b.alphaTest=Math.min(a.alphaTest,.042);b.depthWrite=false;b.forceSinglePass=true;
+        materials[key]=b
+      }
+      return {g,m:key,far:true}
+    })
+  }
   function begin(){for(const b of batches.values())b.n=0}
   function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
     tmp.position.set(x,y,z);tmp.scale.set(size,sy,sz);tmp.rotation.set(rx,angle,rz,'YXZ');tmp.updateMatrix();
@@ -157,5 +174,5 @@ Dolina.kit = function (scene) {
     for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
     for(const t of Object.values(maps))t.dispose()
   }
-  return {T,V,pi,sat,ease,rand,color,model,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
+  return {T,V,pi,sat,ease,rand,color,model,fadeModel,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
 };

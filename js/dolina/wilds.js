@@ -28,18 +28,18 @@ Dolina.wilds=(()=>{
     return max(-.265,mud,.19-.017*island*island)
   }
   const wet=(x,z)=>bog(x,z)>.5&&mireLevel(x,z)<-.028;
-  const snow=(x,z)=>x<58||x>119||z>35?0:
-    smooth(59,73,x)*smooth(119,103,x)*smooth(34,22,z+1.05*sin(x*.51)+.51*cos(x*.87))*smooth(3,8,z);
+  const snow=(x,z)=>x<58||x>165||z>35?0:
+    smooth(59,73,x)*smooth(165,148,x)*smooth(34,22,z+1.05*sin(x*.51)+.51*cos(x*.87))*smooth(3,8,z);
   // A glacial basin under the north face, adjoining saddles and a wind-scoured
   // summit. Flatten only the inhabited shelf, the nest lip and the two portals.
   const shelves=[[91,10.3,9.42,1.96],[74,13,9.33,1.73],[100,10.6,22.15,1.79]];
   function mountain(x,z,base){
-    if(x<58||x>121||z>39||z<2)return base;
-    const belt=smooth(58,74,x)*smooth(121,102,x)*smooth(39,20,z)*smooth(3,9,z);
+    if(x<58||x>171||z>39||z<2)return base;
+    const belt=smooth(58,74,x)*smooth(171,149,x)*smooth(39,20,z)*smooth(3,9,z);
     if(!belt)return base;
     const summit=(u,v,w,d,h)=>h*max(0,1-hypot((x-u)/w,(z-v)/d))**1.25;
     const ridge=max(summit(70,13,12,16,13),summit(80,8.5,13,13,15),summit(87.6,7.3,8,7.9,20),
-      summit(100,10.6,15,16,16.9),summit(109,16,9,13,13),summit(68,23,10,12,6.6));
+      summit(100,10.6,15,16,16.9),summit(109,16,9,13,13),summit(121,11,15,20,19),summit(132,14,11,14,15),summit(144,11,16,16,23),summit(154,17,13,17,14),summit(68,23,10,12,6.6));
     const ribs=sin(x*1.6+.47*z)+.7*cos(z*1.24-.56*x)+.33*sin(x*2.85-z*.89);
     let rock=6.9+ridge+ribs*(.19+min(1,ridge/8)*.5)+.57*sin(x*.5+.37*z);
     const edge=max(74.2-x,x-92,12.85-z,z-23.35);
@@ -48,7 +48,7 @@ Dolina.wilds=(()=>{
       const f=smooth(r,r+2.6,hypot(x-u,z-v));rock=h+(rock-h)*f
     }
     const surface=base+(rock-base)*belt;
-    return x>88&&x<107&&z<23?Dolina.paths.grade(x,z,surface):surface
+    return x>88&&x<163&&z<31?Dolina.paths.grade(x,z,surface):surface
   }
   return {huts,people,finds,bog,wet,mireLevel,snow,mountain}
 })();

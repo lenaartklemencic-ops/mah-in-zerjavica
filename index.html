@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dolina.css">
   <link rel="stylesheet" href="css/chronicle.css">
+  <link rel="stylesheet" href="css/journey.css">
 </head>
 <body data-controls="dolina">
 <div id="loadingScreen" class="loading-screen">
@@ -17,8 +18,8 @@
 </div>
 <div id="mainMenu" class="main-menu hidden">
   <div class="opening"><div class="sigil"><svg viewBox="-54 -54 108 108" aria-hidden="true"><circle r="41"/><circle r="37"/><circle r="11"/><defs><path id="ray" d="M0 -51L-7 -32 0 -12 7 -32Z M0 -38V-21 M14 -36L12 -25 19 -29"/></defs><use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(135)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(225)"/><use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(315)"/></svg><span>Kronike doline Jelše</span></div>
-  <h2>Mah <em>in</em><br>žerjavica</h2><p>Enajst zgodb pod senco Triglava</p>
-  <div class="menu-actions"><button id="continueBtn">Nadaljuj pot</button><button class="only3" id="pauseBag" hidden>Nahrbtnik <kbd>I</kbd></button><button id="loadBtn">Naloži igro</button><button id="menuNewBtn">Nova igra</button><button id="settingsBtn">Nastavitve</button><button id="creditsBtn">Zasluge</button></div>
+  <h2>Mah <em>in</em><br>žerjavica</h2><p>Po sledeh starih pripovedk</p>
+  <div class="menu-actions"><button id="continueBtn">Nadaljuj pot</button><button class="only3" id="pauseBag" hidden>Nahrbtnik <kbd>I</kbd></button><button id="loadBtn">Naloži igro</button><button id="menuNewBtn">Nova igra</button><button id="settingsBtn">Nastavitve</button><button id="storiesBtn">Izročilo</button><button id="creditsBtn">Zasluge</button></div>
   </div><div id="saveSlots" class="save-slots hidden"></div>
   <div id="menuPanel" class="menu-panel hidden"></div>
 </div>
@@ -31,12 +32,15 @@
     <div class="stage" id="stage">
       <canvas id="game" width="960" height="600" aria-label="Igralni svet doline Jelše"></canvas>
       <div id="soar" hidden><div><small></small><strong>Lintvern</strong><span>✦</span></div></div>
-      <div id="flightHUD" hidden><b></b> <span>Lintvern　·　W S let　 A D obrat　 Presledek ↑　 C ↓　 Q pristanek</span></div>
+      <div id="flightHUD" hidden><b></b><strong>Lintvern</strong> <span></span></div>
       <button id="quickFood" class="only3" aria-label="Pojej hrano" title="1 · Hitro zdravljenje">
         <kbd>1</kbd><svg viewBox="0 0 42 38" width="32" height="32" aria-hidden="true"><path fill="#9e5429" stroke="#f8c677" stroke-width="1.5" d="M4 29C-3 15 24-1 35 6S35 25 24 31Q12 37 4 29Z"/><path fill="#dda14f" d="M4 24C3 13 27 1 34 8S27 23 19 27Q10 32 4 24Z"/><path fill="none" stroke="#ffe0a2" stroke-linecap="round" stroke-width="3" d="M9 17q6 0 7 6m-1-11q6 0 8 6m-1-10q6 1 7 6"/></svg><b id="foodCount">1</b>
       </button>
       <button id="quickSpell" class="only3" aria-label="Kresnica" title="2 · Kresnica · 3 s">
         <kbd>2</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><g fill="#e1ff95" stroke="#fdffbd" transform="rotate(32 21 21)"><ellipse cx="14" cy="14" rx="4" ry="10" transform="rotate(-33 14 14)" opacity=".72"/><ellipse cx="28" cy="14" rx="4" ry="10" transform="rotate(33 28 14)" opacity=".72"/><circle cx="21" cy="16" r="3" fill="#96783b"/><ellipse cx="21" cy="27" rx="5.6" ry="8" fill="#efff59"/></g></svg><b id="spellCount"></b>
+      </button>
+      <button id="quickDew" class="only3" aria-label="Vilinska rosa" title="3 · Vilinska rosa" hidden>
+        <kbd>3</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M21 3C18 13 9 18 9 25a12 12 0 0 0 24 0C33 18 25 13 21 3Z" fill="#65ceb8" stroke="#adfcef" stroke-width="2"/><path d="M16 20Q11 27 19 32M31 4V14M26 9H36" fill="none" stroke="#ecfff5" stroke-width="2"/></svg><b id="dewCount"></b>
       </button>
       <button id="panorama" hidden></button><div id="job" hidden></div>
       <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><b><u id="life"></u></b><b><u id="growth"></u></b></div></div>
@@ -54,7 +58,7 @@
       <div id="shopOverlay" class="shop-overlay hidden"><div class="shop-head"><div><small>TRGOVINA DOLINE</small><strong id="shopTitle">Trgovina</strong></div><button id="closeShop">Zapri</button></div><p id="shopGold">Bakreni: 0</p><div id="shopList" class="shop-list"></div></div>
       <div id="death" class="death hidden"><h2>Megla te je vzela</h2><p>Dolina ti ponudi še eno jutro.</p><button id="wakeBtn">Zbudi se ob ognju</button></div>
       <div id="questReward" class="quest-reward hidden" role="dialog" aria-labelledby="rewardTitle"><small id="rewardKicker">NALOGA OPRAVLJENA</small><h2 id="rewardTitle">Tri barve prepira</h2><div class="reward-seal" aria-hidden="true"><svg viewBox="0 0 80 80" width="72" height="72"><circle cx="40" cy="40" r="37" fill="#792d1c" stroke="#57200e" stroke-width="2"/><g stroke="#f4cb82" fill="none"><circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="29" stroke-dasharray="2 3"/><path d="M40 14L45 32L57 23L48 35L66 40L48 45L57 57L45 48L40 66L35 48L23 57L32 45L14 40L32 35L23 23L35 32Z" fill="#c68b4e"/><circle cx="40" cy="40" r="6" fill="#ffdf91"/></g></svg></div><p id="rewardText"></p><button id="rewardBtn">Nadaljuj pot</button></div>
-      <div class="mobile-controls" aria-label="Kontrole za dotik"><div class="dpad"><button data-key="w">▲</button><button data-key="a" aria-label="Zasuk levo">↶</button><button data-key="s">▼</button><button data-key="d" aria-label="Zasuk desno">↷</button></div><div class="touch-actions"><button class="only3" data-tap="heal" aria-label="Hrana">1</button><button class="only3" data-tap="spell" aria-label="Kresnica">2</button><button class="only3" data-tap="jump" aria-label="Skok">⇧</button><button class="only3" data-tap="crouch" aria-label="Počep" aria-pressed="false">C</button><button data-tap="interact" aria-label="Interakcija">E</button><button class="only3" data-tap="dragon" aria-label="Lintvern">Q</button><button data-tap="attack" aria-label="Napad">⚔</button></div></div>
+      <div class="mobile-controls" aria-label="Kontrole za dotik"><div class="dpad"><button data-key="w">▲</button><button data-key="a" aria-label="Levo">◀</button><button data-key="s">▼</button><button data-key="d" aria-label="Desno">▶</button></div><div class="touch-actions"><button class="only3" data-tap="heal" aria-label="Hrana">1</button><button class="only3" data-tap="spell" aria-label="Kresnica">2</button><button class="only3" data-tap="jump" aria-label="Skok">⇧</button><button class="only3" data-tap="crouch" aria-label="Počep" aria-pressed="false">C</button><button data-tap="interact" aria-label="Interakcija">E</button><button class="only3" data-tap="dragon" aria-label="Lintvern">Q</button><button data-tap="attack" aria-label="Napad">⚔</button></div></div>
     </div>
     <aside class="hud"><button class="only3" id="bagClose">Zapri ×</button>
       <section class="hero-card"><div class="hero-row"><div class="hero-avatar">K</div><div><strong>Kresnik</strong><span>potepuh doline · <b id="level">1</b>. raven</span></div><div id="coins" class="coins">● 0</div></div><label>Življenje <output id="hpText">100 / 100</output></label><div class="meter health"><i id="hpBar"></i></div><label>Izkušnje <output id="xpText">0 / 40</output></label><div class="meter xp"><i id="xpBar"></i></div></section>
@@ -74,6 +78,8 @@
 <script src="js/audio.js"></script>
 <script src="assets/vendor/three-r180.min.js"></script>
 <script src="js/dolina/kit.js"></script>
+<script src="js/dolina/province.js"></script>
+<script src="js/dolina/journey.js"></script>
 <script src="js/dolina/wilds.js"></script>
 <script src="js/dolina/land.js"></script>
 <script src="js/dolina/buildings.js"></script>

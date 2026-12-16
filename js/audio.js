@@ -24,7 +24,7 @@
     incoming.volume=crossfade?0:(muted?0:MUSIC_VOLUME);incoming.play().catch(()=>{});
     if(!crossfade){outgoing.pause();active=1-active;return}
     const started=performance.now();
-    function fade(now){if(token!==fadeToken)return;const p=Math.min(1,(now-started)/FADE_MS),soft=p*p*(3-2*p),target=muted?0:MUSIC_VOLUME;incoming.volume=target*soft;outgoing.volume=target*(1-soft);if(p<1)requestAnimationFrame(fade);else{outgoing.pause();outgoing.currentTime=0;active=1-active}}
+    function fade(now){if(token!==fadeToken)return;const p=Math.min(1,(now-started)/FADE_MS),soft=p*p*(3-2*p),target=muted?0:fighting?.053:MUSIC_VOLUME;incoming.volume=target*soft;outgoing.volume=target*(1-soft);if(p<1)requestAnimationFrame(fade);else{outgoing.pause();outgoing.currentTime=0;active=1-active}}
     requestAnimationFrame(fade);
   }
   function env(time,duration,volume){const g=ctx.createGain();g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(volume,time+.018);g.gain.exponentialRampToValueAtTime(.0001,time+duration);g.connect(sfxBus);return g}
@@ -88,5 +88,27 @@
     timber:()=>{tone(113,.43,'triangle',.19,-75);noise(.44,.16)},
     crumble:()=>{noise(.38,.178);tone(95,.29,'sine',.16,-46)},
     pickup:()=>{tone(450,.08,'sine',.12,210);setTimeout(()=>tone(720,.11,'sine',.09,150),70)},sword:()=>{noise(.055,.1);tone(260,.09,'sawtooth',.07,280)},hit:()=>{noise(.085,.3);tone(92,.09,'square',.2,-38)},goblin:()=>tone(145,.12,'square',.1,-30),hurt:()=>tone(175,.2,'sawtooth',.17,-105),heal:()=>[0,80,160].forEach((t,i)=>setTimeout(()=>tone(420+i*125,.14,'sine',.09,75),t)),quest:()=>[0,120,250].forEach((t,i)=>setTimeout(()=>tone([392,523,659][i],.3,'triangle',.1,28),t)),talk:()=>tone(255+Math.random()*48,.045,'square',.025,-12),level:()=>[0,90,180,300].forEach((t,i)=>setTimeout(()=>tone([330,440,550,740][i],.24,'triangle',.1,45),t)),ui:()=>tone(520,.06,'sine',.06,80)};
-  window.GameAudio={init,play(name){if(!muted&&sounds[name])sounds[name]()},setRegion(next){if(!musicFiles[next]||next===region)return names[region];region=next;if(ctx)startTrack(musicFiles[region],true);return names[region]},trackName(){return names[region]},toggle(){init();muted=!muted;fadeToken++;for(const p of players)p.volume=muted?0:(p===players[active]?MUSIC_VOLUME:0);if(!muted)players[active].play().catch(()=>{});return !muted}};
+  // A 7/8 ostinato, bowed drone and skin drums. Schedule against the audio clock.
+  let nextBeat=0,beat=0,fighting=false;
+  function battle(on){
+    if(!ctx)return;
+    if(fighting!==on){
+      fighting=on;beat=0;nextBeat=ctx.currentTime;
+      players[active].volume=muted?0:on?.053:MUSIC_VOLUME
+    }
+    if(!on||muted)return;
+    nextBeat=Math.max(ctx.currentTime,nextBeat);
+    while(nextBeat<ctx.currentTime+.095){
+      const offset=nextBeat-ctx.currentTime,i=beat%7,bar=Math.floor(beat/7)%4;
+      const root=[73.42,73.42,65.41,69.3][bar];
+      if(!i){tone(root,.94,'triangle',.29,-1,offset);tone(1.49*root,.91,'triangle',.14,2,offset)}
+      if(i===0||i===2||i===4){
+        tone(148,.23,'sine',.51,-99,offset);rustle(740,110,.135,.11,offset)
+      }
+      tone(root*[2,3,2,2.38,3,3.56,3][i],.157,'triangle',.18,-2,offset);
+      if(i===6)rustle(2200,450,.124,.084,offset);
+      beat++;nextBeat+=.167
+    }
+  }
+  window.GameAudio={init,battle,play(name){if(!muted&&sounds[name])sounds[name]()},setRegion(next){if(!musicFiles[next]||next===region)return names[region];region=next;if(ctx)startTrack(musicFiles[region],true);return names[region]},trackName(){return names[region]},toggle(){init();muted=!muted;fadeToken++;for(const p of players)p.volume=muted?0:(p===players[active]?(fighting?.053:MUSIC_VOLUME):0);if(!muted)players[active].play().catch(()=>{});return !muted}};
 })();

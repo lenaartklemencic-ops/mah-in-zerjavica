@@ -1,0 +1,104 @@
+/* Vezava kronike */
+#loadingScreen {
+  background:linear-gradient(to top,#080f11fa 0%,#091213bd 19%,transparent 52%),url('../assets/izrocilo.jpg') center 38% / cover no-repeat,#131c1c;
+  align-content:end;justify-items:center;cursor:pointer;padding:0 12px clamp(18px,5vh,68px);
+}
+#loadingScreen .sun-wheel{display:none}
+#loadingScreen .loading-copy{width:min(730px,95vw);padding:0 10px;text-shadow:0 2px 6px #000}
+#loadingScreen .loading-copy small{color:#ffd994;font:600 13px 'Alegreya Sans';letter-spacing:.24em}
+#loadingScreen .loading-copy h2{color:#ffedc5;font:600 clamp(33px,4.7vw,68px)/1.07 Jelsa,Georgia,serif;margin:8px 0}
+#loadingScreen .loading-copy p{color:#faf0d7;margin:auto;font:clamp(16px,1.56vw,22px)/1.25 'Alegreya Sans';max-width:670px}
+#loadingScreen .loading-bar{max-width:425px;margin:17px auto 0;height:2px;background:#a27f526b}
+#loadingScreen .loading-bar i{background:linear-gradient(90deg,#935f2b,#ffde93)}
+.three .main-menu .opening>p{font:italic clamp(18px,2.4vh,24px) Jelsa,serif;letter-spacing:0;text-transform:none;color:#f1dcb6}
+.three .sigil svg path{stroke-width:2.5}
+.story-reader{color:#f7e5c4;}
+.story-reader .story-art{background:url('../assets/izrocilo.jpg') center 40%/cover;aspect-ratio:2.45;border:1px solid #aa814b}
+.three .story-reader h3,.three #menuPanel h3{margin:.5em 0;color:#ffe8b7;font:600 30px Jelsa,Georgia,serif}
+.story-reader details{padding:9px 3px;border-top:1px solid #99794875}
+.story-reader summary{cursor:pointer;color:#f4cd8e;font:600 21px Jelsa,serif}
+.three .story-reader p{font:18px/1.35 'Alegreya Sans',serif;color:#f8eaca;margin:.5em 0}
+.story-reader .sources{opacity:.74;font-style:italic}
+.three #menuPanel:not(.hidden){width:min(685px,91vw);padding:18px clamp(16px,2vw,30px);box-shadow:0 15px 65px #000b,inset 0 0 0 4px #17231f,inset 0 0 0 5px #ad8d4b70;background:linear-gradient(130deg,#28312a,#0d1817 80%);scrollbar-color:#ad8d4b #19221c}
+.three #menuPanel .display-controls,.bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 19px}
+.three #menuPanel label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:34px;color:#eddfc7;font-size:16px}
+.three #menuPanel input[type=range]{width:46%;accent-color:#e6b968}
+.three #menuPanel input{accent-color:#e6b968}
+.three #menuPanel .bindings p{grid-column:1/-1;margin:7px 0;font:15px/1.2 'Alegreya Sans';color:#c6c6ad}
+.bindings h4{font:600 22px/1.2 Jelsa,serif;color:#eccc88;margin:0 0 .22em}
+.bindings section>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 0;border-bottom:1px solid #9a7a4b41;font-size:16px}
+.three #menuPanel button{border:1px solid #9d8250;background:#282c22;color:#f4daaa;padding:5px 13px;min-width:54px;font:600 16px 'Alegreya Sans';box-shadow:none}
+.three #menuPanel button:is(:hover,:focus-visible){color:#fff3ce;background:#643b23;border-color:#ffc878}
+.three #menuPanel #panelClose{position:sticky;bottom:0;float:right;z-index:3;top:0;background:#68351f;padding:8px 19px}
+#panelClose+.story-reader{margin-top:42px}
+.three #dialogue:not(.hidden){
+  display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:20px;
+  width:min(745px,93vw);max-width:96vw;padding:20px 30px;color:#f7edcb;border-radius:3px;
+  background:linear-gradient(100deg,#1d2c25fa,#0a1515fa 75%);border:1px solid #ccaf70;
+  box-shadow:0 12px 35px #0a110ec7,inset 0 0 0 4px #0c1715,inset 0 0 0 5px #b58b465e
+}
+.three #dialogue #portrait{height:60px;width:60px;border-radius:50%;border:3px double #d0a259;background:radial-gradient(#793f23,#3d211b);color:#ffdf91;font:600 36px Jelsa,serif}
+.three #dialogue #speaker{color:#ffd791;font:600 28px/1.12 Jelsa,serif;letter-spacing:.01em}
+.three #dialogue #dialogueText{font:20px/1.27 'Alegreya Sans';color:#fcf1da;margin:6px 0 9px}
+.three #dialogue kbd,.three #rewardBtn:after{font:600 14px Georgia;display:inline-block;padding:3px 7px;border:1px solid #bd9755;background:#201e17;border-radius:4px;color:#ffe0a2}
+.three #rewardBtn:after{content:attr(data-shortcut);margin-left:11px}
+.three.bag-open .hud,.three.bag-open .hud:has(#bag.active){width:min(485px,96vw);padding:12px 16px 21px;scrollbar-color:#ae8958 #242018}
+.three .hud .tabs.expanded{position:sticky;top:-12px;background:#1a221e;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0;border-bottom:1px solid #9d8353;gap:4px}
+.three .hud .tabs.expanded button{padding:7px 0;letter-spacing:0;font:16px 'Alegreya Sans'}
+.three .hud .tabs.expanded button.active{background:#834321;color:#ffe7ab;border-color:#d6a858}
+.three #bag #inventory{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:9px;border:3px ridge #92714d;background:#31291e;box-shadow:inset 0 1px 9px #0d0a07}
+.three #bag #inventory .slot{position:relative;text-align:center;display:flex;flex-flow:column nowrap;gap:3px;justify-content:flex-start;align-items:center;padding:6px 2px;min-height:85px;background:radial-gradient(ellipse at 42% 45%,#77624a,#4c3b2b)!important;border:2px inset #80684a;border-radius:1px;box-shadow:inset 0 1px 4px #150f09;color:#ffdf96}
+.three #bag #inventory .slot .relic{flex:0 0 39px;background:none;border:none;color:#f8d68d;font:30px Georgia,serif;text-shadow:2px 2px #1a130a;line-height:39px}
+.three #bag #inventory .slot .caption{overflow-wrap:anywhere;width:100%}
+.three #bag #inventory .slot b{font:600 14px/1.03 'Alegreya Sans';color:#ffeaaf;text-shadow:1px 1px #170f08}
+.three #bag #inventory .slot small{display:none}
+.three #bag #inventory .slot .qty{position:absolute;top:2px;left:4px;font:700 14px Georgia;color:#ffff71;text-shadow:1px 1px #000}
+.three #bag #inventory .slot.equipped{border-color:#96b381}
+.three #bag #inventory .slot.equipped:after{display:block;position:absolute;top:3px;right:4px;content:'✓';font:600 14px 'Alegreya Sans';color:#d8ffac;background:none}
+.three #bag #inventory .slot:is(:hover,:focus,.selected){outline:2px solid #f4c577;outline-offset:-2px;background:radial-gradient(#957144,#4f3924)!important}
+.three .hud #bag #itemDetail{position:sticky;top:76px;background:linear-gradient(125deg,#453722,#30271c);z-index:3;box-shadow:0 4px 12px #100f0aa3;border:1px solid #b78a54}
+.three #flightHUD:not([hidden]){
+  display:flex;align-items:center;gap:12px;bottom:26px;
+  padding:10px 24px;color:#3a2615;text-shadow:none;background:radial-gradient(ellipse at 47% 55%,#f0d7a4,#c8a572 80%,#a5733e);
+  border:3px double #744726;box-shadow:0 5px 18px #24140094,inset 0 0 0 3px #e7c68c;white-space:normal;
+  font:600 16px 'Alegreya Sans';width:max-content;max-width:min(91vw,1040px)
+}
+.three #flightHUD b{color:#742c15;font:600 21px Jelsa,serif;white-space:nowrap}
+.three #flightHUD strong{order:-1;font:600 22px Jelsa,serif}
+.three #flightHUD span{border-left:1px solid #916438;padding-left:12px}
+.three #flightHUD:after{display:none}
+.three #minimapOpen canvas{border-radius:50%;filter:drop-shadow(0 3px 6px #0c130f9f)}
+.three #minimapOpen #trailHint{background:linear-gradient(90deg,transparent,#0b1614eb 15% 85%,transparent);color:#ffdda0;font:600 16px 'Alegreya Sans'}
+@media(max-width:680px){
+  .bindings,.three #menuPanel .display-controls{grid-template-columns:1fr}
+  .three #dialogue:not(.hidden){padding:15px 20px;display:block;max-height:54vh;overflow:auto}
+  .three #dialogue #portrait{display:none}
+  .three #dialogue #dialogueText{font-size:17px}
+  .three #bag #inventory{padding:5px;gap:2px}
+  .three #bag #inventory .slot b{font-size:13px}
+  .three #flightHUD:not([hidden]){bottom:109px;padding:5px 12px}
+  .three #flightHUD span{display:inline;font-size:12px}
+  .three #flightHUD strong{display:none}
+  #loadingScreen{background-position:center 25%}
+}
+@media(max-height:600px){
+  .three .menu-actions button{padding-top:3px;padding-bottom:3px}
+  .three #dialogue:not(.hidden){max-height:63vh;overflow:auto}
+  .three .hud #bag #itemDetail{position:static}
+}
+
+.three #bag #itemDetail span,.three #bag #itemDetail strong{color:#ffdc91!important}
+.three #bag #itemDetail small{color:#f3e6c6!important}
+.three #bag .slot .relic{line-height:1}
+.three #menuPanel:has(.bindings) #panelClose{position:relative;float:right;inset:auto}
+.three #bagClose{margin-left:10px}
+.three #soar.landing div{bottom:6%;opacity:.9}
+.three #soar.landing strong{font-size:30px}
+.three #soar.landing span{display:none}
+
+.three #quickDew[hidden]{display:none}
+.three #quickDew{margin-left:116px;background:radial-gradient(#2c7060,#102726);border-color:#90e0cd}
+.three #quickDew:has(b:not(:empty)) svg{opacity:.42}
+@media (max-width:720px),(pointer:coarse){
+  .three:not(.mounted,.bag-open,.at-menu) #quickDew:not([hidden]){display:flex;left:auto;right:9px;bottom:190px;margin:0;width:39px;height:39px}
+}

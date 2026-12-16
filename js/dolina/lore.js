@@ -9,8 +9,9 @@ Dolina.lore=function(G,ops){
     {...point('vrana','Vranji vrh',41,35,'ledge'),focus:[44,53]}
   ];
   const places=[
-    ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',86,24,'goat'),
-    point('flowerWest','Triglavska roža',79,21,'bloom'),point('flowerEast','Triglavska roža',93,19,'bloom'),
+    ...Dolina.province.points.map(args=>({...point(...args),province:true})),
+    ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',128,23,'goat'),
+    point('flowerWest','Triglavska roža',121,24.7,'bloom'),point('flowerEast','Triglavska roža',134,17,'bloom'),
     point('spindle','Mokro vreteno',61,72,'thread'),point('loom','Statve ob potoku',65,94,'loom'),
     point('oak','Perunov hrast',32,33,'oak'),point('serpent','Velesov kamen',50,39,'snake'),
     point('birch','Brezov mlaj',18.5,53,'birch'),
@@ -20,7 +21,7 @@ Dolina.lore=function(G,ops){
   ];
   const homes=[...G.cityPlots,[23,48],[20.3,56.9],[145,47],[153,46],[157,56],[194,19],...Dolina.wilds.huts];
   const titles=['Čevljarjeva izba','Hiša pri lipi','Pastirjev dom','Čebelarska hiša','Lončarjeva izba','Hiša pod gabrom'];
-  homes.forEach(([x,y,,name],i)=>portals.push({...point('dom'+i,name||titles[i%6],x,y,'house'),home:true,style:i%4}));
+  homes.forEach(([x,y,,name],i)=>portals.push({...point('dom'+i,typeof name==='string'?name:titles[i%6],x,y,'house'),home:true,style:i%4}));
   const index=new Map([...G.npcs,...portals,...places].map(o=>[o.id,o]));
   const steps=[
     {id:'spring',name:'Zeleni Jurij',reward:24,skill:'forage',
@@ -30,13 +31,14 @@ Dolina.lore=function(G,ops){
        ['jurij','Sporoči Juriju, da se je dolina prebudila','Slišiš zvonce? Pastirji že ženejo črede na pašo. Vzemi tole za pot.']]},
     {id:'king',name:'Kralj Matjaž in zadnji verz',reward:48,skill:'spirit',
      path:[['pevka','Poišči pevko v Kresnikovem','Pod Peco spi kralj. Vsi znajo začetek njegove pesmi, zadnji verz pa je ostal pod goro.'],
-       ['matjazCave','Prehodi Votlo goro in prisluhni kralju','Brada se vije okoli mize. Kralj v spanju zabobna po lesu in ti šepne: »Ko bo pri vsaki hiši kruh, tedaj se vrnem.«'],
-       ['pevka','Vrni zadnji verz pevki','Pevka zapoje o kruhu. Pek na drugi strani trga odpre vrata in razdeli še tople hlebce.']]},
-    {id:'rose',name:'Zlatorog in triglavski roži',reward:36,skill:'forage',
-     path:[['goat','Poišči Zlatoroga pod Sivimi zobmi','Beli kozel šepa. V snegu opaziš sled zlatih kapelj. Vodi proti zahodnemu pobočju.'],
-       ['flowerWest','Naberi prvo triglavsko rožo','Pod prsti začutiš toploto. Daleč na vzhodu se v snegu zalesketa še en rdeč cvet.'],
-       ['flowerEast','Poišči drugo rožo pod grebenom','Cvetova se odpreta. Izpod ledu zaslišiš šum vode.'],
-       ['goat','Ponudi roži Zlatorogu','Zlatorog zaužije cvetova. Ko vstane, ti z rogom odgrne sneg in odkrije mošnjiček belega zlata.']]},
+       ['matjazCave','Prehodi Votlo goro in prisluhni kralju','Brada se vije okoli mize. Ko jo bo devetkrat objela, se bo kralj vrnil. Zaslišiš zadnji verz: »Takrat bo pravica spet doma.«'],
+       ['pevka','Vrni zadnji verz pevki','Pevka zapoje o pravičnem kralju. Pek na drugi strani trga odpre vrata in razdeli še tople hlebce.']]},
+    {id:'rose',name:'Po Zlatorogovih sledeh',reward:36,skill:'forage',
+     path:[['goat','Poišči Zlatoroga na zasneženem prelazu','Beli gams te gleda. V njegovih zlatih rogovih se zrcali nekdanji raj belih žen. Na zahodu zagledaš lovca iz Trente.'],
+       ['flowerWest','Sledi lovčevi sledi do prve rože','Lovec hoče do zaklada in rani Zlatoroga. Kjer na sneg pade kaplja krvi, se razpre rdeča triglavska roža.'],
+       ['flowerEast','Oglej si cvet na pobočju','Zlatorog použije rožo in rana se zapre. Vzhajajoče sonce se odbije od rogov. Lovec oslepljen omahne v prepad.'],
+       ['pass','Preberi sledi belih žen','Zlatorog je z rogovi razril rajski vrt. Bele žene so odšle. Pod tvojimi nogami je ostal le goli kamen.'],
+       ['goat','Vrni se brez plena','Privid se razblini. Zaklad pustiš gori in slediš gamsu nazaj do poti.']]},
     {id:'thread',name:'Mokošina nit',reward:32,skill:'spirit',
      path:[['tkalka','Poišči tkalko v Kresnikovem','Ob vodnjaku sem pozabila predivo. Do jutra je bilo spredeno. Poišči vreteno ob južnem mostu, preden ga voda odnese.'],
        ['spindle','Poberi mokro vreteno ob mostu','Nit je mokra, a ne razpade. Če jo napneš proti mlinu, zapoje.'],
@@ -52,6 +54,7 @@ Dolina.lore=function(G,ops){
        ['seal','Položi pero na znamenje ob Matjaževi jami','S peresom ometeš sneg. V skali zažari sonce in globoko pod goro trikrat udari po mizi. Z doline ti odgovori zvonec.'],
        ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
   ];
+  steps.push(...Dolina.province.tales);
   const chapters=[['Tri barve prepira',0,9],['Srebrni glas Zlatoroga',9,13],['Velesova senca',13,16],['Perunov ukradeni grom',16,20],['Nevesta iz globine',20,25]];
   const progress=q=>G.state.tales?.[q.id]||0;
   const now=q=>q.path[progress(q)];
@@ -96,11 +99,12 @@ Dolina.lore=function(G,ops){
       if(id==='vrana')$('rewardBtn').addEventListener('click',()=>panorama(o),{once:true});
       if(k===q.path.length){
         s.inventory.coin+=q.reward;s.track=null;
+        if(q.id==='glade')s.blessing=true;
         if(q.id==='king')s.inventory.bread+=2;
         if(q.id==='eagle')s.inventory.herbStew=(s.inventory.herbStew||0)+2;
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
-        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
+        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
         $('questReward').classList.remove('hidden')
       }else notify(now(q)[1]);
       updateUI();save()
@@ -108,12 +112,12 @@ Dolina.lore=function(G,ops){
   }
   function hint(q){
     const s=G.state;
-    if(s.scene==='kresnikInn')return 'E ob pultu za okrepčilo ali ob mizi za remi';
+    if(s.scene==='kresnikInn')return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
     if(room()){
       if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
       return (s.scene==='matjazCave'?'Poišči spečega kralja':'Poišči zaklad')+' · M za prehojeno pot'
     }
-    if(known(s.scene)?.cellar)return 'E pri stopnicah · Razišči labirint v kleti';
+    if(known(s.scene)?.cellar)return Dolina.journey.name('e')+' pri stopnicah · Razišči labirint v kleti';
     return q.label
   }
   function journal(){
@@ -122,6 +126,7 @@ Dolina.lore=function(G,ops){
     $('questIndex').innerHTML='<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
       '<h3>Pripovedke doline</h3>'+steps.map(q=>row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
       '<h3>Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
+      row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
     if(!s.track&&s.quest<25)$('objectives').innerHTML=$('objectives').innerHTML.replace(/\bMiro\b/g,'Miroslavo').replace(/\bMiri\b/g,'Miroslavi');
@@ -186,6 +191,7 @@ Dolina.lore=function(G,ops){
         rect(15,7.88,1.42,.83)||rect(615/T,8.52,.52,.36)||
         rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34)
     }
+    if(home&&(x<4.96+r||x>25.04-r||z<3.53+r||rect(15,4.05,1.59,.48)||rect(21.7,11.25,1.16,.55)||rect(9,12.95,1.2,.46)))return true;
     if(z<3.19+r||x<1.69+r||x>28.31-r||z>17.31-r)return true;
     const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
     if(!home&&(rect(15,3.8,1.42,.8)||rect(615/T,8.52,.52,.36)))return true;
@@ -201,6 +207,10 @@ Dolina.lore=function(G,ops){
   function restore(){
     cached=null;closeLook();
     const s=G.state;s.tales??={};s.roomPaths??={};
+    if(!s.passRevision){
+      if(s.tales.rose===4)s.tales.rose=5;
+      s.passRevision=1
+    }
     if(room()&&ops.blocked(s.x,s.y))Object.assign(s,room().start);
     if(!room()&&s.scene!=='world'&&furniture(s.x/T,s.y/T,.32)){s.x=15*T;s.y=15*T}
     if(s.track==='kresnikInn'&&s.scene==='kresnikInn')s.track=null;
@@ -249,6 +259,14 @@ Dolina.lore=function(G,ops){
     if(t.kind==='npc'&&current(t.o.id)){advance(current(t.o.id));return true}
     if(t.kind!=='place')return false;
     const o=t.o,q=current(o.id);
+    const boat=Dolina.province.passages[o.id];
+    if(boat){
+      const [x,z,dir]=boat;
+      if(s.track===o.id)s.track=null;
+      clearControls();G.player.lock=null;G.player.drop=null;G.player.air=G.player.jumpHeight=0;
+      Object.assign(s,{x:x*T,y:z*T,dir});GameAudio.play('wade');
+      updateUI();save();notify(o.id==='ferry'?'Blejski otok · Pot do zvona':'Južna obala');return true
+    }
     if(o.reward){
       if(s.discoveries[o.id])return true;
       s.discoveries[o.id]=true;
@@ -275,6 +293,7 @@ Dolina.lore=function(G,ops){
     const keep=[];
     for(const o of resources){
       const u=o.x/T,v=o.y/T,zone=Dolina.wilds;
+      if(Dolina.province.clear(u,v))continue;
       if(zone.bog(u,v)>.19){
         // Widely spaced bare trunks are still physical, harvestable trees.
         if(o.type!=='tree'||(u*79+v*113)%9>2)continue;

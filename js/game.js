@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const C=document.getElementById('game'),X=C.getContext('2d'),MC=document.getElementById('map'),MX=MC.getContext('2d'),MMC=document.getElementById('minimap'),MMX=MMC.getContext('2d');X.imageSmoothingEnabled=false;MX.imageSmoothingEnabled=false;MMX.imageSmoothingEnabled=false;
-const W=C.width,H=C.height,T=32,WW=220,WH=130,A=window.GameAudio,$=id=>document.getElementById(id);
+const W=C.width,H=C.height,T=32,WW=window.Dolina?264:220,WH=window.Dolina?156:130,A=window.GameAudio,$=id=>document.getElementById(id);
 const dolinaControls=document.body.dataset.controls==='dolina';
 const actionHint='<b>E</b> · ';
 const ART={props:new Image(),arin:new Image()};if (!window.Dolina) ART.props.src='assets/world-v3/folklore-props-atlas.png';if (!window.Dolina) ART.arin.src='assets/world-v3/arin-atlas.png';
@@ -27,7 +27,7 @@ npcs.push(
   {id:'jan',name:'Kmet Jan',x:39*T,y:70*T,body:'#786546',hair:'#55402d',ambient:'Letos je zemlja dobra. Malo preveč dobra. Kot da nekaj diha pod njo.'},
   {id:'ana',name:'Mlinarica Ana',x:67*T,y:96*T,body:'#6b7782',hair:'#cfbd9b',ambient:'Jure govori z reko. Reka mu odgovarja, vendar nikoli istega dne.'},
   {id:'mostar',name:'Mostar Ožbej',x:60.5*T,y:76.8*T,body:'#5d5b4b',hair:'#aaa087',ambient:'Ta most je star dvesto let. Vsaj polovica kamnov je še prvotnih.'},
-  {id:'dren',name:'Dren iz Brezovice',x:145*T,y:51*T,body:'#5d7154',hair:'#6c4d34',ambient:'Brezovica je majhna, a naš gozd je večji od vseh mestnih zgodb.'},
+  {id:'dren',name:'Dren iz Lipovega Dola',x:145*T,y:51*T,body:'#5d7154',hair:'#6c4d34',ambient:'Lipov Dol je majhen, a naš gozd je večji od vseh mestnih zgodb.'},
   {id:'vesna',name:'Vesna',x:151*T,y:47*T,body:'#7d6b56',hair:'#d2b77d',ambient:'Vilinci kupujejo med, vendar nikoli ne povedo, za kaj ga potrebujejo.'},
   {id:'orel',name:'Lovec Orel',x:156*T,y:55*T,body:'#455b47',hair:'#342a22',ambient:'Volk, ki te opazuje predolgo, morda ni volk.'},
   {id:'jelka',name:'Čebelarka Jelka',x:149*T,y:57*T,body:'#7c744c',hair:'#76533b',ambient:'Čebele ne letijo proti Velesovi jami. Pametnejše so od pustolovcev.'},
@@ -49,18 +49,18 @@ npcs.push(
   {id:'kuharica',name:'Kuharica Manca',x:48*T,y:54*T,body:'#80634f',hair:'#b9a184',ambient:'Za enolončnico potrebuješ korenje, čebulo in skrivnost. Skrivnost dodaj zadnjo.'},
   {id:'grobar',name:'Grobar Tobija',x:33*T,y:44*T,body:'#3f4a42',hair:'#777367',ambient:'Pokopališče je polno, kostnica pa nikoli. Ne razumem matematike.'},
   {id:'redovnica',name:'Sestra Lucija',x:47*T,y:45*T,body:'#565b69',hair:'#bbb4a2',ambient:'Staro svetišče ni posvečeno nobenemu svetniku, ki bi ga cerkev priznala.'},
-  {id:'karavanar',name:'Karavanar Samo',x:35*T,y:50*T,body:'#6c614b',hair:'#473325',ambient:'Pot do Brezovice je varna. To pomeni, da razbojniki čakajo drugje.'},
+  {id:'karavanar',name:'Karavanar Samo',x:35*T,y:50*T,body:'#6c614b',hair:'#473325',ambient:'Pot do Lipovega Dola je varna. To pomeni, da razbojniki čakajo drugje.'},
   {id:'orodjar',name:'Orodjar Gašper',x:53*T,y:53*T,body:'#556a65',hair:'#694b34',ambient:'Dober kramp odpre rudnik. Odličen kramp odpre težave.'},
   {id:'ucenjak',name:'Učenjakinja Sonja',x:44*T,y:46*T,body:'#4f5d7b',hair:'#9c7452',ambient:'Ajdovski kamni niso grobovi. So opozorilne table, le da ne poznamo pisave.'}
 );
 [['vrtnar','Vrtnar Rudi',36,48],['tkalka','Tkalka Polona',38,46],['sodar','Sodar Marko',54,46],['ribar','Ribič Erazem',56,57],['vajenec','Vajenec Nace',51,50],['perica','Perica Špela',55,55],['ucitelj','Učitelj Andrej',43,61],['zidar','Zidar Branko',37,60],['mesar','Mesar Klemen',49,61],['pisarka','Pisarka Ema',46,48],['romar','Romar Pavel',34,52],['babica','Babica Roza',41,55]].forEach((v,i)=>npcs.push({id:v[0],name:v[1],x:v[2]*T,y:v[3]*T,body:['#64705a','#715b67','#6c604c'][i%3],hair:['#4a3528','#a88d70','#6d5540'][i%3],ambient:['Vsaka hiša v mestu skriva eno dobro zgodbo in dve slabi.','Včasih ponoči pod tlakom zagorijo drobne iskre.','Če greš pod mesto, vzemi svetilko in nekoga počasnejšega od sebe.'][i%3]}));
 npcs.push({id:'brund',name:'Brund Kamnojedi',x:72*T,y:16*T,body:'#65704f',hair:'#454333',troll:true,ambient:'Mostu ne čuvam. Most čuva mene. Če imaš hruško, sva prijatelja.'},{id:'pehta',name:'Pehta',x:188*T,y:51*T,body:'#465945',hair:'#b3ada0',ambient:'Gozd ne kaznuje. Samo vrne, kar mu prineseš.'},{id:'kurent',name:'Korant Rogati',x:28*T,y:76*T,body:'#766048',hair:'#28231d',ambient:'Ko zazvonim, zima beži. Včasih pa zbeži tudi pamet.'},{id:'sojenica',name:'Tretja sojenica',x:161*T,y:30*T,body:'#7e8580',hair:'#e0d9c2',ambient:'Vidim tri konce tvoje poti. V dveh zmagaš. V enem razumeš.'});
-const slavicNames={mira:'Miroslava',iva:'Živana',grub:'Vojvoda Gromobor',nib:'Vojvoda Črnomir',lada:'Lada iz Belega gaja',bor:'Kovač Borislav',radovan:'Žrec Radovan',miller:'Mlinar Jaromir',vid:'Stražar Vseslav',neza:'Trgovka Milorada',rok:'Kovač Ratibor',ajda:'Bogdana',tine:'Pek Tihomir',bojan:'Mestni pisar Bogumil',zala:'Zorislava',brina:'Zeliščarka Dobrova',gostilnicar:'Gostilničar Ljubomir',meta:'Pastirica Vesna',jan:'Kmet Dragomir',ana:'Mlinarica Milena',mostar:'Mostar Stanislav',dren:'Dren iz Brezovice',vesna:'Vesna',orel:'Lovec Orlovit',jelka:'Čebelarka Jasna',durin:'Rudar Dobromir',milka:'Krčmarica Miloslava',tisa:'Vilinka Tihoslava',lipan:'Vilinec Svetovid',knez:'Knez Svetopolk',oznanjevalec:'Oznanjevalec Branibor',berač:'Slepi Gostomisl',tat:'Vuk Brezprsti',pevka:'Pevka Zdeslava',cebelar:'Čebelar Medved',straza2:'Stražarka Vladislava',loncar:'Lončar Radogost',usnjar:'Usnjar Vukmir',kuharica:'Kuharica Dragana',grobar:'Grobar Tihoslav',redovnica:'Žerjavna varuhinja Milica',karavanar:'Karavanar Samorad',orodjar:'Orodjar Goran',ucenjak:'Učenjakinja Premislava',vrtnar:'Vrtnar Cvetomir',tkalka:'Tkalka Ljubava',sodar:'Sodar Stanibor',ribar:'Ribič Radoslav',vajenec:'Vajenec Nemir',perica:'Perica Danica',ucitelj:'Učitelj Dobromisl',zidar:'Zidar Branimir',mesar:'Mesar Vukota',pisarka:'Pisarka Zorana',romar:'Romar Radogost',babica:'Babica Grozdana'};for(const n of npcs)if(slavicNames[n.id])n.name=slavicNames[n.id];
+const slavicNames={mira:'Miroslava',iva:'Živana',grub:'Vojvoda Gromobor',nib:'Vojvoda Črnomir',lada:'Lada iz Belega gaja',bor:'Kovač Borislav',radovan:'Žrec Radovan',miller:'Mlinar Jaromir',vid:'Stražar Vseslav',neza:'Trgovka Milorada',rok:'Kovač Ratibor',ajda:'Bogdana',tine:'Pek Tihomir',bojan:'Mestni pisar Bogumil',zala:'Zorislava',brina:'Zeliščarka Dobrova',gostilnicar:'Gostilničar Ljubomir',meta:'Pastirica Vesna',jan:'Kmet Dragomir',ana:'Mlinarica Milena',mostar:'Mostar Stanislav',dren:'Dren iz Lipovega Dola',vesna:'Vesna',orel:'Lovec Orlovit',jelka:'Čebelarka Jasna',durin:'Rudar Dobromir',milka:'Krčmarica Miloslava',tisa:'Vilinka Tihoslava',lipan:'Vilinec Svetovid',knez:'Knez Svetopolk',oznanjevalec:'Oznanjevalec Branibor',berač:'Slepi Gostomisl',tat:'Vuk Brezprsti',pevka:'Pevka Zdeslava',cebelar:'Čebelar Medved',straza2:'Stražarka Vladislava',loncar:'Lončar Radogost',usnjar:'Usnjar Vukmir',kuharica:'Kuharica Dragana',grobar:'Grobar Tihoslav',redovnica:'Žerjavna varuhinja Milica',karavanar:'Karavanar Samorad',orodjar:'Orodjar Goran',ucenjak:'Učenjakinja Premislava',vrtnar:'Vrtnar Cvetomir',tkalka:'Tkalka Ljubava',sodar:'Sodar Stanibor',ribar:'Ribič Radoslav',vajenec:'Vajenec Nemir',perica:'Perica Danica',ucitelj:'Učitelj Dobromisl',zidar:'Zidar Branimir',mesar:'Mesar Vukota',pisarka:'Pisarka Zorana',romar:'Romar Radogost',babica:'Babica Grozdana'};for(const n of npcs)if(slavicNames[n.id])n.name=slavicNames[n.id];
 for(const n of npcs){const tx=n.x/T,ty=n.y/T;if(tx>51&&tx<61&&ty>40&&ty<66){n.x=(48+(n.id.length%3))*T;n.y+=(n.id.length%3-1)*10}}
 const cityPlots=[[32,43,'#56392b',0],[36,43,'#683f2d',1],[40,43,'#49372d',0],[49,43,'#68412f',1],[32,53,'#49362a',1],[36,53,'#704532',0],[32,47,'#4b372b',1],[32,57,'#56382d',2],[36,57,'#49372d',0],[40,57,'#6c4230',1],[49,57,'#4a382e',0],[32,61,'#6b4130',2],[36,61,'#4d382b',1],[40,61,'#643f30',0],[49,61,'#50372a',2],[34,65,'#49372d',0],[39,65,'#68412f',1],[44,65,'#56392b',0],[49,65,'#49372d',1]];
 const standard={x:109*T,y:49*T},perunShrine={x:209*T,y:12*T},riverAltar={x:59*T,y:113*T},camp={x:17*T,y:55*T};
 const portals=[{id:'miraHouse',name:'Mirina hiša',x:13*T,y:47*T},{id:'dwarfHall',name:'Dvorana Sivih zob',x:82*T,y:17*T},{id:'velesCave',name:'Velesova jama',x:184*T,y:25*T},{id:'elfLodge',name:'Hiša Belega gaja',x:172*T,y:32*T},{id:'riverMill',name:'Juretov mlin',x:61*T,y:92*T},{id:'kresnikInn',name:'Gostilna Srebrni petelin',x:47*T,y:55*T},{id:'kresnikForge',name:'Kresnikovska kovačija',x:49*T,y:47*T},{id:'kresnikHall',name:'Knežji dvor',x:41*T,y:47*T},{id:'kresnikTemple',name:'Svetišče žerjavice',x:47*T,y:45*T},{id:'kresnikSewer',name:'Kresnikovska kanalizacija',x:45*T,y:53*T},{id:'matjazCave',name:'Votla gora Kralja Matjaža',x:91*T,y:10*T},{id:'ajdTomb',name:'Ajdovska grobnica',x:132*T,y:98*T},{id:'trollMine',name:'Zapuščeni trolski rudnik',x:74*T,y:13*T},{id:'vilenica',name:'Jama Vilenica',x:181*T,y:43*T}];
-const landmarks=[{name:'Jelševa vas',x:17,y:50,type:'town'},{name:'Kresnikovo',x:45,y:53,type:'town'},{name:'Brezovica',x:150,y:51,type:'town'},{name:'Rdeči tabor',x:100,y:44,type:'danger'},{name:'Modri tabor',x:119,y:57,type:'danger'},{name:'Beli gaj',x:170,y:35,type:'town'},{name:'Perunove ruševine',x:198,y:20,type:'danger'},{name:'Matjaževo pod Peco',x:86,y:16,type:'town'},{name:'Mlin ob Kolpi',x:62,y:94,type:'town'},{name:'Velesova jama',x:184,y:25,type:'danger'},{name:'Ajdovska grobnica',x:132,y:98,type:'danger'},{name:'Jama Vilenica',x:181,y:43,type:'danger'}];
+const landmarks=[{name:'Jelševa vas',x:17,y:50,type:'town'},{name:'Kresnikovo',x:45,y:53,type:'town'},{name:'Lipov Dol',x:150,y:51,type:'town'},{name:'Rdeči tabor',x:100,y:44,type:'danger'},{name:'Modri tabor',x:119,y:57,type:'danger'},{name:'Beli gaj',x:170,y:35,type:'town'},{name:'Perunove ruševine',x:198,y:20,type:'danger'},{name:'Matjaževo pod Peco',x:86,y:16,type:'town'},{name:'Mlin ob Kolpi',x:62,y:94,type:'town'},{name:'Velesova jama',x:184,y:25,type:'danger'},{name:'Ajdovska grobnica',x:132,y:98,type:'danger'},{name:'Jama Vilenica',x:181,y:43,type:'danger'}];
 portals.push({id:'shadowMaze',name:'Labirint treh senc',x:136*T,y:109*T});
 const exploreSites=[
   {id:'charcoal',name:'Oglarska kopa',type:'camp',x:43*T,y:31*T,reward:'coin',amount:12,skill:'forage',xp:10,text:'Kopa je še topla. Med pepelom najdeš oglarske kovance in v skorjo vrezan znak treh sonc.'},
@@ -76,7 +76,8 @@ const exploreSites=[
 ];
 const rnd=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*71.9)*43758.5453;return v-Math.floor(v)};
 function riverCenter(ty){
-  const natural=54+Math.sin(ty*.13)*5;
+  const bend=(a,b)=>{const f=Math.max(0,Math.min(1,(ty-a)/(b-a)));return f*f*(3-2*f)};
+  const natural=54+Math.sin(ty*.13)*5+bend(80,101)*6.7*Math.sin(ty*.169+.7)+bend(103,118)*3.1*Math.cos(ty*.341);
   const river=Math.max(natural,53.8-Math.max(0,39-ty,ty-47)*.65);
   // A quiet bend runs right below the mill paddles. World, maps and collision use this bank.
   const k=Math.max(0,Math.min(1,(11-Math.abs(ty-90.45))/9.2));
@@ -84,15 +85,21 @@ function riverCenter(ty){
 }
 const bridges=[49.5,74.5].map(z=>[riverCenter(z)+.5,z]);
 const bridgeRoad=(x,z)=>bridges.some(([u,v])=>Math.abs(x-u)<6.65&&Math.abs(z-v)<2.16);
-function waterTile(tx,ty){const river=Math.abs(tx-riverCenter(ty))<2.2&&!((ty>47&&ty<51)||(ty>72&&ty<76));const lake=tx>119&&tx<143&&ty>65&&ty<86&&Math.hypot((tx-131)/1.2,ty-76)<10;return tx<1||ty<1||tx>=WW-1||ty>=WH-1||river||lake}
-function biomeAt(x,y){const tx=x/T,ty=y/T;if(tx>91&&tx<129&&ty>34&&ty<65)return'goblin';if(tx>62&&tx<110&&ty<32)return'mountain';if(tx>150&&tx<190&&ty>24&&ty<56)return'forest';if(tx>118&&ty>68)return'marsh';if(tx>185&&ty<34)return'ruins';if(Math.abs(tx-riverCenter(ty))<7)return'river';if(tx<38&&ty>39&&ty<69)return'village';return'forest'}
+function waterTile(tx,ty){const river=Math.abs(tx-riverCenter(ty))<2.2&&!((ty>47&&ty<51)||(ty>72&&ty<76));const lake=(!window.Dolina||Math.hypot((tx+.5-126)/3.42,(ty+.5-78)/2.7)>.91)&&tx>119&&tx<143&&ty>65&&ty<86&&Math.hypot((tx-131)/1.2,ty-76)<10;return tx<1||ty<1||tx>=WW-1||ty>=WH-1||river||lake}
+function biomeAt(x,y){const tx=x/T,ty=y/T;if(tx>91&&tx<129&&ty>34&&ty<65)return'goblin';if(tx>62&&tx<164&&ty<32)return'mountain';if(tx>150&&tx<190&&ty>24&&ty<56)return'forest';if(tx>140&&tx<218&&ty>68&&ty<125)return'marsh';if(tx>185&&ty<34)return'ruins';if(Math.abs(tx-riverCenter(ty))<7)return'river';if(tx<38&&ty>39&&ty<69)return'village';return'forest'}
 function pathTile(tx,ty){return(ty>=48&&ty<=50&&tx>5&&tx<178)||(ty>=56&&ty<=58&&tx>29&&tx<58)||(tx>=44&&tx<=46&&ty>47&&ty<64)||(tx>=81&&tx<=83&&ty>15&&ty<50)||(ty>=34&&ty<=36&&tx>145&&tx<188)||(tx>=168&&tx<=170&&ty>34&&ty<50)||(tx>=99&&tx<=101&&ty>41&&ty<51)||(ty>=56&&ty<=58&&tx>99&&tx<123)||(tx>=108&&tx<=110&&ty>48&&ty<58)||(tx>=61&&tx<=63&&ty>48&&ty<116)||(ty>=92&&ty<=94&&tx>53&&tx<72)||(tx>=149&&tx<=151&&ty>46&&ty<58)}
 function baseState(){return{x:17*T,y:57*T,hp:100,maxHp:100,xp:0,level:1,quest:0,scene:'world',weapon:'sword',armor:null,shield:'kresnikShield',inventory:{axe:1,sword:1,pick:1,kresnikShield:1,wood:0,mushroom:1,berry:0,flower:0,ore:0,coin:0,banner:0,scrap:0,bell:0,thunderRune:0,waterPearl:0,bones:0,bread:0,hide:0,goblinVest:0,ironScimitar:0,goldScimitar:0,sunShield:0},skills:{woodcut:0,forage:0,combat:0,mining:0,spirit:0,defence:0},settings:{weatherFx:true,screenShake:true},harvested:{},chests:{},discoveries:{},bossDead:false,stormDead:false,waterDead:false,dir:Math.PI/2,playtime:0}}
 function hydrate(s){state=Object.assign(baseState(),s||{});state.inventory=Object.assign(baseState().inventory,s?.inventory||{});state.skills=Object.assign(baseState().skills,s?.skills||{});state.settings=Object.assign(baseState().settings,s?.settings||{});state.harvested=s?.harvested||{};state.chests=s?.chests||{};state.discoveries=s?.discoveries||{};player={walk:0,attack:0,attackHit:false,invuln:0,action:null,
   crouched:false,stance:0,turn:0,air:0,jumpHeight:0,follow:0,swingSide:1,combo:0};
   syncStance();if($('spellCount'))$('spellCount').textContent=''}
-function load(){let s=null;try{s=JSON.parse(sessionStorage.getItem('mah-save-current')||'null')}catch(e){}hydrate(s)}
-function save(){state.relics=loot.filter(o=>!o.taken&&o.id?.endsWith('Relic'));state.playtime+=saveClock;saveClock=0;sessionStorage.setItem('mah-save-current',JSON.stringify(state));if(state.activeSlot)localStorage.setItem('mah-save-'+state.activeSlot,JSON.stringify(state))}
+function load(){let s=null;try{s=JSON.parse(sessionStorage.getItem('mah-save-current')||(window.Dolina&&localStorage.getItem('mah-dolina-auto'))||'null')}catch(e){}hydrate(s)}
+function save(){state.relics=loot.filter(o=>!o.taken&&o.id?.endsWith('Relic'));state.playtime+=saveClock;saveClock=0;const data=JSON.stringify(state);
+  try{sessionStorage.setItem('mah-save-current',data)}catch{}
+  try{
+    if(window.Dolina)localStorage.setItem('mah-dolina-auto',data);
+    if(state.activeSlot)localStorage.setItem('mah-save-'+state.activeSlot,data)
+  }catch{notify('Shranjevanje ni uspelo. Preveri prostor v brskalniku.')}
+}
 function loadSlot(i){try{const s=JSON.parse(localStorage.getItem('mah-save-'+i));if(!s)return;hydrate(s);state.activeSlot=i;resources.length=enemies.length=fireflies.length=clouds.length=0;buildWorld();updateUI();menuOpen=false;$('mainMenu').classList.add('hidden');transitionTip();notify('Naložena shranjena igra '+i)}catch(e){notify('Shranjene igre ni mogoče naložiti.')}}
 function saveSlot(i){state.activeSlot=i;save();renderSlots();notify('Igra shranjena v režo '+i);A.play('quest')}
 function renderSlots(){const box=$('saveSlots');box.innerHTML=[1,2,3].map(i=>{let s=null;try{s=JSON.parse(localStorage.getItem('mah-save-'+i))}catch(e){}const label=s?`${quests[s.quest]?.[0]||'Pustolovščina'} · ${Math.floor((s.playtime||0)/60)} min`:'Prazna reža';return`<div class="save-slot"><span>Reža ${i}<small>${label}</small></span><button data-save="${i}">Shrani</button>${s?`<button data-load="${i}">Naloži</button>`:''}</div>`}).join('');if(window.Dolina){
@@ -122,11 +129,11 @@ function buildWorld(){
   for(let y=2;y<WH-2;y++)for(let x=2;x<WW-2;x++){if(bridgeRoad(x,y)||waterTile(x,y)||pathTile(x,y)||(x>8&&x<30&&y>42&&y<63)||(x>31&&x<58&&y>43&&y<64)||(x>142&&x<159&&y>44&&y<61)||(x>94&&x<124&&y>39&&y<61)||(x>162&&x<180&&y>28&&y<43)||(x>76&&x<90&&y>12&&y<24)||(x>190&&x<207&&y>14&&y<27)||(x>203&&x<215&&y>6&&y<19)||(x>54&&x<65&&y>108&&y<119)||(x>56&&x<69&&y>88&&y<100))continue;const b=biomeAt(x*T,y*T),r=rnd(x,y);if(b==='mountain'){if(r>.77)addResource('rock',x,y,'r'+x+'_'+y);else if(r>.71)addResource('tree',x,y,'t'+x+'_'+y)}else if(b==='marsh'){if(r>.93)addResource('tree',x,y,'t'+x+'_'+y);else if(r>.81&&r<.84)addResource('mushroom',x,y,'m'+x+'_'+y)}else{if(r>.91)addResource('tree',x,y,'t'+x+'_'+y);else if(r<.021)addResource('rock',x,y,'r'+x+'_'+y);else if(r>.82&&r<.84)addResource(x>145&&y<58?'flower':rnd(x,y,7)>.5?'berry':'mushroom',x,y,'f'+x+'_'+y)}}
   [[35,43],[40,61],[65,68],[73,37],[87,32],[105,71],[115,77],[130,89],[152,65],[187,74]].forEach((p,i)=>addResource('berry',p[0],p[1],'berry'+i));[[72,22],[79,27],[87,18],[91,31],[68,15],[98,20],[194,34],[202,42]].forEach((p,i)=>addResource('rock',p[0],p[1],'ore'+i));[[154,32],[160,44],[174,28],[181,42],[188,36],[150,52],[176,50]].forEach((p,i)=>addResource('flower',p[0],p[1],'moon'+i));
   [[31,55],[42,38],[65,58],[75,70],[86,43],[145,82],[188,61]].forEach((p,i)=>enemies.push(enemy('slime',p[0],p[1],'s'+i)));[[49,29],[70,40],[80,65],[93,27],[137,35],[158,60],[177,71],[199,48]].forEach((p,i)=>enemies.push(enemy('wolf',p[0],p[1],'w'+i)));for(let i=0;i<20;i++)enemies.push(enemy('goblin',94+(i*7)%31,36+(i*11)%31,'g'+i));
-  [[69,14],[76,9],[111,24]].forEach((p,i)=>enemies.push(enemy('mountainTroll',p[0],p[1],'mt'+i)));[[57,82],[64,105]].forEach((p,i)=>enemies.push(enemy('riverTroll',p[0],p[1],'rt'+i)));[[177,27],[134,95],[75,11]].forEach((p,i)=>enemies.push(enemy('caveTroll',p[0],p[1],'ct'+i)));[[31,69],[39,74],[150,60],[167,47],[67,97]].forEach((p,i)=>enemies.push(enemy('deer',p[0],p[1],'deer'+i)));for(let i=0;i<9;i++)enemies.push(enemy('chicken',35+(i*5)%20,45+(i*7)%17,'hen'+i));
+  [[68,22],[71,27],[116,27]].forEach((p,i)=>enemies.push(enemy('mountainTroll',p[0],p[1],'mt'+i)));[[57,82],[64,105]].forEach((p,i)=>enemies.push(enemy('riverTroll',p[0],p[1],'rt'+i)));[[177,27],[134,95],[106,20]].forEach((p,i)=>enemies.push(enemy('caveTroll',p[0],p[1],'ct'+i)));[[31,69],[39,74],[150,60],[167,47],[67,97]].forEach((p,i)=>enemies.push(enemy('deer',p[0],p[1],'deer'+i)));for(let i=0;i<9;i++)enemies.push(enemy('chicken',35+(i*5)%20,45+(i*7)%17,'hen'+i));
   if(state.quest===6&&!state.bossDead)enemies.push(enemy('boss',111,48,'boglug'));if(state.quest===18&&!state.stormDead)enemies.push(enemy('boss',207,14,'gromovnik'));if(state.quest===23&&!state.waterDead)enemies.push(enemy('boss',60,111,'povodni'));
   for(let i=0;i<120;i++)fireflies.push({x:rnd(i,2)*WW*T,y:rnd(i,9)*WH*T,p:rnd(i,5)*6.28,s:7+rnd(i,8)*12});for(let i=0;i<12;i++)clouds.push({x:rnd(i,4)*W,y:30+rnd(i,8)*190,w:55+rnd(i,3)*90,s:5+rnd(i,6)*9});
 }
-function solidAt(x,y,r=10,vault=false){if(view && state.scene==="world" && view.wall(x/T,y/T,r/T,-Infinity,vault))return true;if(state.scene!=='world')return x<56||x>W-56||y<82||y>H-55;if(waterTile(Math.floor(x/T),Math.floor(y/T)))return true;for(const h of cityPlots){const hx=h[0]*T,hy=h[1]*T,dx=Math.abs(x-hx),dy=y-hy;if(dx<40+r&&dy>-69-r&&dy<4+r&&!(dx<11&&dy>-20))return true}if(!view)for(const n of npcs)if(Math.hypot(x-n.x,y-n.y)<r+12)return true;for(const o of localResources(x,y))if(!state.harvested[o.id]&&o.type!=='mushroom'&&o.type!=='berry'&&o.type!=='flower'&&Math.hypot(x-o.x,y-o.y)<r+13)return true;return false}
+function solidAt(x,y,r=10,vault=false){if(view && state.scene==="world" && view.wall(x/T,y/T,r/T,-Infinity,vault))return true;if(state.scene!=='world')return x<56||x>W-56||y<82||y>H-55;if(waterTile(Math.floor(x/T),Math.floor(y/T)))return true;if(!view)for(const h of cityPlots){const hx=h[0]*T,hy=h[1]*T,dx=Math.abs(x-hx),dy=y-hy;if(dx<40+r&&dy>-69-r&&dy<4+r&&!(dx<11&&dy>-20))return true}if(!view)for(const n of npcs)if(Math.hypot(x-n.x,y-n.y)<r+12)return true;for(const o of localResources(x,y))if(!state.harvested[o.id]&&o.type!=='mushroom'&&o.type!=='berry'&&o.type!=='flower'&&Math.hypot(x-o.x,y-o.y)<r+13)return true;return false}
 function notify(s){clearTimeout(toastTimer);ui.toast.textContent=s;ui.toast.classList.add('show');toastTimer=setTimeout(()=>ui.toast.classList.remove('show'),2200)}
 function setWeather(kind,duration=32){weather=kind;weatherUntil=time+duration;document.querySelector('.weather').className='weather '+kind;if(kind==='storm')notify('Nebo se je razklalo. Prihaja Perunova nevihta.')}
 function emit(x,y,color,n=9){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*110,vy:-25-Math.random()*90,life:.45+Math.random()*.55,color,size:2+Math.random()*3})}
@@ -157,9 +164,9 @@ function setQuest(q,msg){state.quest=q;if(q===3&&state.inventory.berry>=5&&state
 function activateStandard(){if(state.quest!==5){notify('Na kolu visijo ostanki številnih slabih odločitev.');return}state.inventory.banner=0;setQuest(6,'Nekaj velikega prihaja iz grmovja ...');shake=14;emit(standard.x,standard.y,'#e5b654',35);const b=enemy('boss',111,48,'boglug');enemies.push(b);speak('Boglug, jedec praporov',['BLOP! Nova zastava! Boglug poje barve. Potem poje diplomata.'])}
 function activatePerun(){if(state.quest!==17){notify('Oltar je hladen, toda zrak diši po dežju.');return}setQuest(18,'Perunov grom je prebudil varuha!');setWeather('storm',45);shake=18;emit(perunShrine.x,perunShrine.y,'#d9e7ff',45);enemies.push(enemy('boss',207,14,'gromovnik'));speak('Gromovnik',['Kdor zahteva grom, mora najprej preživeti njegov glas.'])}
 function activateRiver(){if(state.quest!==22){notify('Voda te opazuje brez oči.');return}state.inventory.wood-=3;state.inventory.mushroom-=4;setQuest(23,'Povodni mož je sprejel daritev ... in zahteva preizkus.');setWeather('rain',40);enemies.push(enemy('boss',60,111,'povodni'));speak('Povodni mož',['Ljudje vračate vodi le tisto, česar ne potrebujete. Pokaži mi, kaj si pripravljen braniti.'])}
-function transitionTip(){const tips=['Ozke poti so varnejše, a ob njih prežijo razbojniki.',dolinaControls?'1 za hrano · 2 za Kresnico · J za naloge in trgovino.':'Drži Space za hitre zaporedne udarce.','Vsaka kovina zahteva višjo bojno raven.','Mesečnice rastejo vzhodno od reke.','Vreme spreminja razpoloženje in glasbo doline.'];$('loadingTip').textContent='Namig: '+tips[Math.floor(Math.random()*tips.length)];const s=$('loadingScreen');s.classList.remove('fade','hidden');setTimeout(()=>s.classList.add('fade'),850);setTimeout(()=>s.classList.add('hidden'),1550)}
-function enterScene(p){player.lock=null;A.play('door');state.returnX=state.x;state.returnY=state.y;state.scene=p.id;if(view)state.dir=-Math.PI/2;if(lore&&state.track===p.id)state.track=null;player.air=player.jumpHeight=0;player.safeGround=null;player.bolts=[];state.x=W/2;state.y=H-110;camera.x=camera.y=0;updateUI();transitionTip();save()}
-function leaveScene(){A.play('door');player.air=player.jumpHeight=0;player.safeGround=null;state.scene='world';state.x=state.returnX||camp.x;state.y=state.returnY||camp.y;if(!solidAt(state.x,state.y+28))state.y+=28;updateUI();transitionTip();save()}
+function transitionTip(){const tips=['Ozke poti so varnejše, a ob njih prežijo razbojniki.',dolinaControls?'1 za hrano · 2 za Kresnico · J za naloge in trgovino.':'Drži Space za hitre zaporedne udarce.','Vsaka kovina zahteva višjo bojno raven.','Mesečnice rastejo vzhodno od reke.','Vreme spreminja razpoloženje in glasbo doline.'];$('loadingTip').textContent='Namig: '+tips[Math.floor(Math.random()*tips.length)];window.Dolina?.journey?.loading();const s=$('loadingScreen');s.classList.remove('fade','hidden');setTimeout(()=>s.classList.add('fade'),850);setTimeout(()=>s.classList.add('hidden'),1550)}
+function enterScene(p){player.air=player.jumpHeight=0;player.drop=null;player.lock=null;A.play('door');state.returnX=state.x;state.returnY=state.y;state.scene=p.id;if(view)state.dir=-Math.PI/2;if(lore&&state.track===p.id)state.track=null;player.air=player.jumpHeight=0;player.safeGround=null;player.bolts=[];state.x=W/2;state.y=H-110;camera.x=camera.y=0;updateUI();transitionTip();save()}
+function leaveScene(){A.play('door');player.air=player.jumpHeight=0;player.safeGround=null;player.drop=null;state.scene='world';state.x=state.returnX||camp.x;state.y=state.returnY||camp.y;if(!solidAt(state.x,state.y+28))state.y+=28;updateUI();transitionTip();save()}
 function openChest(){const id=state.scene;if(state.chests[id]){notify('Skrinja je prazna.');return}state.chests[id]=true;if(id==='miraHouse'){state.inventory.ironSword=1;notify('Našel si železni meč!')}else if(id==='dwarfHall'){state.inventory.adamantSword=1;notify('Našel si adamantno rezilo. Zahteva 10. raven.')}else if(id==='velesCave'){state.inventory.bell=1;if(state.quest===11)setQuest(12,'Našel si Zlatorogov zvonček. Vrni se k Ladi.');notify('Srebrni zvonček zazveni v temi.')}else if(id==='elfLodge'){state.inventory.mithrilSword=1;notify('Našel si mitrilni meč. Zahteva 8. raven.')}else{state.inventory.coin+=25;notify('Našel si 25 bakrencev.')}A.play('quest');updateUI();save()}
 function discoverSite(site){if(state.discoveries[site.id]){speak(site.name,[site.text]);return}state.discoveries[site.id]=true;state.inventory[site.reward]=(state.inventory[site.reward]||0)+site.amount;gain(site.skill,site.xp);A.play('quest');emit(site.x,site.y,'#e8c86d',24);speak(site.name,[site.text,`ODKRITJE: ${site.name}. Dobil si ${site.amount} × ${items[site.reward].name} in ${site.xp} EXP.`],()=>{updateUI();save()})}
 // Work must be explicitly restarted after combat, even if E is still physically down.
@@ -193,7 +200,7 @@ function toggleCrouch(){
   syncStance()
 }
 function jump(){
-  if(!view||!inControl()||state.ride||player.air||player.action)return;
+  if(!view||!inControl()||state.ride||player.air||player.drop||player.action)return;
   player.crouched=false;syncStance();player.air=.68;A.play('jump')
 }
 function quickFood(){
@@ -211,16 +218,36 @@ function attack(){
   if(!inControl()||state.ride||player.attack)return;
   stopWork();
   A.init();
+  if(view&&state.scene==='world'&&items[state.weapon]?.ranged==='arrow'){
+    let best=Infinity,choice=null;
+    for(const e of enemies){
+      const x=e.x-state.x,y=e.y-state.y,d=Math.hypot(x,y);
+      if(e.dead||e.passive||d>(items[state.weapon].range||320)||!bowLane(e))continue;
+      const a=Math.atan2(y,x)-state.dir,rank=d+45*Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))-(e===player.lock?80:0);
+      if(rank<best){best=rank;choice=e}
+    }
+    player.lock=choice;
+    if(player.lock)state.dir=Math.atan2(player.lock.y-state.y,player.lock.x-state.x)
+  }
   // Keep the original damage window. The visible recovery can overlap the next swing.
   const blend=player.follow/.14;
   player.combo=blend*blend*(3-2*blend);
   player.swingSide=blend>0?-player.swingSide:1;
-  player.follow=0;player.attack=.23;player.attackHit=false;if(!items[state.weapon]?.ranged)A.play('sword')
+  player.follow=0;player.attack=player.windup=items[state.weapon]?.ranged==='arrow'?.46:.23;player.attackHit=false;if(!items[state.weapon]?.ranged)A.play('sword')
+}
+function bowLane(o){
+  const n=Math.ceil(Math.hypot(o.x-state.x,o.y-state.y)/8);
+  for(let i=1;i<n;i++){
+    const x=state.x+(o.x-state.x)*i/n,y=state.y+(o.y-state.y)*i/n;
+    if(localResources(x,y).some(b=>!state.harvested[b.id]&&(b.type==='tree'||b.type==='rock')&&(b.x-x)**2+(b.y-y)**2<144))return false
+  }
+  return openReach(o.x,o.y)
 }
 function openReach(x,y){
   if(!view)return true;
   const dx=x-state.x,dy=y-state.y;
-  for(let i=1;i<8;i++)if(view.wall((state.x+dx*i/8)/T,(state.y+dy*i/8)/T,.044))return false;
+  const steps=Math.max(8,Math.ceil(Math.hypot(dx,dy)/9));
+  for(let i=1;i<steps;i++)if(view.wall((state.x+dx*i/steps)/T,(state.y+dy*i/steps)/T,.044))return false;
   return true
 }
 function attackHit(){if(state.scene!=='world')return;
@@ -248,9 +275,9 @@ function launch(kind,damage){
     if(player.lock&&!player.lock.dead&&e!==player.lock||e.dead||e.passive)continue;
     const dx=e.x-state.x,dy=e.y-state.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
     const delta=Math.abs(Math.atan2(Math.sin(a-state.dir),Math.cos(a-state.dir)));
-    if(d>range||(e!==player.lock&&d>30&&delta>(spell?.42:.24)))continue;
-    const score=d+delta*196;
-    if(score<best&&openReach(e.x,e.y)){best=score;dir=a}
+    if(d>range||(kind!=='arrow'&&e!==player.lock&&d>30&&delta>(spell?.42:.24)))continue;
+    const score=d+delta*(kind==='arrow'?45:196);
+    if(score<best&&(kind==='arrow'?bowLane(e):openReach(e.x,e.y))){best=score;dir=a}
   }
   (player.bolts??=[]).push({kind,x:state.x,y:state.y,dx:Math.cos(dir),dy:Math.sin(dir),speed,left:range,damage});
   player.cast=.32;A.play(spell?'firefly':kind==='arrow'?'bow':'star')
@@ -261,7 +288,19 @@ function flash(){
   stopWork();
   A.init();launch('firefly',8+Math.floor(state.level/3)+(state.weapon==='starWand'?3:0));player.cooldown=3
 }
+function dew(){
+  if(!view||!inControl()||state.ride)return;
+  if(!state.blessing){notify('V Žalikinem gaju poišči žalik ženo.');return}
+  if(player.dew>0){notify('Vilinska rosa · '+Math.ceil(player.dew)+' s');return}
+  state.hp=Math.min(state.maxHp,state.hp+32);player.invuln=3;player.dew=28;
+  A.play('heal');emit(state.x,state.y,'#84ffe2',27);notify('Vilinska rosa · zaščita za 3 sekunde');updateUI();save()
+}
 function tickMagic(dt){
+  if(player.dew>0){
+    player.dew=Math.max(0,player.dew-dt);
+    const n=String(Math.ceil(player.dew)||''),b=$('dewCount');
+    if(b.textContent!==n)b.textContent=n
+  }
   if(player.cooldown>0){
     player.cooldown=Math.max(0,player.cooldown-dt);
     const secs=Math.ceil(player.cooldown),b=$('spellCount');
@@ -295,13 +334,33 @@ function freeStep(x,y){
   }
   return true
 }
+function fallStep(x,y,dt){
+  const z0=view.ground(x/T,y/T),z=view.ground(state.x/T,state.y/T);
+  const step=Math.hypot(x-state.x,y-state.y)/T;
+  // Only free falls accumulate. Walking the long way down a slope is safe.
+  if(!player.drop&&step>0&&z0-z>step*1.72)player.drop={from:z0,h:z0,v:0};
+  const f=player.drop;
+  if(!f)return;
+  f.v+=19*dt;f.h-=f.v*dt;
+  const t=player.air/.68;
+  player.jumpHeight=Math.max(0,f.h-z)+5.1*t*(1-t);
+  if(f.h>z||player.air)return;
+  player.drop=null;player.jumpHeight=0;
+  const d=f.from-z;
+  if(d<3.6)return;
+  const hit=d>=6?state.hp:Math.ceil((d-3.4)*23);
+  state.hp=Math.max(0,state.hp-hit);shake=10;A.play('hurt');
+  floatText('−'+hit,state.x,state.y-28,'#ff8367');
+  if(!state.hp){player.lock=null;clearControls();ui.death.classList.remove('hidden')}
+  updateUI();save()
+}
 function updatePlayer(dt){
   if(view){
     tickMagic(dt);
     if(player.release>0)player.release-=dt;
     const e=player.lock;
     if(e){
-      if(e.dead||state.hp<=0||state.ride||state.scene!=='world'||Math.hypot(e.x-state.x,e.y-state.y)>145||!openReach(e.x,e.y))player.lock=null;
+      if(e.dead||state.hp<=0||state.ride||state.scene!=='world'||Math.hypot(e.x-state.x,e.y-state.y)>(items[state.weapon]?.ranged==='arrow'?items[state.weapon].range||320:145)||!openReach(e.x,e.y))player.lock=null;
       else if(!dialogue)state.dir=Math.atan2(e.y-state.y,e.x-state.x)
     }
   }
@@ -321,7 +380,7 @@ function updatePlayer(dt){
   player.follow=Math.max(0,player.follow-dt);
   if(player.attack){
     player.attack=Math.max(0,player.attack-dt);
-    if(!player.attackHit&&player.attack<.12){player.attackHit=true;attackHit()}
+    if(!player.attackHit&&player.attack<(player.windup===.46?.175:.12)){player.attackHit=true;attackHit()}
     if(!player.attack)player.follow=.14
   }else if((!dolinaControls&&keys[' '])||(dolinaControls&&keys.f)||keys.primary)attack();
   const free=inControl()&&!player.action;
@@ -329,19 +388,16 @@ function updatePlayer(dt){
   let dy=Number(!!(keys.s||!view&&keys.arrowdown))-Number(!!(keys.w||!view&&keys.arrowup));
   let speed=free?154:0;
   if(view){
-    // Steering owns the heading. Reversing never flips the camera or the controls.
-    const steer=free&&!player.lock?Math.sign(dx):0;
-    player.turn=steer?player.turn+(steer-player.turn)*(1-Math.exp(-11*dt)):0;
-    if(steer){
-      const dir=state.dir+player.turn*dt*(dy?1.32:1.62);
-      state.dir=Math.atan2(Math.sin(dir),Math.cos(dir))
-    }
+    // Camera-relative vectors keep strafing independent from yaw.
+    const facing=state.dir-view.orbit();
+    player.turn+=(dx*.24-player.turn)*(1-Math.exp(-14*dt));
     player.stance+=((player.crouched?1:0)-player.stance)*(1-Math.exp(-16*dt));
-    speed*=(player.crouched?.46:1)*(dy>0?.76:1);
+    speed*=player.crouched?.46:1;
     if(state.scene==='world'&&!player.air&&Dolina.wilds.wet(state.x/T,state.y/T))speed*=.81;
-    const side=player.lock?dx:0,front=-dy,scale=1/Math.max(1,Math.hypot(side,front));
-    dx=(front*Math.cos(state.dir)-side*Math.sin(state.dir))*scale;
-    dy=(front*Math.sin(state.dir)+side*Math.cos(state.dir))*scale
+    const side=dx,front=-dy,scale=1/Math.max(1,Math.hypot(side,front));
+    dx=(front*Math.cos(facing)-side*Math.sin(facing))*scale;
+    dy=(front*Math.sin(facing)+side*Math.cos(facing))*scale;
+    player.vx=dx;player.vy=dy
   }else{
     const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
     if(free&&(dx||dy))state.dir=Math.atan2(dy,dx)
@@ -351,6 +407,16 @@ function updatePlayer(dt){
   if(player.air&&!solidAt(state.x,state.y))player.safeGround={x:state.x,y:state.y};
   if(nx!==state.x&&freeStep(nx,state.y))state.x=nx;
   if(ny!==state.y&&freeStep(state.x,ny))state.y=ny;
+  if(view&&speed&&(dx||dy)&&beforeX===state.x&&beforeY===state.y&&state.scene==='world'&&!player.lock){
+    const step=speed*dt;
+    for(const angle of [.62,-.62,1.12,-1.12,1.48,-1.48]){
+      const u=dx*Math.cos(angle)-dy*Math.sin(angle),v=dy*Math.cos(angle)+dx*Math.sin(angle);
+      if(freeStep(beforeX+u*step,beforeY+v*step)&&freeStep(beforeX+u*11,beforeY+v*11)){
+        state.x+=u*step;state.y+=v*step;break
+      }
+    }
+  }
+  if(view&&state.scene==='world')fallStep(beforeX,beforeY,dt);
   if(beforeX!==state.x||beforeY!==state.y){
     const moved=Math.hypot(state.x-beforeX,state.y-beforeY);
     player.walk+=moved*.065;
@@ -408,7 +474,7 @@ function updateFx(dt){for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=
 function questTarget(){switch(state.quest){case 0:return{x:npcs[0].x,y:npcs[0].y,label:'Pogovori se z Miro'};case 1:return{x:npcs[2].x,y:npcs[2].y,label:'Poišči generala Gruba'};case 2:return{x:npcs[3].x,y:npcs[3].y,label:'Poišči generala Niba'};case 3:return{x:78*T,y:24*T,label:'Zberi jagode in rudo'};case 4:return{x:npcs[0].x,y:npcs[0].y,label:'Vrni se k Miri'};case 5:return{x:standard.x,y:standard.y,label:'Obesi nevtralno praporje'};case 6:return{x:111*T,y:48*T,label:'Premagaj Bogluga'};case 7:return{x:npcs[0].x,y:npcs[0].y,label:'Poročaj Miri'};case 9:return{x:npcs[4].x,y:npcs[4].y,label:'Poišči Lado v Belem gaju'};case 10:return{x:165*T,y:38*T,label:'Naberi 6 mesečnic'};case 11:return{x:184*T,y:25*T,label:'Vstopi v Velesovo jamo'};case 12:return{x:npcs[4].x,y:npcs[4].y,label:'Vrni zvonček Ladi'};case 13:return{x:npcs[5].x,y:npcs[5].y,label:'Poišči kovača Bora'};case 14:return{x:82*T,y:20*T,label:'Zberi 5 rud in 3 zaponke'};case 15:return{x:npcs[5].x,y:npcs[5].y,label:'Vrni se h kovaču Boru'};case 16:return{x:npcs[6].x,y:npcs[6].y,label:'Poišči žreca Radovana'};case 17:return{x:perunShrine.x,y:perunShrine.y,label:'Prebudi Perunov oltar'};case 18:return{x:207*T,y:14*T,label:'Premagaj Gromovnika'};case 19:return{x:npcs[6].x,y:npcs[6].y,label:'Vrni se k Radovanu'};case 20:return{x:npcs[7].x,y:npcs[7].y,label:'Poišči mlinarja Jureta'};case 21:return{x:70*T,y:88*T,label:'Zberi 3 polena in 4 gobe'};case 22:return{x:riverAltar.x,y:riverAltar.y,label:'Prinesi daritev rečnemu oltarju'};case 23:return{x:60*T,y:111*T,label:'Premagaj Povodnega moža'};case 24:return{x:npcs[7].x,y:npcs[7].y,label:'Vrni se k mlinarju Juretu'};default:return{x:205*T,y:10*T,label:'Vstopi v kraljestvo Zlatoroga'}}}
 function update(dt,lastStep=true){if(state.hp>0){updatePlayer(dt);updateEnemies(dt);if(lastStep)nearest()}updateFx(dt);time+=dt;saveClock+=dt;if(saveClock>9)save();if(time>weatherUntil)setWeather(Math.random()<.45?'sunny':Math.random()<.72?'cloudy':'rain',28+Math.random()*35);if(state.scene==='world'){camera.x+=(state.x-W/2-camera.x)*Math.min(1,dt*5);camera.y+=(state.y-H/2-camera.y)*Math.min(1,dt*5);camera.x=Math.max(0,Math.min(WW*T-W,camera.x));camera.y=Math.max(0,Math.min(WH*T-H,camera.y))}else camera.x=camera.y=0;shake=Math.max(0,shake-dt*25);if(!lastStep)return;const r=state.scene==='world'?biomeAt(state.x,state.y):state.scene==='velesCave'?'ruins':state.scene==='dwarfHall'?'mountain':'village';if(r!==currentRegion){currentRegion=r;ui.track.textContent=A.setRegion(r)}const locationName=state.scene==='world'?locationAt(state.x/T,state.y/T,r):lore?.known(state.scene)?.name||portals.find(p=>p.id===state.scene)?.name||'Notranjost';if(ui.location.textContent!==locationName)ui.location.textContent=locationName;const g=questTarget(),dist=state.scene==='world'?Math.round(Math.hypot(g.x-state.x,g.y-state.y)/T):0;const hint=view?lore.hint(g):g.label;if(ui.pin.textContent!==hint)ui.pin.textContent=hint;const compass=state.scene==='world'?'Cilj: '+g.label+' · '+dist+' korakov':'Cilj: razišči prostor';if(ui.compass.textContent!==compass)ui.compass.textContent=compass;const hour=Math.floor(((((state.playtime+saveClock)%240)/240)*24+6)%24);const clock=(hour<6?'Noč':hour<10?'Jutro':hour<18?'Dan':hour<21?'Večer':'Noč')+' · '+String(hour).padStart(2,'0')+(view?':00':':00 · Samodejno shranjevanje');if(ui.clock.textContent!==clock)ui.clock.textContent=clock}
 function regionName(r){return{village:'Jelševa vas',forest:'Veliki zeleni gozd',river:'Reka Šepetalka',mountain:'Sivi zobje',marsh:'Močvirje kresnic',goblin:'Goblinska meja',ruins:'Ruševine starega kralja'}[r]}
-function locationAt(x,y,r){if(view&&Dolina.wilds.bog(x,y)>.36)return'Tihi marost';if(view&&x>94&&x<108&&y<15)return'Orlov vrh';if(x>31&&x<58&&y>43&&y<64)return'Mesto Kresnikovo';if(x>142&&x<159&&y>44&&y<61)return'Brezovica';if(x>151&&x<188&&y>24&&y<57)return'Beli gaj vilincev';if(x>68&&x<98&&y<30)return'Matjaževo pod Peco';if(x>188&&y<35)return'Perunove ruševine';if(x>52&&x<73&&y>85)return'Polja ob Kolpi';if(x>24&&x<51&&y>61&&y<81)return'Zlata polja';return regionName(r)}
+function locationAt(x,y,r){if(view){const n=Dolina.province?.name(x,y);if(n)return n}if(view&&Dolina.wilds.bog(x,y)>.36)return'Tihi marost';if(view&&x>94&&x<108&&y<15)return'Orlov vrh';if(x>31&&x<58&&y>43&&y<64)return'Mesto Kresnikovo';if(x>142&&x<159&&y>44&&y<61)return'Lipov Dol';if(x>151&&x<188&&y>24&&y<57)return'Beli gaj vilincev';if(x>68&&x<98&&y<30)return'Matjaževo pod Peco';if(x>188&&y<35)return'Perunove ruševine';if(x>52&&x<73&&y>85)return'Polja ob Kolpi';if(x>24&&x<51&&y>61&&y<81)return'Zlata polja';return regionName(r)}
 const sx=x=>Math.round(x-camera.x),sy=y=>Math.round(y-camera.y);
 const visible=(x,y,margin=110)=>x>camera.x-margin&&x<camera.x+W+margin&&y>camera.y-margin&&y<camera.y+H+margin;
 function tile(tx,ty){const x=tx*T-camera.x,y=ty*T-camera.y,b=biomeAt(tx*T,ty*T),n=rnd(tx,ty),path=pathTile(tx,ty);if(waterTile(tx,ty)){const riverDist=Math.abs(tx-riverCenter(ty)),edge=riverDist>1.15;X.fillStyle=edge?'#5f8982':'#31575f';X.fillRect(x,y,T+1,T+1);if(edge){X.fillStyle='#789b8d44';X.fillRect(x,y,T+1,T+1)}X.strokeStyle=edge?'#b0c4ad66':'#91aaa255';X.lineWidth=edge?1.5:1;const w=(time*(edge?5:11)+tx*11+ty*5)%40;X.beginPath();X.moveTo(x+w-12,y+9);X.lineTo(x+w+8,y+9);if(!edge){X.moveTo(x+30-w*.32,y+23);X.lineTo(x+42-w*.32,y+23)}X.stroke();return}const palettes={village:'#65734d',forest:'#4b6040',river:'#566d4d',mountain:'#6b7060',marsh:'#435748',goblin:'#656746',ruins:'#586154'},base=path?'#776c52':palettes[b];X.fillStyle=base;X.fillRect(x,y,T+1,T+1);if(path){X.fillStyle='#38342925';if(rnd(tx,ty,4)>.43){X.beginPath();X.ellipse(x+7+n*19,y+8+rnd(tx,ty,5)*17,2+n*3,1.3,0,0,7);X.fill()}if(weather==='rain'||weather==='storm'){X.fillStyle='#81908b32';X.beginPath();X.ellipse(x+9+n*13,y+22,5+n*3,2,0,0,7);X.fill()}}else{X.fillStyle=b==='mountain'?'#a3a58d3d':'#a8b67c35';if(rnd(tx,ty,2)>.65){X.beginPath();X.moveTo(x+6+rnd(tx,ty,3)*19,y+15);X.lineTo(x+8+rnd(tx,ty,3)*19,y+8);X.moveTo(x+9+rnd(tx,ty,6)*15,y+18);X.lineTo(x+11+rnd(tx,ty,6)*15,y+12);X.strokeStyle=X.fillStyle;X.lineWidth=1;X.stroke()}}}
@@ -496,6 +562,13 @@ function drawMiniTerrain(cx,cy,x,y,scale){
       for(let i=0;i<33;i++)for(let j=0;j<33;j++){
         const x=miniX+i-16,z=miniY+j-16;
         if(coastDepth(x,z)<0)c.fillRect(i*scale,j*scale,scale,scale)
+      }
+      c.fillStyle='#748955';c.beginPath();c.ellipse(126*scale+dx,78*scale+dz,3.42*scale,2.7*scale,0,0,7);c.fill();
+      c.fillStyle='#b59569';
+      for(const [u,v] of view.footprints){
+        if(Math.abs(u-miniX)>17||Math.abs(v-miniY)>17)continue;
+        c.fillRect(dx+(u-1.11)*scale,dz+(v-1.02)*scale,2.22*scale,2.04*scale);
+        c.strokeStyle='#4b3924';c.strokeRect(dx+(u-1.11)*scale,dz+(v-1.02)*scale,2.22*scale,2.04*scale)
       }
       Dolina.paths.ink(c,scale,dx,dz,'#766245','#d6b67d',9);
       for(const [x,z] of bridges){
@@ -608,6 +681,7 @@ document.querySelector('.map-head strong').textContent='Kresnikova karta Doline 
 const animatedMapDraw=drawMap;let mapFrameAt=0;drawMap=function(){const now=performance.now();if(now-mapFrameAt<75)return;mapFrameAt=now;animatedMapDraw()};
 // Keep paths to doors open. The old market had traders standing on top of each other and the entrances.
 if(window.Dolina)npcs.push(...Dolina.wilds.people(T));
+if(window.Dolina)Dolina.province.populate(npcs,T);
 const occupied=[];
 for(const [i,n] of npcs.entries()){
   n.styleSeed=(i*17+3)%71;
@@ -629,7 +703,7 @@ for(const [i,n] of npcs.entries()){
 const fixed=new Set(['mira','iva','grub','nib','lada','bor','radovan','miller']);
 function updateSchedules(){const hour=Math.floor(((((state.playtime+saveClock)%240)/240)*24+6)%24);for(const n of npcs){if(fixed.has(n.id)||n.troll)continue;const work=hour>=8&&hour<18,evening=hour>=18&&hour<22,ox=work?0:evening?((n.id.length%5)-2)*8:((n.id.length%3)-1)*10,oy=work?0:evening?13:-9;n.x+=(n.homeX+ox-n.x)*.012;n.y+=(n.homeY+oy-n.y)*.012}}
 function randomWorldEvent(){if(state.scene!=='world'||menuOpen)return;const r=Math.floor(Math.random()*4);if(r===0){notify('Dogodek: skozi dolino drvi čreda srn.');for(let i=0;i<5;i++)enemies.push(enemy('deer',state.x/T-4+i*2,state.y/T-5,'eventDeer'+time+i))}else if(r===1){notify('Dogodek: razbojniki so postavili zasedo!');for(let i=0;i<3;i++)enemies.push(enemy('goblin',state.x/T+4+i,state.y/T+3,'eventBandit'+time+i))}else if(r===2){setWeather('storm',38);notify('Dogodek: Perunova nevihta razkriva redko rudo.');addResource('rock',Math.floor(state.x/T)+5,Math.floor(state.y/T),'eventOre'+time)}else{state.inventory.coin+=12;notify('Dogodek: našel si dar romarjev — 12 bakrencev.');A.play('pickup');updateUI()}}
-const worldBossData=[['lesnik','Lesnik, koreninski knez',159,69,75,34,'lesnikHeart'],['morana','Morana, bela nevesta',126,91,90,38,'moranaCrown'],['ajdBoss','Poslednji ajd',111,13,120,25,'ajdHammer'],['wildHunt','Jezdec Divje jage',198,48,105,45,'stormBlade']];
+const worldBossData=[['lesnik','Lesnik, koreninski knez',159,69,75,34,'lesnikHeart'],['morana','Morana, bela nevesta',126,91,90,38,'moranaCrown'],['ajdBoss','Poslednji ajd',119,28,120,25,'ajdHammer'],['wildHunt','Jezdec Divje jage',198,48,105,45,'stormBlade']];
 const bossBuildBase=buildWorld;buildWorld=function(){bossBuildBase();state.worldBosses=state.worldBosses||{};for(const[id,name,x,y,hp,speed]of worldBossData)if(!state.worldBosses[id]){const e=enemy('boss',x,y,id);Object.assign(e,{name,hp,max:hp,speed,elite:true,dead:false});enemies.push(e)}};
 function eliteReward(e){if(e.elite){state.worldBosses[e.id]=true;const d=worldBossData.find(v=>v[0]===e.id);loot.push({id:e.id+'Relic',item:d[6],n:1,x:e.x,y:e.y-14,scene:state.scene,bob:0});state.inventory.coin+=40;updateUI();notify('Premagan: '+e.name+'! Relikvija je padla na tla.');save()}};
 const creatureBase=creature;creature=function(e){creatureBase(e);if(e.elite&&!e.dead){const x=sx(e.x),y=sy(e.y),pulse=24+Math.sin(time*4+e.phase)*5;X.strokeStyle=e.id==='morana'?'#c9e7ed99':e.id==='lesnik'?'#8fbd7199':e.id==='ajdBoss'?'#d19b6699':'#c1b7ef99';X.lineWidth=2;X.beginPath();X.arc(x,y,pulse,0,7);X.stroke();X.fillStyle='#f0d589';X.font='bold 11px Georgia';X.textAlign='center';X.fillText(e.name,x,y-47)}};
@@ -712,7 +786,7 @@ function mazeReachable(){const q=[MAZE.start],seen=new Set([MAZE.start.join('_')
 if(!mazeReachable())throw new Error('Labirint nima poti do skrinje.');
 function mazeCenter(c,r){return{x:MAZE.x+c*MAZE.cw+MAZE.cw/2,y:MAZE.y+r*MAZE.ch+MAZE.ch/2}}
 function mazeSolid(x,y,r=10,cells=mazeCells){const m=MAZE;if(x<m.x+r||x>m.x+m.cols*m.cw-r||y<m.y+r||y>m.y+m.rows*m.ch-r)return true;const c=Math.max(0,Math.min(m.cols-1,Math.floor((x-m.x)/m.cw))),row=Math.max(0,Math.min(m.rows-1,Math.floor((y-m.y)/m.ch))),cell=cells[row][c],lx=(x-m.x)%m.cw,ly=(y-m.y)%m.ch,w=m.wall;return(cell.w[3]&&lx<r+w/2)||(cell.w[1]&&lx>m.cw-r-w/2)||(cell.w[0]&&ly<r+w/2)||(cell.w[2]&&ly>m.ch-r-w/2)}
-solidAt=function(x,y,r=10,vault=false){if(lore?.room())return mazeSolid(x,y,r,lore.room().cells)||lore.furniture(x/T,y/T,r/T);if(state.scene==='shadowMaze')return mazeSolid(x,y,r);if(state.scene!=='world')return !!(view&&lore?.furniture(x/T,y/T,r/T))||solidBase(x,y,r);const tx=Math.floor(x/T),ty=Math.floor(y/T),d=coastDepth(x/T,y/T);if(waterTile(tx,ty)&&d<=-1.15)return true;if(waterTile(tx,ty)&&d>-1.15){if(view?.wall(x/T,y/T,r/T,-Infinity,vault))return true;for(const h of cityPlots){const hx=h[0]*T,hy=h[1]*T,dx=Math.abs(x-hx),dy=y-hy;if(dx<40+r&&dy>-69-r&&dy<4+r&&!(dx<11&&dy>-20))return true}if(!view)for(const n of npcs)if(Math.hypot(x-n.x,y-n.y)<r+12)return true;for(const o of localResources(x,y))if(!state.harvested[o.id]&&!['mushroom','berry','flower'].includes(o.type)&&Math.hypot(x-o.x,y-o.y)<r+13)return true;return false}return solidBase(x,y,r,vault)};
+solidAt=function(x,y,r=10,vault=false){if(lore?.room())return mazeSolid(x,y,r,lore.room().cells)||lore.furniture(x/T,y/T,r/T);if(state.scene==='shadowMaze')return mazeSolid(x,y,r);if(state.scene!=='world')return !!(view&&lore?.furniture(x/T,y/T,r/T))||solidBase(x,y,r);const tx=Math.floor(x/T),ty=Math.floor(y/T),d=coastDepth(x/T,y/T);if(view&&d>2)return solidBase(x,y,r,vault);if(waterTile(tx,ty)&&d<=-1.15)return true;if(waterTile(tx,ty)&&d>-1.15){if(view?.wall(x/T,y/T,r/T,-Infinity,vault))return true;if(!view)for(const h of cityPlots){const hx=h[0]*T,hy=h[1]*T,dx=Math.abs(x-hx),dy=y-hy;if(dx<40+r&&dy>-69-r&&dy<4+r&&!(dx<11&&dy>-20))return true}if(!view)for(const n of npcs)if(Math.hypot(x-n.x,y-n.y)<r+12)return true;for(const o of localResources(x,y))if(!state.harvested[o.id]&&!['mushroom','berry','flower'].includes(o.type)&&Math.hypot(x-o.x,y-o.y)<r+13)return true;return false}return solidBase(x,y,r,vault)};
 enterScene=function(p){enterSceneSafe(p);if(lore?.room()){Object.assign(state,lore.room().start);state.dir=lore.room().heading;save();return}if(p.id==='shadowMaze'){const s=mazeCenter(...MAZE.start);state.x=s.x;state.y=s.y;save()}};
 hydrate=function(s){hydrateSafe(s);if(state.scene==='shadowMaze'&&mazeSolid(state.x,state.y,12)){const p=mazeCenter(...MAZE.start);state.x=p.x;state.y=p.y}};
 drawInteriorDetails=function(){interiorBase();if(state.scene!=='shadowMaze')return;const m=MAZE,g=X.createLinearGradient(0,m.y,0,m.y+m.rows*m.ch);g.addColorStop(0,'#343b37');g.addColorStop(1,'#252b28');X.fillStyle=g;X.fillRect(0,72,W,H-122);for(let i=0;i<110;i++){const x=m.x+rnd(i,91)*m.cols*m.cw,y=m.y+rnd(i,37)*m.rows*m.ch;X.fillStyle=i%5?'#a4aa9416':'#677b681d';X.beginPath();X.ellipse(x,y,2+rnd(i,3)*7,1+rnd(i,8)*3,rnd(i,5)*3,0,7);X.fill()}X.lineCap='square';for(let row=0;row<m.rows;row++)for(let c=0;c<m.cols;c++){const cell=mazeCells[row][c],x=m.x+c*m.cw,y=m.y+row*m.ch;X.strokeStyle='#1b211e';X.lineWidth=m.wall+6;X.beginPath();if(cell.w[0]){X.moveTo(x,y);X.lineTo(x+m.cw,y)}if(cell.w[3]){X.moveTo(x,y);X.lineTo(x,y+m.ch)}if(row===m.rows-1&&cell.w[2]){X.moveTo(x,y+m.ch);X.lineTo(x+m.cw,y+m.ch)}if(c===m.cols-1&&cell.w[1]){X.moveTo(x+m.cw,y);X.lineTo(x+m.cw,y+m.ch)}X.stroke();X.strokeStyle='#737b6e';X.lineWidth=m.wall;X.stroke();X.strokeStyle='#9a9b8466';X.lineWidth=2;X.stroke()}const marks=[[2,5,'#668c86'],[7,4,'#8a7248'],[4,1,'#6c8760']];for(const[c,r,color]of marks){const p=mazeCenter(c,r);X.fillStyle=color;X.beginPath();X.arc(p.x,p.y,9,0,7);X.fill();X.strokeStyle='#d5c98b88';X.beginPath();X.moveTo(p.x-13,p.y);X.lineTo(p.x+13,p.y);X.moveTo(p.x,p.y-13);X.lineTo(p.x,p.y+13);X.stroke()}const chest=mazeCenter(...m.goal);X.fillStyle=state.chests.shadowMaze?'#493b2c':'#9b7936';X.fillRect(chest.x-20,chest.y-15,40,30);X.fillStyle='#efcb55';X.fillRect(chest.x-3,chest.y-15,6,30)};
@@ -744,8 +818,8 @@ drawMinimap=function(){
   drawLocalMap();
   const c=MMX,cx=92,cy=92,g=questTarget(),pins=[],world=state.scene==='world';
   const dx=(g.x-state.x)/T,dz=(g.y-state.y)/T,distance=Math.hypot(dx,dz);
-  const label=player.lock?'Tarča  ·  R za izklop':world?'◆  '+Math.round(distance)+' m   ·   '+['V','JV','J','JZ','Z','SZ','S','SV'][(Math.round(Math.atan2(dz,dx)*4/Math.PI)+8)%8]:
-    lore.room()?'M   ·   pot skozi labirint':'E   ·   pri vratih';
+  const label=player.lock?'Tarča  ·  '+Dolina.journey.name('r')+' za izklop':world?'◆  '+Math.round(distance)+' m   ·   '+['V','JV','J','JZ','Z','SZ','S','SV'][(Math.round(Math.atan2(dz,dx)*4/Math.PI)+8)%8]:
+    lore.room()?Dolina.journey.name('m')+'   ·   pot skozi labirint':Dolina.journey.name('e')+'   ·   pri vratih';
   if($('trailHint').textContent!==label)$('trailHint').textContent=label;
   c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 14px Georgia';
   const bearing=-Math.PI/2-view.yaw();
@@ -770,6 +844,7 @@ drawMinimap=function(){
     for(const n of npcs)if(['bor','rok','usnjar'].includes(n.id))pin(n,'⚒','#2d2b2a');
     for(const o of lore.ledges)pin(o,'△','#244341');
     for(const o of lore.places)if(o.reward&&!state.discoveries[o.id])pin(o,'✦','#784716',8);
+    for(const o of lore.places)if(o.shape==='ferry')pin(o,'⚓','#15555a',7);
     pin(lore.known('colnarka'),'⚑','#224549',7);
     for(const o of portals)if(!o.home&&lore.mazes[o.id])pin(o,'∩','#332434');
     if(distance*7>71){
@@ -779,7 +854,14 @@ drawMinimap=function(){
     }
   }
   c.translate(cx,cy);c.beginPath();c.arc(0,0,86,0,2*Math.PI);
-  c.lineWidth=12;c.strokeStyle='#201e14ed';c.stroke();
+  c.lineWidth=12;c.strokeStyle='#112523f7';c.stroke();
+  for(const [r,w,col] of [[78,.8,'#392415'],[79,1.3,'#e1ba76'],[89,.7,'#99773c'],[91,1.5,'#efd29a']]){
+    c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle=col;c.lineWidth=w;c.stroke()
+  }
+  for(let i=0;i<4;i++){
+    c.rotate(Math.PI/2);c.fillStyle='#cca468';c.beginPath();c.moveTo(54,54);c.lineTo(55,63);c.lineTo(63,63);c.lineTo(63,55);c.closePath();c.fill();
+    c.fillStyle='#204139';c.fillRect(57,57,4,4)
+  }
   for(let i=0;i<32;i++){
     if(i%8){
       c.fillStyle='#d3b672';c.fillRect(-.46,82,1,i%4?2:5)
@@ -810,11 +892,27 @@ const game = {T,WW,WH,W,H,npcs,resources,enemies,loot,particles,floaters,portals
   get menu(){return menuOpen&&!shopOpen}, get map(){return mapOpen}, get dialogue(){return dialogue},
   get hour(){return ((state.playtime+saveClock)/10+6)%24}
 };
+// Run when both the building index and harvest data are live.
+function reseatActors(){
+  if(!view||state.scene!=='world')return;
+  for(const a of [...npcs,...enemies]){
+    if(a.dead||!solidAt(a.x,a.y))continue;
+    search:for(let radius=10;radius<=224;radius+=10){
+      for(let j=0;j<20;j++){
+        const angle=j*Math.PI/10,x=a.x+radius*Math.sin(angle),y=a.y+radius*Math.cos(angle);
+        if(solidAt(x,y,13)||view.cliff(x/T,y/T,x/T+.3,y/T)||npcs.some(b=>a!==b&&Math.hypot(b.x-x,b.y-y)<28))continue;
+        a.x=x;a.y=y;
+        if(a.homeX!=null){a.homeX=x;a.homeY=y}break search
+      }
+    }
+  }
+}
 function restoreWalkablePosition(){
+  reseatActors();
   if(state.ride||!view||state.scene!=='world'||!solidAt(state.x,state.y))return;
   for(let r=10;r<=160;r+=10)for(let i=0;i<24;i++){
     const a=2*Math.PI*i/24,x=state.x+r*Math.sin(a),y=state.y+r*Math.cos(a);
-    if(!solidAt(x,y)){state.x=x;state.y=y;return}
+    if(!solidAt(x,y,14)){state.x=x;state.y=y;return}
   }
 }
 function resetTravel(){
@@ -852,6 +950,8 @@ function loop(now){
   const dt=Math.max(0,Math.min(.125,(now-last)/1000));last=now;
   if(document.hidden){requestAnimationFrame(loop);return}
   const playing=!occupiedUI()&&!menuOpen&&!mapOpen&&ui.questReward.classList.contains('hidden')&&!view?.bagOpen();
+  if(view)A.battle(playing&&!dialogue&&!state.ride&&state.hp>0&&state.scene==='world'&&
+    enemies.some(e=>!e.dead&&e.type==='boss'&&Math.hypot(e.x-state.x,e.y-state.y)<(e.elite?286:246)));
   if(playing){
     const steps=Math.max(1,Math.ceil(dt/.022));
     for(let i=0;i<steps;i++)update(dt/steps,i===steps-1);
@@ -864,7 +964,7 @@ function loop(now){
   if(mapOpen&&now>=nextMap){drawMap();nextMap=now+180}
   fresh=false;requestAnimationFrame(loop)
 }
-document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden){clearControls();save()}});
+document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden){clearControls();if(!menuOpen||saveClock>0)save()}});
 
 function escapeMenu(){
   if(shopOpen)$('closeShop').click();
@@ -876,7 +976,10 @@ function escapeMenu(){
 }
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
-  const k=e.key.toLowerCase();
+  const k=window.Dolina?.journey?.input(e)??e.key.toLowerCase();
+  if(!ui.questReward.classList.contains('hidden')&&(k==='e'||k==='escape')){
+    e.preventDefault();if(!e.repeat)$('rewardBtn').click();return
+  }
   if($('tavern')?.open)return;
   if(lore?.look){if(k==='escape'||k==='e'||k==='w'||k==='s'){e.preventDefault();if(!e.repeat)lore.closeLook()}return}
   if(k==='escape'){e.preventDefault();if(!e.repeat)escapeMenu();return}
@@ -884,7 +987,7 @@ addEventListener('keydown',e=>{
   if(view&&k==='tab'&&inControl()&&!state.ride&&!player.action&&travel.count>1){
     e.preventDefault();if(!e.repeat){travel.cycle();nearest()}return
   }
-  if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','f',' ','1','2','m','i','c','q','r','h','j'].includes(k))return;
+  if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','f',' ','1','2','3','m','i','c','q','r','h','j'].includes(k))return;
   e.preventDefault();
   if(e.repeat)return;
   A.init();
@@ -894,7 +997,11 @@ addEventListener('keydown',e=>{
     else{if(!view.bagOpen())view.toggleBag();document.querySelector('[data-tab="quest"]').click();$('questIndex').closest('.hud').scrollTop=0}
     return
   }
-  if(view&&k==='i'){view.toggleBag();return}
+  if(view&&k==='i'){
+    const other=!$('bag').classList.contains('active');
+    if(!view.bagOpen()||!other)view.toggleBag();
+    if(other)document.querySelector('[data-tab="bag"]').click();return
+  }
   if(view?.bagOpen())return;
   if(k==='m'){toggleMap();return}
   if(mapOpen)return;
@@ -909,16 +1016,18 @@ addEventListener('keydown',e=>{
     view.centre();return
   }
   if(view&&k==='q'){if(inControl())travel.summon();return}
+  if(view&&k==='3'){dew();return}
   if(view&&k==='2'){flash();return}
   if(k==='1'||k==='h'){if(view)quickFood();else useMushroom();return}
-  if(state.ride){keys[k]=true;return}
+  if(state.ride){keys[k]=true;if(k==='c')travel.startDive();return}
   if(k==='c'){toggleCrouch();return}
   if(k===' '&&view){jump();return}
   if((!dolinaControls&&k===' ')||(dolinaControls&&k==='f'))attack();
   keys[k]=true
 });
 addEventListener('keyup',e=>{
-  const k=e.key.toLowerCase();keys[k]=false;
+  const k=window.Dolina?.journey?.input(e)??e.key.toLowerCase();keys[k]=false;
+  if(k==='c'&&state.ride)travel?.releaseDive();
   if(k==='e')travel?.release()
 });
 $('stage').addEventListener('pointerdown',e=>{
@@ -927,9 +1036,9 @@ $('stage').addEventListener('pointerdown',e=>{
   if(e.button===0){e.preventDefault();keys.primary=true;attack()}
 });
 function toggleMenu(force){clearControls();menuOpen=force===undefined?!menuOpen:force;$('mainMenu').classList.toggle('hidden',!menuOpen);if(menuOpen){if(view)$('pauseBag').hidden=!!dialogue||state.hp<=0||!ui.questReward.classList.contains('hidden');renderSlots();save()}else{$('menuPanel').classList.add('hidden');$('saveSlots').classList.add('hidden')}A.play('ui')}
-function startNew(){if(sessionStorage.getItem('mah-save-current')&&!confirm('Začnem novo zgodbo v tej seji? Igro lahko prej shraniš v eno od svojih lokalnih rež.'))return;sessionStorage.removeItem('mah-save-current');hydrate(null);resources.length=enemies.length=fireflies.length=clouds.length=0;buildWorld();updateUI();toggleMenu(false);transitionTip()}
-function showMenuPanel(kind){const p=$('menuPanel');$('saveSlots').classList.add('hidden');p.classList.remove('hidden');if(kind==='settings'){p.innerHTML=`<h3>Nastavitve in kontrole</h3><label>Polni vremenski učinki <input id="weatherSetting" type="checkbox" ${state.settings.weatherFx?'checked':''}></label><label>Tresenje zaslona <input id="shakeSetting" type="checkbox" ${state.settings.screenShake?'checked':''}></label><p>${view?'<kbd>W / S</kbd> hoja · <kbd>A / D</kbd> obrat · <kbd>← ↑ ↓ →</kbd> pogled<br><kbd>R</kbd> poravnaj pogled in sprosti tarčo<br><kbd>E</kbd> dejanje · drži za sekanje ali kopanje<br><kbd>Tab</kbd> zamenjaj bližnji cilj<br><kbd>F</kbd> ali levi klik za napad · <kbd>1</kbd> hrana · <kbd>2</kbd> Kresnica<br><kbd>Space</kbd> skok · <kbd>C</kbd> počep · <kbd>J</kbd> naloge<br><kbd>Q</kbd> Lintvern ali pristanek · v letu <kbd>Space / C</kbd> višina<br><kbd>I</kbd> nahrbtnik':'<kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · <kbd>Space</kbd> napad'} · <kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni</p><button id="panelClose">Zapri</button>`;$('weatherSetting').onchange=e=>{state.settings.weatherFx=e.target.checked;save()};$('shakeSetting').onchange=e=>{state.settings.screenShake=e.target.checked;save()}}else p.innerHTML='<h3>Zasluge</h3><p>Zasnova, svet in izvedba: Mah in žerjavica.<br>Izvirni svet temelji na slovenskem pripovednem izročilu. Izvirna geometrija in teksture CC0 iz zbirke Poly Haven. Podrobnosti so v docs/3D.md. Glasbene datoteke in licence so navedene v assets/audio/CREDITS.md.</p><p>Navdih: počasno raziskovanje starih računalniških RPG-jev, slovenska krajina in ljudske pripovedke. Nobena mapa, melodija ali lik ni kopija druge igre.</p><button id="panelClose">Zapri</button>';if(kind==='settings')view?.settings(p);$('panelClose').onclick=()=>p.classList.add('hidden');A.play('ui')}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.tab-panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');A.play('ui')});document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();if(!inControl())return;A.init();if(e.isTrusted)b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=false});document.querySelector('[data-tap="interact"]').onclick=()=>{nearest();interact()};document.querySelector('[data-tap="attack"]').onclick=attack;$('mapBtn').onclick=$('closeMap').onclick=toggleMap;$('soundBtn').onclick=()=>{$('soundBtn').textContent=A.toggle()?'♫':'♩'};$('menuBtn').onclick=()=>toggleMenu();$('continueBtn').onclick=()=>toggleMenu(false);$('loadBtn').onclick=()=>{$('menuPanel').classList.add('hidden');$('saveSlots').classList.toggle('hidden');renderSlots()};$('menuNewBtn').onclick=startNew;$('rewardBtn').onclick=()=>ui.questReward.classList.add('hidden');$('wakeBtn').onclick=()=>{state.hp=state.maxHp;state.scene='world';state.x=camp.x;state.y=camp.y;ui.death.classList.add('hidden');updateUI();save()};addEventListener('beforeunload',save);
+function startNew(){if((sessionStorage.getItem('mah-save-current')||view&&localStorage.getItem('mah-dolina-auto'))&&!confirm('Začnem novo zgodbo in zamenjam samodejni zapis? Igro lahko prej shraniš v eno od svojih lokalnih rež.'))return;sessionStorage.removeItem('mah-save-current');hydrate(null);resources.length=enemies.length=fireflies.length=clouds.length=0;buildWorld();updateUI();toggleMenu(false);save();transitionTip()}
+function showMenuPanel(kind){const p=$('menuPanel');$('saveSlots').classList.add('hidden');p.classList.remove('hidden');if(kind==='settings'){p.innerHTML=`<h3>Nastavitve in kontrole</h3><label>Polni vremenski učinki <input id="weatherSetting" type="checkbox" ${state.settings.weatherFx?'checked':''}></label><label>Tresenje zaslona <input id="shakeSetting" type="checkbox" ${state.settings.screenShake?'checked':''}></label><p>${view?'<kbd>W / S</kbd> hoja · <kbd>A / D</kbd> obrat · <kbd>← ↑ ↓ →</kbd> pogled<br><kbd>R</kbd> poravnaj pogled in sprosti tarčo<br><kbd>E</kbd> dejanje · drži za sekanje ali kopanje<br><kbd>Tab</kbd> zamenjaj bližnji cilj<br><kbd>F</kbd> ali levi klik za napad · <kbd>1</kbd> hrana · <kbd>2</kbd> Kresnica<br><kbd>Space</kbd> skok · <kbd>C</kbd> počep · <kbd>J</kbd> naloge<br><kbd>Q</kbd> Lintvern ali pristanek · v letu <kbd>Space / C</kbd> višina<br><kbd>I</kbd> nahrbtnik':'<kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · <kbd>Space</kbd> napad'} · <kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni</p><button id="panelClose">Zapri</button>`;$('weatherSetting').onchange=e=>{state.settings.weatherFx=e.target.checked;save()};$('shakeSetting').onchange=e=>{state.settings.screenShake=e.target.checked;save()}}else p.innerHTML='<h3>Zasluge</h3><p>Zasnova, svet in izvedba: Mah in žerjavica.<br>Izvirni svet temelji na slovenskem pripovednem izročilu. Izvirna geometrija in teksture CC0 iz zbirke Poly Haven. Podrobnosti so v docs/3D.md. Glasbene datoteke in licence so navedene v assets/audio/CREDITS.md.</p><p>Navdih: počasno raziskovanje starih računalniških RPG-jev, slovenska krajina in ljudske pripovedke. Nobena mapa, melodija ali lik ni kopija druge igre.</p><button id="panelClose">Zapri</button>';if(kind==='settings'){view?.settings(p);if(view)Dolina.journey?.controls(p,clearControls)}$('panelClose').onclick=()=>p.classList.add('hidden');A.play('ui')}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.tab-panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');A.play('ui')});document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();if(!inControl())return;A.init();if(e.isTrusted)b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=false});document.querySelector('[data-tap="interact"]').onclick=()=>{nearest();interact()};document.querySelector('[data-tap="attack"]').onclick=attack;$('mapBtn').onclick=$('closeMap').onclick=toggleMap;$('soundBtn').onclick=()=>{$('soundBtn').textContent=A.toggle()?'♫':'♩'};$('menuBtn').onclick=()=>toggleMenu();$('continueBtn').onclick=()=>toggleMenu(false);$('loadBtn').onclick=()=>{$('menuPanel').classList.add('hidden');$('saveSlots').classList.toggle('hidden');renderSlots()};$('menuNewBtn').onclick=startNew;$('rewardBtn').onclick=()=>{clearControls();ui.questReward.classList.add('hidden');save()};$('wakeBtn').onclick=()=>{player.air=player.jumpHeight=0;player.drop=null;state.hp=state.maxHp;state.scene='world';state.x=camp.x;state.y=camp.y;ui.death.classList.add('hidden');updateUI();save()};addEventListener('pagehide',()=>{if(!menuOpen||saveClock>0)save()});
 if(dolinaControls){
   const touchAction=(action,key,fn)=>{
     const b=document.querySelector('[data-tap="'+action+'"]');
@@ -937,28 +1046,29 @@ if(dolinaControls){
       if(!inControl())return;
       if(e.isTrusted)b.setPointerCapture(e.pointerId);
       e.preventDefault();
-      if(state.ride)keys[key]=true;else fn()
+      if(state.ride){keys[key]=true;if(key==='c')travel.startDive()}else fn()
     };
-    b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{keys[key]=false}
+    b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{if(keys[key]&&key==='c')travel.releaseDive();keys[key]=false}
   };
   touchAction('jump',' ',jump);touchAction('crouch','c',toggleCrouch);
   document.querySelector('[data-tap="dragon"]').onclick=()=>{if(inControl()&&view)travel.summon()};
   ui.dialogue.onclick=()=>{if(dialogue&&!menuOpen)nextLine()};
-  $('quickFood').onclick=quickFood;
+  $('quickFood').onclick=quickFood;$('quickDew').onclick=dew;
   $('quickSpell').onclick=flash;document.querySelector('[data-tap="spell"]').onclick=flash;
   document.querySelector('[data-tap="heal"]').onclick=quickFood;
   $('pauseBag').onclick=()=>{toggleMenu(false);view?.toggleBag()};
 
 }
 $('settingsBtn').onclick=()=>showMenuPanel('settings');$('creditsBtn').onclick=()=>showMenuPanel('credits');
-const travel=window.Dolina?.travel(game,{threat,blocked:solidAt,notify,save,clear:clearControls,resources:localResources,syncStance,wall:(x,y,r)=>view?.wall(x,y,r)});
+const travel=window.Dolina?.travel(game,{ground:(x,z)=>view?.ground(x,z)||0,threat,blocked:solidAt,notify,save,clear:clearControls,resources:localResources,syncStance,wall:(x,y,r)=>view?.wall(x,y,r)});
 const mainTarget=questTarget;
 let lore=window.Dolina?.lore(game,{showCeremony,maze:buildMaze,blocked:solidAt,main:mainTarget,speak,save,notify,gain,updateUI:()=>updateUI(),weather:setWeather,clearControls,chest:()=>openChest(),closeBag:()=>{if(view?.bagOpen())view.toggleBag()}});
 if(lore){
   questTarget=()=>lore.focus(mainTarget());
   const prevUI=updateUI,prevNearest=nearest,prevUse=interact;
   updateUI=()=>{
-    prevUI();lore.journal();
+    prevUI();lore.journal();$('quickDew').hidden=!state.blessing;
+    if(!player.dew)$('dewCount').textContent='';
     const bag=state.inventory,count=(bag.bread||0)+(bag.mushroom||0)+(bag.herbStew||0);
     $('foodCount').textContent=count;$('quickFood').classList.toggle('empty',!count)
   };
@@ -973,7 +1083,7 @@ if(lore){
     if(target?.kind==='resource'&&['rock','tree'].includes(target.o.type))target.label+=' · '+(target.o.max-target.o.hp)+'/'+target.o.max;
     const label=target?.label||'';
     ui.prompt.classList.toggle('show',!!target&&!dialogue&&!occupiedUI());
-    if(ui.prompt.dataset.label!==label+travel.count){ui.prompt.dataset.label=label+travel.count;ui.prompt.textContent=label?'E   ·   '+label+(travel.count>1?'    [Tab]':''):''}
+    if(ui.prompt.dataset.label!==label+travel.count){ui.prompt.dataset.label=label+travel.count;ui.prompt.textContent=label?Dolina.journey.name('e')+'   ·   '+label+(travel.count>1?'    ['+Dolina.journey.name('tab')+']':''):''}
   };
   interact=()=>{
     if(state.ride)return;
@@ -1006,5 +1116,5 @@ load();buildWorld();markExplored();
 if(window.Dolina){
   try{view=window.Dolina.start(game);restoreWalkablePosition()}catch(error){fallback(error)}
 }
-updateUI();renderSlots();ui.track.textContent=A.trackName();setTimeout(()=>$('loadingScreen').classList.add('fade'),view?650:2200);setTimeout(()=>{$('loadingScreen').classList.add('hidden');$('mainMenu').classList.remove('hidden')},view?1200:3000);setTimeout(()=>{const t=$('titleCard');if(t)t.remove()},6200);requestAnimationFrame(loop);
+updateUI();renderSlots();ui.track.textContent=A.trackName();setTimeout(()=>$('loadingScreen').classList.add('fade'),view?2800:2200);setTimeout(()=>{$('loadingScreen').classList.add('hidden');$('mainMenu').classList.remove('hidden')},view?3300:3000);setTimeout(()=>{const t=$('titleCard');if(t)t.remove()},6200);requestAnimationFrame(loop);
 })();

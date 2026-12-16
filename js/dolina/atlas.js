@@ -1,6 +1,6 @@
 // The paper, shading and feathered brush are built only when the atlas is opened.
 Dolina.atlas=function(G,canvas){
-  const W=1320,H=780,c=canvas.getContext('2d'),{sin,cos,PI}=Math;
+  const W=G.WW*6,H=G.WH*6,c=canvas.getContext('2d'),{sin,cos,PI}=Math;
   const layer=(w=W,h=H)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d')};
   let paper,fog,sky,brush,mask,cache;
   let seed=739;
@@ -109,6 +109,7 @@ Dolina.atlas=function(G,canvas){
       p.lineTo(x,y-11-rnd()*3);p.lineTo(x+3,y-5);p.lineTo(x+1.6,y-6);p.lineTo(x+4,y-1);
       p.closePath();p.fill();p.stroke();stroke(p,'#564228',1,[x,y-4],[x,y+1])
     }
+    p.fillStyle='#98a15e';p.beginPath();p.ellipse(756,468,20,16,0,0,PI*2);p.fill();p.strokeStyle=ink;p.stroke();
     for(const o of G.portals){
       const x=o.x*6/32,y=o.y*6/32;
       if(G.lore.mazes[o.id]){
@@ -176,7 +177,8 @@ Dolina.atlas=function(G,canvas){
     const q=G.questTarget(),world=s.scene==='world',u=6/32;
     c.drawImage(paper.canvas,0,0);clouds(s,t);
     c.globalAlpha=.54;c.drawImage(fog.canvas,0,0);c.globalAlpha=1;
-    for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[83,28,'Matjaževo'],[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[132,78,'Jezero'],[152,61,'Brezovica'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
+    for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[83,28,'Matjaževo'],[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[132,74,'Bled'],[152,61,'Lipov Dol'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
+    for(const [x,z,title] of Dolina.province.regions)text(c,title,6*x,6*z,17);
     text(c,'Orlov vrh',102*6,14*6,16);
     text(c,'Matjaževa jama',84*6,9*6,16);
     for(const o of G.lore.places)if(o.reward&&!s.discoveries[o.id]&&s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])
@@ -196,8 +198,8 @@ Dolina.atlas=function(G,canvas){
     c.beginPath();c.arc(0,0,34,0,PI*2);c.stroke();
     for(let i=0;i<8;i++){const h=i%2?26:49;c.fillStyle='#5a3921';c.beginPath();c.moveTo(0,0);c.lineTo(0,-h);c.lineTo(7,-7);c.closePath();c.fill();stroke(c,'#5a3921',1,[-7,-7],[0,-h]);c.rotate(PI/4)}
     text(c,'S',0,-53);text(c,'J',0,66);text(c,'Z',-60,6);text(c,'V',60,6);c.restore();
-    const total=Object.keys(s.explored||{}).filter(key=>{const [x,y]=key.split('_').map(Number);return x>=0&&x<44&&y>=0&&y<26}).length;
-    text(c,'Raziskano  ·  '+Math.ceil(100*total/(44*26))+' %',W/2,53,24);
+    const total=Object.keys(s.explored||{}).filter(key=>{const [x,y]=key.split('_').map(Number);return x>=0&&x<Math.ceil(G.WW/5)&&y>=0&&y<Math.ceil(G.WH/5)}).length;
+    text(c,'Raziskano  ·  '+Math.ceil(100*total/(Math.ceil(G.WW/5)*Math.ceil(G.WH/5)))+' %',W/2,53,24);
     c.save();c.translate(W/2,H-42);c.font='600 23px Jelsa, Georgia';
     const caption='◆   '+q.label,len=Math.min(W-68,c.measureText(caption).width+74);
     c.fillStyle='#522d20';c.fillRect(-len/2,-22,len,44);

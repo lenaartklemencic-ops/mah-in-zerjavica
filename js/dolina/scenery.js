@@ -120,7 +120,7 @@ Dolina.scenery=function(K,G,L){
   const screens={oak:[2.18,5.25],loom:[1.19,2.1],snake:[.86,1.4],birch:[.56,3.21]};
   function world(see,t,actor,dt,occluded){
     for(const o of G.lore.places){
-      if(o.reward||o.id==='aerie'||o.id==='seal')continue;
+      if(o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
       const x=o.x/32,z=o.y/32;
       const dist=hypot(x-G.state.x/32,z-G.state.y/32);
       if(dist>32||!see(x,z,2))continue;
@@ -274,6 +274,42 @@ Dolina.scenery=function(K,G,L){
     o.pole('plain',ivory,-.866,1,0,.051,.056,.36);
     o.s('lit',0xffd26c,-.866,1.217,0,.069,.154,.068)
   });
+  const cupboard=model(({b,pole,s,part})=>{
+    for(const i of [-1,1])b('wood',oak,i*1.04,1.02,0,.117,2.1,.71);
+    for(let i=0;i<4;i++){
+      const y=.18+.592*i;b('wood',brown,0,y,0,2.18,.086,.78);
+      if(i===3)continue;
+      for(let j=0;j<5;j++){
+        const x=(j-2)*.389,material=[0xab5839,0x275958,0xe9ba7b,0x78969b][(j+2*i)%4];
+        const h=.19+.109*(1+sin(j*3.14+i*7.9+j));
+        s('plain',material,x,y+.05+h*.43,0,.299,h,.296);
+        pole('plain',material,x,y+.049+h*.87,0,.083,.101,.092,9);
+        pole('plain',0x34211a,x,y+.096+h*.87,0,.074,.084,.012,9);
+        pole('metal',gold,x,y+.051+h*.55,0,.153,.149,.018,10);
+        if(i%2)part(new K.T.TorusGeometry(.079,.016,5,9),'plain',material,x+.129,y+.05+h*.62,0)
+      }
+    }
+  });
+  const weaving=model(({b,line})=>{
+    b('wood',oak,0,2.83,0,1.61,.086,.098);b('plain',red,0,1.96,0,1.36,1.72,.054);
+    for(const k of [-1,1]){
+      b('plain',gold,.588*k,1.96,.032,.048,1.67,.022);
+      for(let i=0;i<5;i++){
+        const y=1.36+i*.3;
+        line('plain',ivory,[-.48,y,.042],[0,y+.142*k,.042],.022);
+        line('plain',ivory,[0,y+.142*k,.042],[.48,y,.043],.022)
+      }
+    }
+    for(let i=0;i<17;i++)b('reed',gold,.078*(i-8),1.021,0,.034,.2+.053*sin(i*1.24),.03)
+  });
+  const plants=model(({line,s,pole})=>{
+    for(let j=-4;j<=4;j++){
+      const h=2.16+.1*sin(j*4);
+      line('wood',oak,[.153*j,3,0],[.153*j,h,0],.011);
+      pole('plain',j%3?0x738144:0x9e4729,.153*j,h+.15,0,.123,.032,.374,6);
+      s('plain',j%2?0xa66066:ivory,.153*j,h-.019,.052,.13,.142,.135)
+    }
+  });
   function room(id,goal,t,actor,dt,eye,occluded,{showHearth,showTable}){
     if(id==='matjazCave'){
       const {x,z,yaw}=G.lore.room().prop;
@@ -281,7 +317,25 @@ Dolina.scenery=function(K,G,L){
     }
     if(G.lore.room())return;
     const style=G.lore.known(id)?.style||0,inn=id==='kresnikInn';
-    const mill=id==='riverMill',span=mill?4.95:13.21;
+    const home=G.lore.known(id)?.home;
+    const mill=id==='riverMill',span=mill?4.95:home?10.04:13.21;
+    for(const side of [-1,1]){
+      const x=15+side*(span-.23);
+      if((eye.x-15)*side<span-.24){
+        add(weaving,x,0,mill?12.4:12.15,-side*pi/2,1.12,1.07,1,[0xffffff,0x99ccff,0xdaf18b,0xffcca1][style]);
+        add(plants,x,0,mill?8.21:7.8,-side*pi/2)
+      }
+    }
+    if(home){
+      for(const [x,z,a] of [[15,4.05,0],[21.7,11.25,-.11],[9,12.95,0]]){
+        if(!occluded(x,z,1.12,2.24,.51)){
+          add(x===9?cabinet:cupboard,x,0,z,a);
+          add(shade,x,.022,z,a,3.8,1.85,1);
+          if(x===15)add(plants,x,0,z)
+        }
+      }
+      add(rug,19.84,0,13.52,-.069,.49,1,.71,0xf5cdb2)
+    }
     if(eye.z<17.16)for(const side of [-1,1])add(windowFrame,15+side*(mill?3.14:4),0,17.24,pi,.8);
     for(const side of [-1,1])if((eye.x-15)*side<span-.22){
       for(const z of mill?[10,14.4]:[5.6,10,14.4]){
@@ -299,11 +353,11 @@ Dolina.scenery=function(K,G,L){
       if(eye.z>7.23)add(windowFrame,17.62,0,7.08,0,.79);
       return
     }
-    if(eye.z>3)for(let j=0;j<5;j++){
-      const x=3.38+j*5.79;add(windowFrame,x,0,2.77);
+    if(eye.z>3)for(let j=0;j<(home?4:5);j++){
+      const x=home?7.34+j*5.12:3.38+j*5.79;add(windowFrame,x,0,home?3.41:2.77,0,home?.84:1);
       add(glow,x,1.86,3.21,0,3.32,3.54,1)
     }
-    add(rug,15,0,12,0,1,1,1,[0xffffff,0xc0ffda,0xf6cb96,0xabddff][style]);
+    add(rug,home?13.66:15,0,home?7.4:12,0,home?.66:1,1,home?.73:1,[0xffffff,0xc0ffda,0xf6cb96,0xabddff][style]);
     const counter=(x,z)=>{
       if(occluded(x,z,2.42,1.65,.61))return;
       add(bar,x,0,z);
@@ -318,7 +372,8 @@ Dolina.scenery=function(K,G,L){
     }else{
       const x=style%2?6:23;
       if((G.lore.known(id)?.home||id==='miraHouse')&&!occluded(x,6,1.24,2.65,1.81))add(bed,x,0,6);
-      counter(9,8.5)
+      counter(9,8.5);
+      if(home&&style===0&&!occluded(9,8.5,2.42,2.98,.61))add(plants,9,0,8.22)
     }
   }
   return {world,room}

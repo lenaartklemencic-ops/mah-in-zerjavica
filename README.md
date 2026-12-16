@@ -12,7 +12,7 @@ Zlatoroga**, **Velesova senca**, **Perunov ukradeni grom** in **Nevesta iz
 globine**. Vključuje napredovanje orožja, notranjosti, tri reže za shranjevanje,
 dinamično vreme in [sedem regionalnih skladb](assets/audio/CREDITS.md).
 
-V dnevniku je še [šest pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
+V dnevniku je še [enajst pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
 
 Za »Orlovo gnezdo« poišči planšarico Zalo v Matjaževem na severu. Pot do gnezda se odcepi pred kraljevo jamo. V dnevniku pod »Pokrajine« izberi Tihi marost. Čolnarka Breda ti pove, kje sta v plitvinah skrita zaklada.
 
@@ -30,7 +30,7 @@ Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot g
 
 - `W / S` — naprej in nazaj
 - `← / →` in `↑ / ↓` ali vlečenje z desnim gumbom miške — vrtenje kamere za 360° in naklon
-- `A / D` — obrat, ob označeni tarči bočni korak
+- `A / D` — bočni korak glede na pogled kamere
 - `R` — pogled za Kresnikom, sprostitev tarče za tri sekunde
 - `C` — počep ali vzravnava
 - Preslednica — skok
@@ -44,16 +44,17 @@ Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot g
 - `M` ali klik na mali zemljevid — veliki zemljevid na pergamentu. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `Tab` — preklopi med bližnjimi cilji za interakcijo
-- `Q` — pokliči Lintverna na prostem ali pristani. `W / S` usmerjata let naprej ali nazaj, `A / D` obračata zmaja. S preslednico se dvigneš, s `C` se spustiš.
+- `Q` pokliče Lintverna ali sproži pristanek. `W` pospešuje, `S` zavira, `A / D` zavijata. Preslednica za vzpon, kratek `C` za preval, drži `C` za spust do tal.
+- Po nalogi Dar žalik žene tipka `3` prikliče Vilinsko roso. Z `E` potrdiš tudi napredovanje ali prevzem zaklada.
 
-Pod **Nastavitve** izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
+Pod **Nastavitve** lahko prerazporediš tipke. Izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
 
 Izvirna različica v `legacy.html` ohranja prejšnje tipke, vključno z `E` za interakcijo.
 
 ## Shranjevanje in zasebnost
 
 - Igra nima uporabniških računov, baze, analitike ali obrazcev.
-- Samodejni napredek je shranjen samo v `sessionStorage` trenutnega zavihka.
+- V različici 3D se igra med igranjem samodejno shrani vsakih devet sekund, ob pomembnih dejanjih in ob odhodu. Isti brskalnik na istem naslovu obnovi zadnji zapis iz `localStorage`.
 - Ročne shranjene reže so samo v `localStorage` igralčevega brskalnika.
 - Save podatki se ne pošiljajo na strežnik in niso dostopni drugim igralcem.
-- Nov zavihek začne novo, ločeno sejo; vsak obiskovalec igra svojo kopijo igre.
+- Zavihek ima tudi svojo kopijo v `sessionStorage`. Napredek ostane v tem profilu brskalnika do izbrisa podatkov strani. Če igraš na več zavihkih, zadnji zapis nadomesti prejšnjega.

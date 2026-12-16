@@ -104,7 +104,7 @@ Dolina.start=function(G){
     if(savedPitch!==pitch){localStorage.setItem('mah-pitch',String(pitch*180/pi));savedPitch=pitch}
   }
   on(canvas,'pointerdown',e=>{
-    if(e.button===2&&!G.menu&&!G.map&&!bagOpen()){
+    if((e.button===2||e.pointerType==='touch')&&!G.menu&&!G.map&&!bagOpen()){
       drag=[e.clientX,e.clientY];if(e.isTrusted)canvas.setPointerCapture(e.pointerId)
     }
   });
@@ -137,7 +137,7 @@ Dolina.start=function(G){
     const depth=dx*forward.x+dz*forward.z;
     const ax=abs(forward.x),az=abs(forward.z);
     const len=rx*ax+rz*az,pad=hidden?.21:0;
-    if(depth+len<-.1||depth>reach-.06+pad)return false;
+    if(depth+len<-.1||depth>=reach-.025)return false;
     const side=abs(dx*forward.z-dz*forward.x)-rx*az-rz*ax;
     const near=max(0,depth-len),far=min(reach,depth+len);
     const margin=min(.23+far*spread,.57+1.12*(1-near/reach));
@@ -224,7 +224,7 @@ Dolina.start=function(G){
     const air=G.state.ride||G.lore.look;
     ctx.save();
     for(const [u,h,v,house] of buildings.smoke){
-      if(house.hidden)continue;
+      if(house.hidden||!house.lit||sin(u*6.37+v+G.hour*.82)<-.19)continue;
       const dist=hypot(camera.position.x-u,camera.position.z-v,camera.position.y-h);
       if(dist>(air?flightRange():viewRange)||!see(u,v,4))continue;
       const count=dist>17?3:quality?6:5;
@@ -399,15 +399,17 @@ Dolina.start=function(G){
     smoothPitch=pitch;
     const y=indoor?0:land.ground(x,z);
     const panorama=menu&&first&&!indoor&&abs(x-17)<1.9&&abs(z-57)<2;
-    const yaw=angle;
-    const elevation=ride?smoothPitch+.27:maze?smoothPitch+.61:indoor?smoothPitch+.18:smoothPitch;
+    const flying=ride?.phase==='fly'&&!reduce,cruise=flying?sat(ride.speed/14.4):0;
+    const drift=flying?(1-cruise)*.011*sin(clock*.81):0;
+    const yaw=angle+drift+(flying?.105*ride.turn:0);
+    const elevation=ride?smoothPitch+.21+drift*.64-(flying?ride.climb*.089:0):maze?smoothPitch+.61:indoor?smoothPitch+.18:smoothPitch;
     distance=zoom;
-    const length=ride?max(12,distance+8.8):maze?max(5.8,distance):indoor?max(4.8,distance):distance;
+    const length=ride?max(10,distance+6.6+cruise*1.52)-(ride.phase==='land'?ease(0,1.26,ride.t)*5.5:0):maze?max(5.8,distance):indoor?max(4.8,distance):distance;
     const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.004:0;
-    const altitude=ride?ride.height+max(0,y-1):y;
-    aimHeight+=(altitude-aimHeight)*(snap?1:1-Math.exp(-dt*(ride?7.4:15)));
-    if(!indoor&&Dolina.wilds.snow(x,z)>.01)aimHeight=max(aimHeight,y+(ride?6:-.32));
-    look.set(x,aimHeight+(ride?.57:indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*.22,z);
+    const altitude=ride?ride.height:y;
+    aimHeight+=(altitude-aimHeight)*(snap||ride||G.player.drop?1:1-Math.exp(-dt*15));
+    if(!ride&&!indoor&&Dolina.wilds.snow(x,z)>.01)aimHeight=max(aimHeight,y-.32);
+    look.set(x,aimHeight+(ride?.57:indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*(G.player.drop?.9:.22),z);
     camera.position.set(look.x+sin(yaw)*length*cos(elevation)+sin(clock*127)*shake,look.y+length*sin(elevation),look.z+cos(yaw)*length*cos(elevation));
     if(ride&&ride.phase!=='fly'){
       // Keep the firefly funnel in frame without circling the rider.
@@ -430,7 +432,7 @@ Dolina.start=function(G){
       // Stay above the ground at low pitch while still letting the player look up.
       if(!vista&&!ride&&!panorama&&elevation<0)look.y-=sin(elevation)*length;
       camera.position.y=max(camera.position.y,land.height(camera.position.x,camera.position.z)+.68)
-      if(!vista&&x>51&&x<129&&z<46){
+      if(!ride&&!vista&&x>51&&x<171&&z<46){
         // Keep the eye above a ridge when the orbit crosses an uphill bend.
         for(let i=1;i<9;i++){
           const f=i/9,u=x+(camera.position.x-x)*f,v=z+(camera.position.z-z)*f;
@@ -438,7 +440,7 @@ Dolina.start=function(G){
         }
       }
     }
-    camera.lookAt(look);camera.updateMatrixWorld();camera.getWorldDirection(forward);
+    camera.lookAt(look);if(flying)camera.rotateZ(-ride.turn*.049+drift*.42);camera.updateMatrixWorld();camera.getWorldDirection(forward);
     forward.y=0;forward.normalize();
     reach=panorama||vista?0:hypot(look.x-camera.position.x,look.z-camera.position.z);
     focusY=ride?.phase==='mount'&&ride.t<1.78?y+1:min(look.y,aimHeight+1.04);
@@ -454,16 +456,21 @@ Dolina.start=function(G){
     light.intensity=indoor?1.12:(.43+day*3.47)*(1-cloud*.83);
     hemi.color.set(0x7794bc).lerp(color(0xe0eaff),day);
     hemi.intensity=indoor?1.94:.84+day*.8+cloud*.39;
-    if(indoor){light.color.set(0xffc383);hemi.color.set(0xb0c3d6)}
+    if(indoor){
+      light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
+      hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
+    }
     scene.fog.color.set(0x253b59).lerp(color(0xd5e0e1).lerp(color(0xffd498),dusk*.66),day).lerp(color(0x8e9ba2),cloud*(.27+.39*day));
     const range=ride||vista?flightRange():viewRange;
-    scene.fog.density=indoor?.013:((ride||vista?1.28:1.64)+cloud*.43)/range;
+    scene.fog.density=indoor?(maze?.054:.024):((ride||vista?1.41:1.72)+cloud*.43)/range;
+    if(indoor)scene.fog.color.set(maze?0x131e25:0x493120);
     if(!indoor){
+      if(hypot(x-131,z-76)<22)scene.fog.density*=.57;
       const haze=Dolina.wilds.bog(x,z)*(ride?.31:1);
       scene.fog.density+=.031*haze;
       if(haze)scene.fog.color.lerp(color(0x193845).lerp(color(0x96a799),day),haze*.76)
     }
-    scene.background=indoor?color(maze?0x272327:0x654533):scene.fog.color;
+    scene.background=indoor?color(maze?0x0d141a:0x2e2119):scene.fog.color;
     land.update(camera,sun,day,cloud,indoor,range);
     const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
     if(!menu&&!G.map&&!bagOpen()){
@@ -553,6 +560,11 @@ Dolina.start=function(G){
         const lift=ease(.87,1.78,ride.t);
         G.player.ascent=lift*(aimHeight-y+.1);
         actor(g,true,false,clock,dt,indoor,null);G.player.ascent=0
+      }else if(ride?.phase==='land'&&ride.t>.83){
+        const f=ease(.83,1.23,ride.t);
+        G.player.ascent=1.84*(1-f)+.32*sin(pi*f);
+        G.player.dismount=1.19*sin(f*pi*.76);actor(g,true,false,clock,dt,false,null);
+        G.player.ascent=G.player.dismount=0
       }else actor(g,true,false,clock,dt,indoor,saddle)
     }
     if(!indoor&&(ride?.phase==='mount'||G.player.bolts?.length))lightTrail(x,y,z,ride);
@@ -564,13 +576,27 @@ Dolina.start=function(G){
     }
     K.end();
     // A cached shadow matrix and map remain paired until the next light pass.
-    renderer.shadowMap.needsUpdate=quality>0&&!indoor&&(!shadow.map||changed||now-shadowAt>=(quality===2?50:83));
+    // Keep stale village shadows out of the air and off the interior.
+    shadow.intensity=indoor||ride?0:1;
+    renderer.shadowMap.needsUpdate=quality>0&&!indoor&&!ride&&(!shadow.map||changed||now-shadowAt>=(quality===2?50:83));
     if(renderer.shadowMap.needsUpdate)shadowAt=now;
     renderer.info.reset();
     land.reflectWater(renderer,camera,ride?0:quality,x,z,now);
     optics.draw(scene,camera,quality,sun,day,dusk,cloud,indoor);
     if(!indoor)atmosphere(x,z,day);
     sparks();
+    if(ride?.touch&&ride.phase==='land'){
+      const f=sat((ride.t-.82)/.44);
+      ctx.save();
+      for(let j=0;j<21;j++){
+        const a=j*2.399,r=.54+f*(1.34+.42*sin(j));
+        if(!point(x+r*sin(a),y+.21+f*(.36+.2*cos(j)),z+r*cos(a)))continue;
+        const rad=4+f*21,g=ctx.createRadialGradient(projected.x,projected.y,0,projected.x,projected.y,rad);
+        g.addColorStop(0,Dolina.wilds.snow(x,z)>.4?'#fafcff':'#d7b889');g.addColorStop(1,'#eee0ca00');
+        ctx.fillStyle=g;ctx.globalAlpha=(1-f)*.61;ctx.fillRect(projected.x-rad,projected.y-rad,rad*2,rad*2)
+      }
+      ctx.restore()
+    }
     for(const o of G.particles){
       if(!point(o.x/32,y+.54,o.y/32))continue;
       ctx.fillStyle=o.color;ctx.fillRect(projected.x,projected.y,o.size,o.size)
@@ -590,5 +616,5 @@ Dolina.start=function(G){
   function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
-  return {settings,centre,draw,reset,stats,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>x<58&&z<44&&z>17&&abs(land.height(u,v)-land.height(x,z))>1.91*hypot(u-x,v-z),bagOpen,toggleBag,dispose}
+  return {settings,centre,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}
 };

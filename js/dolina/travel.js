@@ -11,7 +11,7 @@ Dolina.travel=function(G,ops){
     const s=G.state;
     if(s.ride){
       if(s.scene!=='world')delete s.ride;
-      else Object.assign(s.ride,{phase:'fly',height:clamp(10,31,s.ride.height||14),turn:0,speed:0,climb:0})
+      else Object.assign(s.ride,{phase:'fly',height:clamp(2,56,s.ride.height||14),turn:0,speed:0,climb:0,dive:null,roll:0})
     }
     hud()
   }
@@ -33,7 +33,7 @@ Dolina.travel=function(G,ops){
   }
   function landing(s){
     // Search outwards from just below the saddle. No landing in water, on roofs or inside a fight.
-    for(let i=0;i<11;i++)for(let j=0;j<(i?16:1);j++){
+    for(let i=0;i<=(G.waterTile(Math.floor(s.x/T),Math.floor(s.y/T))?2:9);i++)for(let j=0;j<(i?16:1);j++){
       const a=s.dir+PI*j/8,x=s.x+i*16*cos(a),y=s.y+i*16*sin(a);
       if(G.waterTile(Math.floor(x/T),Math.floor(y/T))||blocked(x,y,13))continue;
       if(G.enemies.some(e=>!e.dead&&!e.passive&&hypot(e.x-x,e.y-y)<65))continue;
@@ -49,41 +49,71 @@ Dolina.travel=function(G,ops){
       if(!to){notify('Tu ni varno. Poleti nad prosto jaso in znova pritisni Q.');return}
       Object.assign(s.ride,{phase:'land',t:0,to,from:{x:s.x,y:s.y},start:s.ride.height})
     }else{
-      if(p.action||p.attack||p.air){notify('Najprej dokončaj gib.');return}
+      if(p.action||p.attack||p.air||p.drop){notify('Najprej dokončaj gib.');return}
       Object.assign(p,{lock:null,crouched:false,stance:0,turn:0,follow:0});ops.syncStance();
-      s.ride={phase:'mount',speed:0,turn:0,height:10,t:0,climb:0};
+      s.ride={phase:'mount',speed:0,turn:0,height:ops.ground(s.x/T,s.y/T)+10,t:0,climb:0,dive:null,roll:0,absolute:true};
       document.getElementById('prompt').classList.remove('show')
     }
     suspend();clear();hud();save();GameAudio.play(s.ride.phase==='mount'?'summon':'wings')
   }
+  function startDive(){
+    const a=G.state.ride;if(a?.phase==='fly'&&a.dive==null)a.dive=0
+  }
+  function releaseDive(){
+    const a=G.state.ride;
+    if(!a)return;
+    if(a.phase==='fly'&&a.dive!=null&&a.dive<.2&&!a.roll){
+      a.roll=.001;a.hand=a.turn<0?-1:1;GameAudio.play('wings')
+    }
+    a.dive=null
+  }
   function fly(dt){
     const s=G.state,a=s.ride;
     a.t+=dt;
+    const floor=ops.ground(s.x/T,s.y/T);
+    if(!a.absolute){a.absolute=true;a.height+=max(0,floor-1)}
+    if(a.roll){a.roll+=dt/1.03;if(a.roll>=1)a.roll=0}
     if(a.phase!=='fly'){
       const toGround=a.phase==='land',t=min(1,a.t/(toGround?1.26:2.85)),k=ease(t);
       a.turn*=Math.exp(-dt*5);
       if(toGround){
         s.x=a.from.x+(a.to.x-a.from.x)*k;s.y=a.from.y+(a.to.y-a.from.y)*k;
-        a.height=a.start+(10-a.start)*k
-      }else a.height=10+4*k;
+        a.height=a.start+(ops.ground(a.to.x/T,a.to.y/T)+1.15-a.start)*ease(min(1,t/.66));
+        a.climb*=Math.exp(-dt*6);a.roll=0;
+        if(t>=.66&&!a.touch){a.touch=true;GameAudio.play('land')}
+      }else a.height=floor+10+4*k;
       if(t===1){
         if(toGround){
           const to=landing(s);
           if(to){Object.assign(s,to);delete s.ride;G.player.invuln=1.6;GameAudio.play('land')}
-          else{a.phase='fly';notify('Pristajališče je zasedeno.')}
+          else{a.phase='fly';a.height=floor+4;notify('Pristajališče je zasedeno.')}
         }else a.phase='fly';
         a.speed=0;a.turn=0;hud();save()
       }
       return
     }
     const turn=Number(!!keys.d)-Number(!!keys.a);
-    const thrust=Number(!!keys.w)-Number(!!keys.s);
+    const thrust=keys.w&&!keys.s?1:0;
     a.turn+=(turn-a.turn)*(1-Math.exp(-dt*9));
     s.dir+=dt*a.turn*1.72;
     s.dir=Math.atan2(sin(s.dir),cos(s.dir));
-    a.climb+=(Number(!!keys[' '])-Number(!!keys.c)-a.climb)*(1-Math.exp(-11*dt));
-    a.height=clamp(10,31,a.height+dt*a.climb*(a.climb<0?16:11));
-    a.speed+=((thrust>0?14.4:thrust<0?-5:0)-a.speed)*(1-Math.exp(-dt*(thrust?4.7:6.5)));
+    if(keys.c)a.dive=(a.dive||0)+dt;
+    else if(a.dive!=null)releaseDive();
+    const down=a.dive>=.2;
+    a.climb+=(Number(!!keys[' '])-Number(down)-a.climb)*(1-Math.exp(-14*dt));
+    a.speed+=(thrust*14.4-a.speed)*(1-Math.exp(-dt*(keys.s?11:thrust?4.7:5.7)));
+    if(a.speed<.009)a.speed=0;
+    // Absolute altitude. Look ahead only for rising terrain, never pull down at a crest.
+    let safe=floor+2.3;
+    if(a.speed>1)for(const seconds of [.18,.38,.63,.89]){
+      const head=s.dir+a.turn*seconds*.76,m=a.speed*seconds;
+      safe=max(safe,ops.ground(s.x/T+cos(head)*m,s.y/T+sin(head)*m)+2.35-seconds*2.6)
+    }
+    const automatic=down&&a.height<=floor+2.56&&!a.roll;
+    a.height=clamp(floor+2.26,56,a.height+dt*a.climb*(a.climb<0?16:11)+max(0,safe-a.height)*(1-Math.exp(-dt*8)));
+    if(automatic&&a.t>(a.retry||0)){
+      a.retry=a.t+1.5;summon();if(a.phase==='land')return
+    }
     if(Math.floor(a.t/.94)!==Math.floor((a.t-dt)/.94))GameAudio.play('wings');
     s.x=clamp(2*T,(G.WW-2)*T,s.x+cos(s.dir)*a.speed*T*dt);
     s.y=clamp(2*T,(G.WH-2)*T,s.y+sin(s.dir)*a.speed*T*dt);
@@ -101,14 +131,14 @@ Dolina.travel=function(G,ops){
       const x=o.x-s.x,y=o.y-s.y,d=hypot(x,y);
       if(d>=maxDist)return;
       // Sample the reach line. Targets such as a door or altar have a solid base themselves.
-      const end=kind==='npc'||kind==='resource'||kind==='loot'?6:21;
+      const end=kind==='npc'||kind==='resource'||kind==='loot'?6:o.shape==='fire'?33:kind==='portal'?24:21;
       for(let j=7;j<d-end;j+=4)if(ops.wall((s.x+x*j/d)/T,(s.y+y*j/d)/T,.036))return;
       const front=(x*dx+y*dy)/max(1,d);
-      const score=d-22*front-bonus-(q.id&&q.id===o.id?9:0);
+      const score=d-22*front-bonus-(kind==='portal'&&d<31?28:0)-(q.id&&q.id===o.id?9:0);
       next.push({o,label,kind,score})
     }
     for(const o of G.npcs)candidate(o,'npc',o.merchant?o.name:'Pogovor · '+o.name,o.merchant?16:4);
-    for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,1);
+    for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,8);
     for(const o of G.lore.places)if(!o.reward||!s.discoveries[o.id])
       candidate(o,'place',o.reward?'Vzemi · '+G.items[o.reward].name:o.name,o.reward?22:5);
     for(const o of G.exploreSites)candidate(o,'site',o.name);
@@ -153,10 +183,10 @@ Dolina.travel=function(G,ops){
       if(!a){a={phase:index*2.399,wait:(index%4)*.26,walk:0};walks.set(n,a)}
       const rx=n.x-s.x,ry=n.y-s.y,dist=hypot(rx,ry);
       if(dist<95){
-        const sign=keys.s?-1:1,fx=cos(s.dir)*sign,fy=sin(s.dir)*sign;
+        const fx=G.player.vx||0,fy=G.player.vy||0;
         const ahead=rx*fx+ry*fy,side=ry*fx-rx*fy;
         // Move off the line of travel early. Keep the chosen side until clear.
-        if(dist<22||((keys.w||keys.s)&&ahead>0&&abs(side)<32)){
+        if(dist<22||((keys.w||keys.s||keys.a||keys.d)&&ahead>0&&abs(side)<32)){
           if(!a.side)a.side=side<0?-1:1;
           const step=min(103*dt,max(1,34-abs(side)));
           for(const k of [a.side,-a.side,0]){
@@ -196,5 +226,5 @@ Dolina.travel=function(G,ops){
       if(a.walk<=0)a.wait=.65+.35*(1+sin(index+a.phase))
     }
   }
-  return {reset,summon,fly,stroll,focus,suspend,hold,release,gather,cycle,get count(){return options.length}}
+  return {reset,summon,fly,startDive,releaseDive,stroll,focus,suspend,hold,release,gather,cycle,get count(){return options.length}}
 };

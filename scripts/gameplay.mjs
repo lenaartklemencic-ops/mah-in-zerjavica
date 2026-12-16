@@ -69,7 +69,13 @@ try{
     const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<.036;
     draw();check(behind(),'initial camera');
     key('d',true);tick(18);key('d',false);draw();
-    check(s.dir>dir&&s.dir-dir<.24&&Math.abs(Math.sin(view.yaw()+s.dir+Math.PI/2))<.001&&behind()&&s.x===x&&s.y===y,'turn without lag or drift');
+    check(s.dir===dir&&behind()&&Math.hypot(s.x-x,s.y-y)>22&&Math.abs((s.x-x)*Math.cos(dir)+(s.y-y)*Math.sin(dir))<.02,'strafe right without drift');
+    key('a',true);tick(18);key('a',false);
+    check(Math.hypot(s.x-x,s.y-y)<.1,'return with left strafe');
+    tap('i');document.querySelector('[data-tab="bestiary"]').click();tap('i');
+    check(view.bagOpen()&&document.getElementById('bag').classList.contains('active'),'return to bag');tap('i');
+    document.getElementById('questReward').classList.remove('hidden');tap('e');
+    check(document.getElementById('questReward').classList.contains('hidden')&&!g.dialogue,'confirm reward');
     const beforeOrbit=s.dir;
     key('arrowleft',true);for(let n=0;n<6;n++)view.draw(now+=280,.28);key('arrowleft',false);
     const orbit=view.yaw();draw();
@@ -143,7 +149,9 @@ try{
     s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1,'magic cooldown');
     tick(50);check(enemy.hp===89,'magic damage');
     tap('f');tick(60);check(enemy.hp===85,'wand damage');
-    s.weapon='yewBow';tap('f');tick(60);check(enemy.hp===82,'arrow damage');
+    s.weapon='yewBow';s.dir=.07;tap('f');tick(8);
+    check(p.lock===enemy&&enemy.hp===85,'bow acquires lateral target before release');
+    tick(52);check(enemy.hp===82,'arrow damage');
     s.weapon='sword';enemy.x=s.x;enemy.y=s.y-45;
     key('w',true);tick(41);key('w',false);
     check(s.y-enemy.y>=24&&s.y-enemy.y<27,'solid monster');
@@ -186,11 +194,26 @@ try{
     key('arrowleft',true);tick(10);draw();key('arrowleft',false);check(Math.abs(view.stats().orbit)>1,'orbit in flight');tap('r');
     key(' ',false);key('c',true);key('w',false);key('d',false);tick(80);key('c',false);
     check(s.ride.height<16,'descend');
+    tick(110);const stopped=s.x;key('s',true);tick(38);key('s',false);
+    check(s.ride.speed>=0&&Math.abs(s.x-stopped)<.1,'no reverse');tap('c');tick(22);
+    check(s.ride.roll>.1,'roll');tick(94);
     const end={x:s.x,y:s.y};
     s.x=131*32;s.y=76*32;tap('q');
     check(s.ride?.phase==='fly','cannot land in the middle of the lake');
     Object.assign(s,end);tap('q');tick(134);
     check(!s.ride&&!test.solidAt(s.x,s.y),'safe landing');
+    Object.assign(s,{x:88*32,y:10.6*32,dir:0,ride:{phase:'fly',height:37,absolute:true,speed:14.4,t:1,turn:0,climb:0}});
+    key('w',true);
+    for(let i=0;i<32;i++){
+      const before=s.x;tick(10);
+      check(s.ride.height===37&&Math.abs((s.x-before)/32-1.44)<.001,'ridge crossing at constant altitude and speed')
+    }
+    key('w',false);delete s.ride;Object.assign(s,{x,y,dir});
+    tap('q');tick(286);key('c',true);tick(143);check(s.ride?.phase==='land','automatic descent');tick(133);key('c',false);
+    check(!s.ride&&!test.solidAt(s.x,s.y),'feet on ground');
+    Object.assign(s,{x:41*32,y:35*32,dir:Math.PI/2});tap(' ');key('w',true);tick(149);key('w',false);
+    check(s.hp===0&&!document.getElementById('death').classList.contains('hidden'),'fatal drop off lookout');
+    document.getElementById('wakeBtn').click();check(s.hp>0,'recover after a fall');
     Object.assign(s,{x,y,dir});nearest();
     // The same nearby merchant must disappear behind a cottage, even if its roof
     // is omitted from the camera-to-hero line to prevent clipping.
@@ -224,7 +247,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),13);
+  assert.equal(await p.locator('#questIndex .story-row').count(),12+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -241,7 +264,7 @@ try{
       for(const r of [30,39,48,22,12,53,4])for(let i=0;i<32;i++){
         const a=i*Math.PI/16,x=o.x+r*Math.sin(a),y=o.y+r*Math.cos(a);
         if(t.solidAt(x,y))continue;
-        warp(x,y);
+        S().dir=Math.atan2(o.y-y,o.x-x);warp(x,y);
         if(kind?G.target?.kind===kind:G.target?.o===o)return
       }
       throw Error('Cannot interact with '+(kind||o.id)+' at '+o.x/32+','+o.y/32)
@@ -288,13 +311,22 @@ try{
     for(let i=0;i<reachable.length;i++){
       const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
     }
+    // The island forms a second component. Test both legs of the actual crossing.
+    const ferry=G.lore.known('ferry');
+    ok(reachable.some(i=>Math.hypot(i%stride*8-ferry.x,Math.floor(i/stride)*8-ferry.y)<38),'pier off the network');
+    use(ferry);ok(!t.solidAt(S().x,S().y)&&S().y<81*32,'ferry arrival');
+    const before=reachable.length;visit(Math.round(S().y/8)*stride+Math.round(S().x/8));
+    for(let i=before;i<reachable.length;i++){
+      const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
+    }
+    use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>86*32,'ferry return');
     const failures=[];
     for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
       if(!reachable.some(i=>{
         const x=i%stride*8,y=Math.floor(i/stride)*8;
         if(Math.abs(x-o.x)>=55||Math.abs(y-o.y)>=55)return false;
-        warp(x,y);return special?G.target?.kind===special:G.target?.o===o
+        S().dir=Math.atan2(o.y-y,o.x-x);warp(x,y);return special?G.target?.kind===special:G.target?.o===o
       }))failures.push(special||o.id)
     }
     ok(!failures.length,'no connected interaction cell '+failures.join(', '))
@@ -444,8 +476,12 @@ try{
       ok(S().tales[tale.id]===idx+1,'tale '+tale.id+' '+id)
     }
     t.saveSlot(3);t.loadSlot(3);
+    ok(S().blessing&&JSON.parse(localStorage.getItem('mah-dolina-auto')).blessing,'persistent blessing');
+    S().hp-=34;const lowHp=S().hp;$('quickDew').click();
+    ok(S().hp===lowHp+32&&G.player.invuln===3,'forest blessing');$('quickDew').click();
+    ok(S().hp===lowHp+32,'dew cooldown');
     ok(S().tales.eagle===4&&G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
-    use(G.lore.known('kresnikInn'));S().hp-=10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
+    use(G.lore.known('kresnikInn'));S().hp=S().maxHp-10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
     const move=k=>$('tavern').querySelector('[data-move="'+k+'"]').click();
     move('eat3');ok(S().hp===S().maxHp-6,'drink');move('play');move('draw');
     ok($('tavern').querySelectorAll('.hand button').length===8,'rummy draw');
@@ -454,7 +490,7 @@ try{
     move('close');
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
   });
-  console.log('PASS 37 mazes, 6 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 37 mazes, 11 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

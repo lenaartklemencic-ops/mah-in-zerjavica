@@ -42,7 +42,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     s.fragmentShader='uniform float sunlight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 cold=vec3(.11,.18,.205)*(.5+vMapUv.y*.53);
        vec3 warm=vec3(4.3,1.42,.235);
-      outgoingLight*=mix(warm,cold,sunlight);
+      outgoingLight*=mix(warm,cold,max(sunlight,1.-smoothstep(.085,.29,vColor.r)));
       #include <opaque_fragment>`)
   };
   const floral=rand(5832);
@@ -186,10 +186,11 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   function house(x,z,i=0,w=1,enter=false){
     const y=L.ground(x,z);
     const house={x,z:z-1.33*w,i,w,y,enter,hidden:false};
+    house.dye=[0xffffff,0xfee8d3,0xe4ddca,0xd8e6e3,0xffdfca][Math.floor(x*27+z*41)%5];
     houses.push(house);smoke.push([x+.78*w,y+(i===3?4.65:3.81)*w,z-1.66*w,house]);
     if(!G.cityPlots.some(h=>h[0]===x&&h[1]===z))solid.push([x,z-1.39*w,1.34*w,1.11*w]);
   }
-  for(const [x,z,c,i] of G.cityPlots)house(x,z,i);
+  for(const [x,z,c,i] of G.cityPlots)house(x,z,(x===40&&z===57||x===36&&z===61)?3:i,.815+.045*Math.sin(x*5+z*2));
   house(13,47,0,1.39,true);house(23,48,1,1.25);house(20.3,56.9,0,1.26);
   house(145,47,1);house(153,46,0);house(157,56,1);
   house(82,17,3,1.37,true);house(172,32,1,1.22,true);house(61,92,0,1.17,true);house(194,19,3);
@@ -226,7 +227,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     sun(o,0,2.08,.093,.162)
   });
   put(post,14.55,53,1.02,1.02,.37);put(hay,28,59);put(hay,146,58);put(hay,11.3,52.3,.91,.9,.51);
-  for(const [x,z,a,n] of [[11,48.1,.07,2],[9,57,1.4,3],[18.54,52,-.17,4],[12,57,.28,2],[25,65,.04,10],[141,54,1.16,4],[151,60,.44,5],[21,58,.17,3]]){
+  for(const [x,z,a,n] of [[10.76,48.9,.07,1],[9,57,1.4,3],[18.54,52,-.17,4],[12,57,.28,2],[25,65,.04,10],[141,54,1.16,4],[151,60,.44,5],[21,58,.17,3]]){
     for(let j=0;j<n;j++)put(fence,x+j*1.72*cos(a),z-j*1.72*sin(a),1,.8+rng()*.29,a)
   }
   const pit=model(o=>{
@@ -360,7 +361,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     for(let i=-1;i<=1;i++)b('plain',colour===0x456783?0x354752:[0xcb4734,0xa5ad60,0xe29239][i+1],i*.63,.94,0,.52,.21,.51)
   }));
   const tent=model(({b,pole})=>{for(let i of [-1,1])b('plain',0xffebc3,i*.68,.82,0,.09,2.2,2.63,0,0,i*.68);pole('wood',beam,0,1,1.24,.055,.05,2)});
-  for(const [x,z,red] of [[96,42,1],[103,40,1],[115,55,0],[122,53,0],[40,53,1],[45.8,58.4,0],[51,52,1]]){
+  for(const [x,z,red] of [[93,46.6,1],[123.9,59.7,0],[40,53,1],[45.8,58.4,0],[51,52,1]]){
     if(x<90){put(stalls[red],x,z,.88,.93);continue}
     put(tent,x,z-.69,.88,.97);monuments.at(-1).tint=red?0xb54733:0x39628f;
     if(x>90){put(banner,x+1.22,z);monuments.at(-1).tint=red?0xc04531:0x4c79be}
@@ -372,7 +373,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     for(let a=0;a<pi*2;a+=pi/8)b('wood',oak,0,1.11*cos(a),1.11*sin(a),.62,.27,.09,a);
     for(let x of [-.23,.23])part(new T.TorusGeometry(1.03,.071,6,22),'wood',oak,x,0,0,1,1,1,0,pi/2)
   });
-  const coping=model(({b})=>b('plain',0xe8c988,0,.948,0,1,.065,1));
+  const coping=model(({b})=>b('stone',0xb7af97,0,.98,0,1,.093,1));
   const coffer=model(o=>{
     o.b('wood',0xe7be89,0,.27,0,.96,.62,.65);
     for(const x of [-.36,.36])o.b('metal',0x514839,x,.3,0,.08,.622,.69);
@@ -382,6 +383,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   const circle=model(o=>{for(let j=0;j<5;j++)o.rock('cliff',0xd6d0bb,1.19*sin(j*1.257),.56,1.19*cos(j*1.257),.56,1.43,.71)});
   const siteShapes={shrine:idol,stones:circle,wreck:wheel,hut:hay,tower:post,idol,apiary:coffer,camp:pit,bones:circle,fire:pit};
   for(const s of G.exploreSites)put(siteShapes[s.type],s.x/32,s.y/32);
+  const earth=model(({pole})=>pole('cliff',0x49443f,0,-.55,0,1,1,1,12));
   const thickWalls=model(o=>o.b('stone',0xbbbdad,0,.5,0,1,1,1));
   const slabs=model(o=>o.b('wood',0xc6a47b,0,.5,0,1,1,1));
   const floor=model(o=>o.b('paving',0xbeae90,0,-.1,0,1,.2,1,0,0,0,11,7));
@@ -403,14 +405,81 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     b('wood',0xd8b080,0,2.36,0,1,4.78,.41,0,0,0,1,2);
     for(const y of [.15,1,3.2,4.42])b('wood',beam,0,y,.221,1,.142,.115)
   });
+  // A cutaway at the eye end reveals the connected passage without hiding distant masonry.
+  const crypt=model(({b,line,pole})=>{
+    b('stone',0x817762,0,1.04,0,1,2.1,1);
+    for(let i=0;i<6;i++)for(let j=0;j<4;j++)for(const d of [-1,1]){
+      const x=j*.25-.375;
+      b('stone',[0xab9d85,0xbfb5a1,0x918b82,0xb4a38d][(j+3*i)%4],x,.184+.347*i,d*.479,.243,.318,.156,0,0,.014*sin(i+j))
+    }
+    for(const x of [-.47,.47]){
+      b('cliff',0x978573,x,1.06,0,.128,2.18,1.29);
+      for(const y of [.14,1.85,2.1])b('stone',0xbcb2a0,x,y,0,.166,.14,1.51)
+    }
+    for(const i of [-1,1]){
+      for(let j=0;j<10;j++){
+        const a=j*pi/9;
+        b('stone',j%3===0?0xc6b399:0x988872,.366*cos(a),1.31+.605*sin(a),.606*i,.12,.19,.24,0,0,a-pi/2)
+      }
+      b('stone',0x8c8275,0,.073,i*.59,.98,.18,.21)
+    }
+  });
+  const ossuary=model(({s,b,pole})=>{
+    b('plain',0x241e1b,0,.97,0,.79,.78,.038);
+    for(const side of [-1,1]){
+      b('stone',0x988d7c,0,.58,.181*side,.94,.13,.43);
+      for(let i=-1;i<=1;i++){
+        s('lime',0xead6ac,.22*i,.79,side*.13,.204,.221,.209);
+        b('lime',0xe6d7b6,.22*i,.701,side*.153,.135,.091,.149);
+        for(let j of [-1,1])s('plain',0x35291c,.22*i+j*.039,.793,side*.217,.051,.056,.031)
+      }
+    }
+  });
+  const sconce=model(({line,pole,s})=>{
+    line('metal',black,[0,.86,0],[0,1.29,.21],.032,.053);pole('metal',beam,0,1.29,.21,.076,.163,.16,7);
+    pole('lit',0xff9426,0,1.52,.21,.104,.005,.39,6,0,0,-.17);
+    s('lit',0xffed94,0,1.423,.26,.125,.23,.112)
+  });
+  const rootWeb=model(({line})=>{
+    for(let j=0;j<6;j++){
+      const x=.194*j-.49;
+      line('bark',0x6a4830,[x,2.16,0],[x-.16,1.73,.11],.042,.022);
+      line('bark',0x624b37,[x-.16,1.73,.11],[x+.09,1.44+.24*sin(j*6.67),.166],.022,.003)
+    }
+  });
+  const buttress=model(({b,line})=>{
+    for(const i of [-1,1]){
+      line('wood',beam,[i*.19,2.61,0],[i*1.76,3.98,0],.125,.094,6);
+      b('wood',oak,i*.135,3.2,0,.14,1.52,.14)
+    }
+    b('wood',beam,0,3.99,0,3.92,.22,.21)
+  });
+  const sconces=model(({pole,line,part})=>{
+    part(new T.TorusGeometry(.704,.059,5,16),'metal',0x754f29,0,2.92,0,1,1,1,pi/2);
+    for(let i=0;i<8;i++){
+      const x=.704*sin(i*pi/4),z=.704*cos(i*pi/4);
+      if(!(i%2))line('metal',0x73583f,[0,4.23,0],[x,2.93,z],.017);
+      pole('lime',cream,x,3.04,z,.044,.038,.24,6);
+      pole('lit',0xffcf70,x,3.217,z,.047,.005,.139,6)
+    }
+  });
+  const ceiling=model(({b})=>{
+    b('wood',0x77614e,0,4.52,0,1,.16,1,0,0,0,7,5);
+    for(let i=-3;i<=3;i++)b('wood',0x76513b,0,4.275,i*.154,1,.28,.014)
+  });
+  const eaves=model(({b})=>{
+    b('wood',0x684930,0,5.51,0,1,2.1,.24,0,0,0,6,1)
+  });
   function interior(id,t,eye,occluded){
     const cave=!!G.lore.room(),mill=id==='riverMill';
     if(mill)add(woodFloor,15,0,12.1,0,10.94,1,10.86);
+    else if(G.lore.known(id)?.home)add(woodFloor,15,0,10.32,0,21.02,1,14.53);
     else add(cave?floor:woodFloor,15,0,9.7,0,27.7,1,15.92);
     const room=G.lore.room();
     let furniture;
     if(room){
       // Frame the maze with a broken rock wall beyond the navigable grid.
+      add(earth,15,-.084,10,0,34,1,27);
       const random=rand(771+id.length);
       const hue={velesCave:0x9875ca,kresnikSewer:0x85a581,matjazCave:0xe9a05f,ajdTomb:0xa57973,trollMine:0x4ea2c8,vilenica:0x92e6d9}[id]||0xc9a458;
       for(let j=0;j<68;j++){
@@ -425,22 +494,53 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       const m=G.MAZE,w=m.wall/32,dx=m.cw/32,dz=m.ch/32;
       for(let j=0;j<m.rows;j++)for(let i=0;i<m.cols;i++){
         const cell=room.cells[j][i],x=m.x/32+i*dx,z=m.y/32+j*dz;
-        if(cell.w[0]){add(thickWalls,x+dx/2,0,z,0,dx+w,.92,w);add(coping,x+dx/2,0,z,0,dx+w,1,w)}
-        if(cell.w[3]){add(thickWalls,x,0,z+dz/2,0,w,.92,dz+w);add(coping,x,0,z+dz/2,0,w,1,dz+w)}
-        if(i===m.cols-1)add(thickWalls,x+dx,0,z+dz/2,0,w,.92,dz+w);
-        if(j===m.rows-1)add(thickWalls,x+dx/2,0,z+dz,0,dx+w,.92,w)
+        const px=G.state.x/32,pz=G.state.y/32,mark=i*17+j*31+id.length;
+        const segment=(u,v,a,len,k)=>{
+          if(hypot(u-px,v-pz)>13)return;
+          const rx=a?w*.78:len*.54,rz=a?len*.54:w*.78;
+          const here=occluded(u,v,rx,2.32,rz)||hypot(px-u,pz-v)<1.17;
+          if(here){
+            add(thickWalls,u,0,v,a,len+w,.49,w);add(coping,u,0,v,a,len+w,.52,w*1.19);return
+          }
+          add(crypt,u,0,v,a,len,.99,w,0xece5d8);
+          const side=(a?eye.x-u:eye.z-v)>0?1:-1;
+          const r=a+(side<0?pi:0),sx=u+sin(r)*w*.67,sz=v+cos(r)*w*.67;
+          if((mark+k)%5===0){
+            add(sconce,sx,0,sz,r);
+            add(glow,sx+sin(r)*.33,1.53,sz+cos(r)*.33,r,2.9+.22*sin(t*9+mark),2.71,1,hue);
+            add(glow,sx+sin(r)*.55,.061,sz+cos(r)*.55,r,2.49,2.47,1,0xffb76a,-pi/2)
+          }else if((mark+k)%4===0)add(ossuary,sx,0,sz,r,.91);
+          else if((mark+k)%3===0)add(rootWeb,sx,0,sz,r,1.24,1,1)
+        };
+        if(cell.w[0])segment(x+dx/2,z,0,dx,0);
+        if(cell.w[3])segment(x,z+dz/2,pi/2,dz,2);
+        if(i===m.cols-1)segment(x+dx,z+dz/2,pi/2,dz,4);
+        if(j===m.rows-1)segment(x+dx/2,z+dz,0,dx,3)
       }
     }else{
       // Only remove the wall separating the eye from the player. A turned camera sees a closed room.
-      const north=mill?6.74:2.52,span=mill?5.36:13.61,mid=(17.56+north)/2;
+      const home=G.lore.known(id)?.home;
+      const north=mill?6.74:home?3.14:2.52,span=mill?5.36:home?10.43:13.61,mid=(17.56+north)/2;
+      if(eye.y<4.27)add(ceiling,15,0,mid,0,span*2+.44,1,17.92-north);
       const panel=(x,z,a,w)=>{
-        add(wainscot,x,0,z,a,w,1,1);
+        add(eaves,x,0,z,a,w,1,1);
+        add(wainscot,x,0,z,a,w,1,1,home?[0xffead9,0xead4b5,0xbcb4a8,0xf4dda1][G.lore.known(id).style]:0xf3dbbe);
         const count=Math.ceil(w/3.5);
         for(let i=0;i<=count;i++){
           const u=(i/count-.5)*(w-.27);
+          if(i&&i<count)add(buttress,x+cos(a)*u+sin(a)*.37,0,z-sin(a)*u+cos(a)*.37,a);
           add(slabs,x+cos(a)*u+sin(a)*.23,0,z-sin(a)*u+cos(a)*.23,a,.16,4.64,.18)
         }
       };
+      for(const z of mill?[10.5]:[6.15,11.31,15.77]){
+        for(const sx of (mill?[15]:[9.5,19.5])){
+          if(!occluded(sx,z,.81,4.25)){
+            add(sconces,sx,0,z,0,.83,1,.83);
+            add(glow,sx,3.19,z,0,2.9,1.44,1);
+            add(glow,sx,.05,z,0,5.7,5.6,1,0xffc48a,-pi/2)
+          }
+        }
+      }
       if(eye.z>north+.38)panel(15,north,0,span*2+.24);
       if(eye.z<17.16){
         panel(15,17.56,pi,span*2+.24);
@@ -455,7 +555,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       const house=G.lore.known(id)?.home;
       const x=house?19.22:15,z=house?9.14:mill?8.41:4.19;
       const showHearth=eye.z>(mill?8.38:house?9.1:4.1)&&!occluded(x,z-.37,1.56,3.45,.95);
-      if(showHearth){add(pit,x,0,z);firelight(x,0,z,t)}
+      if(showHearth)firelight(x,0,z,t)
       const showTable=mill&&!occluded(12.22,11.06,1.37,1.41,.57);
       if(showTable)add(table,12.22,0,11.06);
       furniture={showHearth,showTable}
@@ -463,7 +563,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     const goal=room?.goal||{x:615,y:300};
     const exit=room?.start||{x:480,y:545};
     if(!G.lore.known(id)?.home&&id!=='matjazCave')add(coffer,room?.prop.x??goal.x/32,0,room?.prop.z??8.52,room?.prop.yaw||0,.79,.87,.79,G.state.chests[id]?0x5b5445:0xfff1bc);
-    add(shade,room?.prop.x??goal.x/32,.012,room?.prop.z??8.52,0,1.43,.95,1);
+    if(!G.lore.known(id)?.home)add(shade,room?.prop.x??goal.x/32,.012,room?.prop.z??8.52,0,1.43,.95,1);
     add(slabs,exit.x/32,-.05,exit.y/32,0,1.6,.11,.98,0xffd18c);
     return {goal,exit,...furniture}
   }
@@ -483,6 +583,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       barriers.get(id).push(rect)
     }
   }
+  const renderLandmarks=Dolina.landmarks(K,G,L,obstacle);
   obstacle(59.04,90.45,.38,1.22,2.31);
   obstacle(162,108,.68,.56,1.53);
   obstacle(197,91,1.25,.354,.53);
@@ -497,7 +598,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       obstacle(x,z+1.51*w,1.4*w,.217*w,2.29*w);
       continue
     }
-    for(const k of [-1,1])obstacle(x+k*.88*w,z+1.41*w,.33*w,.113*w,.88*w);
+    for(const k of [-1,1])obstacle(x+k*.88*w,z+1.41*w,.212*w,.105*w,.88*w);
     obstacle(x+1.317*w,z+1.59*w,.21*w,.21*w,.63*w);
     obstacle(x-1.6*w,z+.278*w,.33*w,.651*w,.58*w)
   }
@@ -525,7 +626,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
   }
   for(const v of G.lore.ledges){
-    obstacle(v.x/32,v.y/32+1.21,1.57,.084,1.14);
+    obstacle(v.x/32,v.y/32+1.21,1.57,.084,1.14,0,true);
     for(const i of [-1,1])obstacle(v.x/32+i*1.59,v.y/32-.51,.22,.76,.55)
   }
   for(const o of G.lore.places)if(o.shape==='oak'||o.shape==='snake'||o.shape==='loom')obstacle(o.x/32,o.y/32,.45,.387,1.22);
@@ -578,7 +679,17 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     pole('plain',gold,0,2.64,0,.46,.02,.35,7)
   });
   // Depth-tested instanced halos keep light out of intervening walls and tree trunks.
+  // A separate tinted pane batch lets the same house sleep while its neighbours glow.
+  const panes=new WeakMap();
+  function houseParts(mesh,h){
+    let pair=panes.get(mesh);
+    if(!pair){pair=[mesh.filter(e=>e.m!=='glass'),mesh.filter(e=>e.m==='glass')];panes.set(mesh,pair)}
+    const {x,y,z,w}=h;
+    add(pair[0],x,y-.055,z,0,w,w,w,h.dye);
+    add(pair[1],x,y-.055,z,0,w,w,w,h.lit?0xffffff:0x303743)
+  }
   function draw(see,occluded,t,quality,day,dusk,eye,cloud){
+    renderLandmarks(see,occluded,t);
     glassLight.value=day*(1.-dusk*.82)*(1.-.44*cloud);
     const strength=1-glassLight.value,air=G.state.ride||G.lore.look;
     const px=G.state.x/32,pz=G.state.y/32;
@@ -587,7 +698,8 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       h.hidden=!see(x,z,3)||occluded(x,z,1.76*w,y+(i===3?4.6:3.81)*w,1.68*w,h.hidden);
       if(h.hidden)continue;
       const threshold=(x===61?14:[4.52,7.63,12.8][quality])+(h.detailed?.77:0);
-      if(strength>.19){
+      h.lit=sin(.73*x+z+G.hour*.43)>-.46||x===61;
+      if(h.lit&&strength>.19){
         const side=eye.z>z?1:-1,d2=(x-eye.x)**2+(z-eye.z)**2;
         const rad=w*strength*(1.68+.46*cloud+.095*sin(t*4.27+x));
         if(air||d2>144){
@@ -602,11 +714,11 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       if(x>72&&x<94&&z<24)add(snowCap,x,y+(i===3?2.674:1.834)*w,z,0,w);
       h.detailed=!far;
       if(far){
-        add(distantHomes[i],x,y-.055,z,0,w);
+        houseParts(distantHomes[i],h);
         add(shade,x,y+.019,z,0,5.1*w,4.44*w,1);
         continue
       }
-      add(styles[i],x,y-.055,z,0,w);
+      houseParts(styles[i],h);
       add(shade,x,y+.024,z,0,5.23*w,4.88*w,1);
       const d=(x-px)**2+(z-pz)**2;
       if((x===61||d<[5.4,8.5,12][quality]**2)&&i!==3){
