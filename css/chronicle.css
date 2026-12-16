@@ -123,10 +123,6 @@
 .three #quickSpell{background:radial-gradient(#587633,#162213 78%);border-color:#cada79}
 #spellCount:empty{display:none}
 #quickSpell:has(#spellCount:not(:empty)) svg{opacity:.42}
-.three.in-shot :is(#vitals,#job,#objectivePin,#minimapOpen,#prompt,footer,.mobile-controls,.topbar){visibility:hidden}
-.three #stage:before,.three #stage:after{content:'';position:absolute;inset:0 0 auto;z-index:3;pointer-events:none;background:#0a0c0c;height:0;transition:height .25s ease}
-.three #stage:after{inset:auto 0 0}
-.three.in-shot #stage:before,.three.in-shot #stage:after{height:6%}
 .three .dialogue{cursor:pointer;pointer-events:auto}
 .three .dialogue-copy span{font-size:13px;color:#cfc1a6}
 .three:has(#shopOverlay:not(.hidden)) :is(#vitals,#objectivePin,#minimapOpen,#job,#prompt){visibility:hidden}
@@ -154,8 +150,114 @@
   .three .shop-head{gap:8px}
 }
 @media(pointer:coarse){
-  .three.in-shot .dialogue{bottom:8%;max-height:38vh;overflow:auto}
 }
+
+/* The ring is north-up. The pale sector follows the eye, the ivory needle the traveller. */
+.three #minimapOpen{
+  width:clamp(192px,16.3vw,234px);height:clamp(192px,16.3vw,234px);
+  overflow:visible;opacity:1;background:#2d2216;padding:0
+}
+.three #minimapOpen #minimap{border-radius:50%;display:block;position:static;width:100%!important;height:100%!important}
+.three #minimapOpen .minimap-compass{display:none}
+.three #trailHint{
+  position:absolute;z-index:4;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  color:#ffe0a2;background:linear-gradient(90deg,transparent,#161a15ed 14% 86%,transparent);
+  font:500 15px/1.2 'Alegreya Sans',serif;letter-spacing:.04em;white-space:nowrap;
+  min-width:85%;padding:5px 22px;text-shadow:0 1px 3px #000;pointer-events:none
+}
+.three #trailHint:empty,.three.bag-open #minimapOpen{visibility:hidden}
+.three #mapOverlay{
+  background:linear-gradient(108deg,#39271b,#25190e 70%,#432d1b)!important;
+  border:3px double #c8985e!important;box-shadow:0 0 0 100vmax #0f090795,0 12px 58px #090606ba;
+  padding:12px 17px
+}
+.three #mapOverlay #map{background:transparent!important;filter:none!important;flex:1;min-width:0;width:100%}
+.three #mapOverlay .map-head strong{font:600 28px Jelsa,Georgia,serif;color:#f6d69d}
+.three #mapOverlay .map-legend{justify-content:center;gap:clamp(6px,2vw,34px);font:16px 'Alegreya Sans'}
+.three #mapOverlay:before,.three #mapOverlay:after{display:none}
+
+/* Satchel cards and a persistent item inspector */
+.three.bag-open .hud:has(#bag.active){width:min(528px,97vw);padding:16px}
+.three .hud:has(#bag.active) .hero-card{padding:10px 12px}
+.three .hud:has(#bag.active) .hero-card :is(label,.meter){display:none}
+.three .hud:has(#bag.active) .hero-row{margin-bottom:0}
+.three .hud:has(#bag.active) .hero-row strong{font:600 25px Jelsa,serif;color:#ffe7b0}
+.three .hud:has(#bag.active) .hero-row span,.three .hud:has(#bag.active) #coins{font:15px 'Alegreya Sans'}
+.three .hud #bag{padding:10px 0 0;overflow:visible}
+.three #bagTabs{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 7px}
+.three #bagTabs button{color:#e6cfaa;border:0;border-bottom:2px solid #97754566;background:transparent;
+  font:16px 'Alegreya Sans';padding:7px 10px;flex:1;cursor:pointer}
+.three #bagTabs button[aria-pressed=true]{color:#ffda8b;border-color:#ffc674;background:#aa885521}
+.three #bagTabs button:disabled{opacity:.42;cursor:default}
+.three #bag #itemDetail{
+  position:sticky;top:0;z-index:3;min-height:84px;border:1px solid #8e653e;border-radius:4px;
+  background:linear-gradient(100deg,#dfc490,#ba915b);box-shadow:inset 0 0 16px #63391240;
+  padding:11px 14px;margin:6px 0 11px;text-shadow:none
+}
+.three #itemDetail span{color:#412616;font:600 21px/1.1 Jelsa,Georgia,serif}
+.three #itemDetail small{display:block;color:#422d1a;font:16px/1.2 'Alegreya Sans';margin:5px 0 0}
+.three #itemDetail button,.three #rewardBtn{padding:9px 16px;color:#ffe6ad;background:linear-gradient(#6f3a24,#462113);font:17px 'Alegreya Sans';
+  border:1px solid #4d2717;outline:1px solid #d5ab6599;outline-offset:-4px;cursor:pointer;box-shadow:0 2px 4px #4c271744}
+.three #itemDetail button{margin:6px 0 6px 10px}
+.three #itemDetail button:hover,.three #rewardBtn:hover{background:#783821}
+.three #bag #inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:stretch}
+.three #inventory .slot{
+  display:flex;gap:9px;justify-content:flex-start;align-items:center;text-align:left;
+  min-height:67px;height:auto;min-width:0;aspect-ratio:auto;padding:8px;
+  border:1px solid #8a795374;border-radius:4px;background:linear-gradient(115deg,#333d32,#202722)!important;
+  color:#f3e4c4;text-shadow:none;box-shadow:inset 0 1px #fff1;cursor:pointer
+}
+.three #inventory .slot:before,.three #inventory .slot:after{display:none}
+.three #inventory .slot .relic{flex:0 0 38px;display:grid;place-items:center;height:39px;border-radius:5px;
+  background:radial-gradient(#53452e,#211e19);border:1px solid #937850;font:24px Georgia;color:#ffd684}
+.three #inventory .slot .caption{min-width:0;display:block;flex:1;overflow-wrap:anywhere}
+.three #inventory .slot b{font:500 17px/1.12 'Alegreya Sans',serif;display:block;color:inherit}
+.three #inventory .slot small{position:static;display:block;color:#b9c3aa;background:none;padding:0;margin-top:3px;font:14px/1.1 'Alegreya Sans'}
+.three #inventory .qty{font:16px Georgia;color:#ffe4a8}
+.three #inventory .slot.equipped{border-left:3px solid #8ebba2}
+.three #inventory .slot.equipped small{color:#a5dbb1}
+.three #inventory .slot:is(:hover,.selected){border-color:#e4b262;background:linear-gradient(95deg,#57412a,#392d24)!important}
+.three #inventory .slot.selected{outline:1px solid #8e744b;outline-offset:-4px}
+
+/* Parchment and a wax sun seal. */
+.three #questReward{
+  inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(522px,92vw);height:auto;max-height:92dvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:clamp(24px,5vh,48px) 28px;gap:10px;isolation:isolate;
+  color:#402412;border:4px double #6d3d1a;border-radius:3px;outline:1px solid #9a652e;outline-offset:-12px;
+  background:radial-gradient(ellipse at 42% 42%,#f3d9a3e6,#e0bd7ac9 46%,#996234cf),
+    repeating-linear-gradient(86deg,#e1b276 0 1px,#ae7846 2px 3px,#edcd96 4px 5px)!important;
+  box-shadow:inset 0 0 36px #57250d99,0 1px 0 3px #d8a44f,0 16px 70px #080501ab,0 0 0 105vmax #150c0696
+}
+.three #questReward.hidden{display:none}
+.three #questReward:before,.three #questReward:after{content:"";inset:auto;position:absolute;top:22px;left:22px;width:28px;height:28px;border:solid #79391e;border-width:2px 0 0 2px}
+.three #questReward:after{top:auto;left:auto;bottom:22px;right:22px;transform:rotate(180deg)}
+.three #questReward .reward-seal{order:-1;position:static;display:block;flex:none;width:auto;height:auto;
+  border:0;background:none;box-shadow:none;transform:rotate(-8deg);margin:0;filter:drop-shadow(0 3px 1px #56221377)}
+.three #rewardKicker{font:700 14px Georgia,serif;color:#79321a;letter-spacing:.22em;margin:4px 0 0}
+.three #rewardTitle{font:600 clamp(29px,4vw,41px)/1.04 Jelsa,Georgia,serif;color:#3c1f11;text-shadow:0 1px #ffedc5;margin:0}
+.three #rewardText{font:500 19px/1.38 'Alegreya Sans',Georgia;color:#4c2b14;border-top:1px solid #8c572d82;padding:13px 15px 0;margin:3px 0 7px;white-space:pre-line}
+.three #rewardBtn{min-width:172px;min-height:43px;letter-spacing:.04em}
+
+@media(max-width:720px),(pointer:coarse){
+  .three #minimapOpen{width:134px!important;height:134px!important}
+  .three #trailHint{font-size:13px}
+  .three #mapOverlay{inset:2%;padding:9px}
+  .three #mapOverlay .map-legend{font-size:12px;flex-wrap:wrap}
+}
+@media(max-width:480px){
+  .three #bag #inventory{grid-template-columns:1fr}
+  .three #bagTabs button{font-size:15px;padding:6px 3px}
+  .three #minimapOpen{width:119px!important;height:119px!important}
+  .three #rewardText{font-size:17px}
+}
+@media(max-height:500px){
+  .three #minimapOpen{width:116px!important;height:116px!important}
+  .three #trailHint{display:none}
+  .three #questReward{padding-block:14px;gap:5px}
+  .three #questReward svg{width:48px;height:48px}
+}
+
 @media(max-width:356px){
   .three .touch-actions{grid-template-columns:repeat(4,37px)}
   .three .touch-actions button{width:37px}
@@ -172,13 +274,11 @@
 .three .display-controls+label~p{font-size:clamp(14px,2.1vh,18px)}
 @media(max-height:550px){.three :is(#quickFood,#quickSpell){bottom:17px}}
 @media(max-width:720px),(pointer:coarse){
-  .three #minimapOpen{width:115px!important;height:115px!important}
   .three :is(#quickFood,#quickSpell){display:none}
   #flightHUD{font-size:14px;bottom:12px}#flightHUD span{display:none}#flightHUD:after{content:"  ·  Q pristanek  ·  ⇧ / C višina"}
 }
 @media(max-height:500px){
   .three :is(#quickFood,#quickSpell){display:none}
-  .three #minimapOpen{width:100px!important;height:100px!important}
 }
 
 @media(prefers-reduced-motion:no-preference){

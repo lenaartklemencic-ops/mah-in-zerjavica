@@ -50,11 +50,11 @@ Dolina.travel=function(G,ops){
       Object.assign(s.ride,{phase:'land',t:0,to,from:{x:s.x,y:s.y},start:s.ride.height})
     }else{
       if(p.action||p.attack||p.air){notify('Najprej dokončaj gib.');return}
-      Object.assign(p,{crouched:false,stance:0,turn:0,follow:0});ops.syncStance();
+      Object.assign(p,{lock:null,crouched:false,stance:0,turn:0,follow:0});ops.syncStance();
       s.ride={phase:'mount',speed:0,turn:0,height:10,t:0,climb:0};
       document.getElementById('prompt').classList.remove('show')
     }
-    suspend();clear();hud();save();GameAudio.play('quest')
+    suspend();clear();hud();save();GameAudio.play(s.ride.phase==='mount'?'summon':'wings')
   }
   function fly(dt){
     const s=G.state,a=s.ride;
@@ -69,14 +69,14 @@ Dolina.travel=function(G,ops){
       if(t===1){
         if(toGround){
           const to=landing(s);
-          if(to){Object.assign(s,to);delete s.ride;G.player.invuln=1.6;GameAudio.play('step')}
+          if(to){Object.assign(s,to);delete s.ride;G.player.invuln=1.6;GameAudio.play('land')}
           else{a.phase='fly';notify('Pristajališče je zasedeno.')}
         }else a.phase='fly';
         a.speed=0;a.turn=0;hud();save()
       }
       return
     }
-    const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft));
+    const turn=Number(!!keys.d)-Number(!!keys.a);
     const thrust=Number(!!keys.w)-Number(!!keys.s);
     a.turn+=(turn-a.turn)*(1-Math.exp(-dt*9));
     s.dir+=dt*a.turn*1.72;
@@ -84,6 +84,7 @@ Dolina.travel=function(G,ops){
     a.climb+=(Number(!!keys[' '])-Number(!!keys.c)-a.climb)*(1-Math.exp(-11*dt));
     a.height=clamp(10,31,a.height+dt*a.climb*(a.climb<0?16:11));
     a.speed+=((thrust>0?14.4:thrust<0?-5:0)-a.speed)*(1-Math.exp(-dt*(thrust?4.7:6.5)));
+    if(Math.floor(a.t/.94)!==Math.floor((a.t-dt)/.94))GameAudio.play('wings');
     s.x=clamp(2*T,(G.WW-2)*T,s.x+cos(s.dir)*a.speed*T*dt);
     s.y=clamp(2*T,(G.WH-2)*T,s.y+sin(s.dir)*a.speed*T*dt);
     hud()
@@ -158,7 +159,7 @@ Dolina.travel=function(G,ops){
           const step=min(103*dt,max(1,34-abs(side)));
           for(const k of [a.side,-a.side,0]){
             const x=n.x+step*(k?-fy*k:fx),y=n.y+step*(k?fx*k:fy);
-            if(hypot(x-n.homeX,y-n.homeY)>(n.merchant?29:110)||ops.blocked(x,y,9)||G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<23**2))continue;
+            if(hypot(x-n.homeX,y-n.homeY)>(n.merchant?29:110)||G.bridgeRoad(x/T,y/T)||ops.blocked(x,y,9)||G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<23**2))continue;
             n.x=x;n.y=y;a.side=k;a.wait=.44;a.walk=0;break
           }
           continue
@@ -182,6 +183,7 @@ Dolina.travel=function(G,ops){
       }
       const step=dt*(n.troll?18:25+index%7),x=n.x+step*a.dx,y=n.y+step*a.dy;
       if(hypot(x-s.x,y-s.y)<47||hypot(x-n.homeX,y-n.homeY)>89||ops.wall(x/T,y/T,.28)||
+        G.bridgeRoad(x/T,y/T)||(x/T>44&&x/T<51&&abs(y/T-49.5)<1.1)||
         G.waterTile(Math.floor(x/T),Math.floor(y/T))||
         G.portals.some(o=>hypot(x-o.x,y-o.y)<38)||
         G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<(o.merchant?43:32)**2)||

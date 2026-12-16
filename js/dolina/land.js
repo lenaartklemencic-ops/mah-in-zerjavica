@@ -1,7 +1,60 @@
+// Smooth centre lines shared by the path material, cleared planting corridors and both maps.
+Dolina.paths=(()=>{
+  const routes=[
+    [[6,49.5],[14,50],[23,49.5],[30,49.4],[39,49.6],[48,49.5],[55,49.5],[62,49.5],[71,50.4],[82,49],[92,47.9],[100,49.6],[110,49.5],[125,50.2],[138,48.3],[151,49.5],[169,49.3],[178,49.6]],
+    [[16,46],[15.4,49.7],[16.4,53],[17.9,57.3],[16.8,62.2]],
+    [[16.4,53],[21,54],[25,53.8],[29,55.1],[34,55.2],[38,54.7],[44,56.9],[46,57.6]],
+    [[44.6,39.2],[44.2,45.4],[44.6,49.4],[43.5,53],[45,57.8],[46.3,61],[46,64.7],[45.1,66.1],[41.4,71],[44.7,74.9],[51,74.5],[56,74.5],[62,74.1]],
+    [[82,16.9],[81,24],[83.3,30],[81,39],[82,49]],
+    [[100,43],[99.7,46],[100,49.6]],[[110,49.5],[108.4,54],[110,57.1],[116,57.8],[123,56.8]],
+    [[62,49.5],[63,55],[62.1,66],[62,74.1],[63.2,83.5],[62.2,89.3],[62.9,93.7],[61.3,101.2],[63.3,109],[62,115]],
+    [[58.6,94],[62.9,93.7],[66,94.9],[72,93]],
+    [[146,35],[154,35.9],[161.5,34.4],[169,35.7],[181,35.1],[188,35.9]],
+    [[169,35.7],[170.8,42],[169,49.3]],[[150,46],[151,49.5],[149.8,54],[151,58]]
+  ];
+  const bins=new Map(),lines=[];
+  for(const [j,route] of routes.entries()){
+    const points=[],radius=j===0?1.13:j===3?.92:.81;lines.push(points);
+    for(let i=1;i<route.length;i++){
+      const a=route[Math.max(i-2,0)],b=route[i-1],c=route[i],d=route[Math.min(i+1,route.length-1)];
+      const steps=Math.ceil(Math.hypot(b[0]-c[0],b[1]-c[1])*2);
+      for(let k=i===1?0:1;k<=steps;k++){
+        const t=k/steps;
+        const [x,z]=b.map((v,q)=>v+.5*t*(c[q]-a[q]+t*(2*a[q]-5*v+4*c[q]-d[q]+t*(3*v-a[q]-3*c[q]+d[q]))));
+        points.push([x,z]);
+        for(let u=Math.floor((x-2.6)/4);u<=Math.floor((x+2.6)/4);u++)for(let v=Math.floor((z-2.6)/4);v<=Math.floor((z+2.6)/4);v++){
+          const key=u+64*v;
+          if(!bins.has(key))bins.set(key,[]);
+          bins.get(key).push(x,z,radius)
+        }
+      }
+    }
+  }
+  function distance(x,z){
+    const pts=bins.get(Math.floor(x/4)+64*Math.floor(z/4));
+    let nearest=12;
+    if(pts)for(let i=0;i<pts.length;i+=3){
+      const sq=(x-pts[i])**2+(z-pts[i+1])**2;
+      if(sq<7)nearest=Math.min(nearest,Math.sqrt(sq)-pts[i+2])
+    }
+    return nearest
+  }
+  function ink(ctx,scale,dx,dz,border,fill,width){
+    ctx.save();ctx.translate(dx,dz);ctx.lineCap=ctx.lineJoin='round';
+    ctx.beginPath();
+    for(const line of lines){
+      ctx.moveTo(line[0][0]*scale,line[0][1]*scale);
+      for(let j=2;j<line.length;j+=2)ctx.lineTo(line[j][0]*scale,line[j][1]*scale)
+    }
+    ctx.lineWidth=width;ctx.strokeStyle=border;ctx.stroke();
+    ctx.lineWidth=width*.63;ctx.strokeStyle=fill;ctx.stroke();ctx.restore()
+  }
+  return {distance,ink}
+})();
 Dolina.land = function (K,G,scene) {
   const {T,V,rand,sat,ease,pi,model,add,materials,map,time,canvas,color,shade}=K;
   const {WW,WH,riverCenter}=G, {sin,cos,hypot,floor,abs,max,min}=Math;
-  const gates=[[riverCenter(49.5)+.5,49.5],[riverCenter(74.5)+.5,74.5]];
+  const gates=G.bridges;
   const nearBridge=(x,z)=>gates.some(([cx,cz])=>abs(z-cz)<1.55 && abs(x-cx)<4.4);
   function shore(x,z){
     const coast=min(x,z,WW-x,WH-z)-3.4-sin((x+z)*.16)*.7-sin((x-z)*.071)*1.15;
@@ -29,13 +82,7 @@ Dolina.land = function (K,G,scene) {
   const ground=(x,z)=>nearBridge(x,z)?.51:height(x,z);
   function road(x,z){
     const u=x+sin(z*1.1)*.16+sin(z*4.9)*.055,v=z+sin(x*.7)*.15+cos(x*4.7)*.075;
-    let d=99;
-    if(v>47&&v<65&&u>10&&u<29){
-      d=min(abs(u-(16.1+.2*(v-52)+sin(v*.88)*.32))-.78,
-          max(abs(u-21)-4,abs(v-54+.11*(u-20))-.52));
-    }
-    const grid=G.pathTile(floor(u),floor(v));
-    return max(grid?1:0,ease(.38,-.16,d))
+    return ease(.43,-.29,Dolina.paths.distance(u,v))
   }
   function terrain(){
     // The blend masks and relief are shared by adjacent patches. No tile seams.
@@ -515,6 +562,13 @@ Dolina.grove = function(K,G,L){
       }
     })
   }
+  materials.moon=new T.MeshBasicMaterial({map:K.fade,color:0x99ecff,transparent:true,opacity:.65,
+    blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const aura=model(({part,plane})=>{
+    for(const a of [0,pi/2])part(plane,'moon',0xffffff,0,.53,0,1.36,1.26,1,0,a);
+    part(plane,'moon',0xffffff,0,.058,0,1.44,1.44,1,-pi/2)
+  });
+  aura[0].far=true;
   const trunkTints=[0xe1e7db,0xf0e39a,0xfffae9,0xcac89d,0xcce6cf,0xffb75f];
   const grove=[];
   // Frame the original starting clearing with a few non-harvestable boundary trees.
@@ -533,7 +587,7 @@ Dolina.grove = function(K,G,L){
       for(let f=0;f<budget;f++){
         const u=i+dice(),v=j+dice(),a=dice()*6.28,scale=.48+dice()*.85,type=dice();
         if(u>33&&u<49&&v>43&&v<64&&type>.08)continue;
-        if(L.shore(u,v)<.62)continue;
+        if(G.bridgeRoad(u,v)||L.shore(u,v)<.62)continue;
         const path=L.road(u,v);
         if(path>.21&&type>.075)continue;
         if(u>29&&u<52&&v>39&&v<67&&G.cityPlots.some(([hx,hz])=>abs(hx-u)<1.56&&v>hz-2.7&&v<hz+.52))continue;
@@ -557,7 +611,8 @@ Dolina.grove = function(K,G,L){
     trees=all.filter(t=>(t.u-x)**2+(t.v-z)**2<(dist+17)**2)
   }
   const {WH,WW}=G;
-  function draw(x,z,quality,dist,see,occluded){
+  function draw(x,z,quality,dist,see,occluded,day,clock){
+    materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
     const air=G.state.ride;
     for(const tree of trees){
@@ -572,7 +627,8 @@ Dolina.grove = function(K,G,L){
         add(crown,u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,treeTint,0,o.bump*.055||0);
         if(close&&quality&&size>1.08)add(shrub,u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
-      }else if(d<(air?16:[10,14,18][quality])**2){
+      }else if(d<(o.type==='flower'&&day<.66?25:air?16:[10,14,18][quality])**2){
+        if(o.type==='flower'&&day<.93)add(aura,u,h,v,yaw,size*1.27,size*1.22,size*1.27);
         add(o.type==='rock'?ore:picks[o.type],u,h,v,yaw,size, size,size,0xffffff,0,o.bump*.14);
         if(d<120)add(shade,u,h,v,0,1.38,1.38,1)
       }

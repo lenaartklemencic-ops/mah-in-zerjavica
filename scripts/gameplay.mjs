@@ -69,7 +69,12 @@ try{
     const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<.036;
     draw();check(behind(),'initial camera');
     key('d',true);tick(18);key('d',false);draw();
-    check(s.dir>dir&&s.dir-dir<.24&&Math.abs(Math.sin(view.yaw()+s.dir+Math.PI/2))>.04&&behind()&&s.x===x&&s.y===y,'turn without drifting');
+    check(s.dir>dir&&s.dir-dir<.24&&Math.abs(Math.sin(view.yaw()+s.dir+Math.PI/2))<.001&&behind()&&s.x===x&&s.y===y,'turn without lag or drift');
+    const beforeOrbit=s.dir;
+    key('arrowleft',true);for(let n=0;n<6;n++)view.draw(now+=280,.28);key('arrowleft',false);
+    const orbit=view.yaw();draw();
+    check(s.dir===beforeOrbit&&Math.abs(view.yaw()-orbit)<.001&&Math.cos(orbit+s.dir+Math.PI/2)<-.99,'fixed front orbit');
+    tap('r');draw();check(behind(),'reset orbit');
     const heading=s.dir;
     key('s',true);tick(3);key('s',false);draw();
     check(behind()&&Math.abs(s.dir-heading)<.001&&s.y>y,'reverse without flipping');
@@ -85,7 +90,13 @@ try{
     Object.assign(enemy,{x:x+39*Math.cos(dir),y:y+39*Math.sin(dir),hp:20,maxHp:20,hit:0});
     point('pointerdown',2);check(!p.attack,'right click');
     tap(' ');tick(31);check(p.jumpHeight>.91&&!p.attack,'jump');draw();tick(39);check(!p.jumpHeight,'landing');
-    s.hp=80;tap('1');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
+    tap('i');
+    const filter=name=>[...document.querySelectorAll('#bagTabs button')].find(el=>el.textContent===name).click();
+    filter('Hrana');
+    check(document.querySelector('#inventory [data-item="mushroom"]').textContent.includes('+35')&&
+      !document.querySelector('#inventory [data-item="sword"]'),'food card and filter');
+    filter('Vse');tap('i');
+    s.hp=65;tap('1');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
     for(const k of ['f','mouse']){
       const hp=enemy.hp;
       if(k==='mouse'){point('pointerdown');point('pointerup')}else tap(k);
@@ -125,12 +136,21 @@ try{
     enemy.x=s.x;enemy.y=s.y;test.update(.01);
     check(Math.hypot(s.x-enemy.x,s.y-enemy.y)>=23.9,'spawn overlap');
     test.attackHit();check(enemy.hp===81,'contact hit');
+    const wasHp=s.hp;
+    Object.assign(enemy,{x:s.x+29,y:s.y,passive:false,attack:0,speed:0});p.invuln=0;
+    test.update(.01);test.update(.01);
+    check(p.lock===enemy&&Math.abs(s.dir)<.06,'lock on attack');
+    const beforeHelp=enemy.hp;
+    for(let i=0;i<96;i++)test.update(.01);
+    check(g.pack.dogs.every(o=>o.delay>0&&Math.hypot(o.x-s.x,o.y-s.y)<87)&&enemy.hp<=beforeHelp-3,'both dogs assist');
+    tap('r');check(!p.lock,'unlock');s.hp=wasHp;p.invuln=0;p.release=0;
     Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.reset();
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
     check(document.getElementById('prompt').textContent.startsWith('E'),'interaction prompt');
     tap('e');check(g.dialogue,'talk');point('pointerdown');tap('f');tap(' ');
     check(!p.attack&&!g.keys.primary,'block attacks in dialogue');
+    draw();const angle2=view.yaw();draw();check(Math.abs(view.yaw()-angle2)<.00001,'steady conversation');
     // End the test conversation without advancing quests.
     document.getElementById('dialogue').classList.add('hidden');
     test.endDialogue();
@@ -149,6 +169,7 @@ try{
     Object.assign(elite,savedElite);
     key('w',true);key(' ',true);key('d',true);tick(67);draw();
     check(s.ride.height>15&&s.dir>dir&&Math.hypot(s.x-x,s.y-y)>122,'steering and climb');
+    key('arrowleft',true);tick(10);draw();key('arrowleft',false);check(Math.abs(view.stats().orbit)>1,'orbit in flight');tap('r');
     key(' ',false);key('c',true);key('w',false);key('d',false);tick(80);key('c',false);
     check(s.ride.height<16,'descend');
     const end={x:s.x,y:s.y};
@@ -274,10 +295,19 @@ try{
     }
     ok(S().skills.woodcut===savedSkills.woodcut&&S().skills.mining===savedSkills.mining,'early XP');
     let mazesChecked=0;
+    for(const [x,z] of G.bridges){
+      for(let j=-17;j<=17;j++)ok(!t.solidAt((x+j/4)*32,z*32),'bridge span');
+      ok(!G.resources.some(o=>G.bridgeRoad(o.x/32,o.y/32)),'empty bridge')
+    }
+    ok(Math.abs(G.riverCenter(90.45)+.4-59.04)<2.15,'paddles in water');
     for(const portal of G.portals){
       use(portal);ok(S().scene===portal.id,'enter '+portal.id);
       if(!portal.home||portal.id==='dom1')draw();
       const outside=[S().returnX,S().returnY];
+      if(portal.id==='riverMill'){
+        for(const [x,z] of [[11.45,7.68],[12.22,11.06],[15,7.88],[19.22,8.52],[7,10]])ok(t.solidAt(x*32,z*32),'mill furnishings');
+        ok(!t.solidAt(15*32,15*32),'mill floor')
+      }
       if(portal.cellar){
         ok(t.solidAt((portal.style%2?6:23)*32,6*32),'bed');
         ok(t.solidAt(7.4*32,9.39*32),'stool');

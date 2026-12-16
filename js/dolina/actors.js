@@ -1,5 +1,5 @@
 Dolina.actors=function(K,G,L,B){
-  const {T,pi,model,add,put,shade}=K,{sin,cos,hypot,atan2,abs,min,max}=Math;
+  const {T,pi,character:model,add,put,shade}=K,{sin,cos,hypot,atan2,abs,min,max}=Math;
   const metal=0x9ca8a9,edge=0xd6c087,leather=0x543a2b,red=0x922523,skin=0xc58b67;
   const coat=model(({pole,s,b})=>{
     pole('plain',0xffffff,0,.92,0,.186,.244,.44,12);
@@ -58,17 +58,18 @@ Dolina.actors=function(K,G,L,B){
   const wrist=model(({pole})=>{
     for(const j of [0,1,2])pole('metal',j===1?0x727d7b:edge,0,-.35+.072*(j-1),.05-.027*(j-1),.072,.079,j===1?.146:.016,10,-.35)
   });
-  const distant=model(({pole})=>{
-    pole('plain',0xffffff,0,.888,0,.228,.255,.646,8);
-    for(const i of [-1,1])pole('plain',0xece7df,i*.243,.963,0,.071,.091,.339,6,0,0,i*.16)
+  // One shared simple mesh for a distant tunic and the two sleeves.
+  const distant=model(({pole,b})=>{
+    pole('plain',0xffffff,0,.888,0,.228,.255,.646,6);
+    for(const i of [-1,1])b('plain',0xeee7db,i*.236,.953,0,.125,.358,.142,0,0,i*.16)
   });
-  const distantGown=model(({pole})=>pole('plain',0xffffff,0,.473,0,.279,.199,.658,7));
-  const farLeg=model(({pole})=>pole('plain',0x342e27,0,-.339,0,.071,.1,.671,5));
-  const farFace=[false,true].map(gob=>model(({pole,line})=>{
-    pole('plain',gob?0x8c9f55:skin,0,1.37,0,.123,.155,.31,7);
-    pole('plain',0x543828,0,1.51,0,.174,.121,.133,7);
-    pole('plain',gob?leather:0xe1ceaa,0,1.187,0,.235,.134,.099,8);
-    pole('plain',leather,0,.795,0,.243,.243,.081,8);
+  const distantGown=model(({pole})=>pole('plain',0xffffff,0,.473,0,.279,.199,.658,6));
+  const farLeg=model(({b})=>b('plain',0x342e27,0,-.339,0,.139,.671,.157));
+  const farFace=[false,true].map(gob=>model(({pole,line,b})=>{
+    pole('plain',gob?0x8c9f55:skin,0,1.37,0,.123,.155,.31,6);
+    pole('plain',0x543828,0,1.51,0,.174,.121,.133,5);
+    b('plain',gob?leather:0xe1ceaa,0,1.187,.084,.307,.099,.218);
+    pole('plain',leather,0,.795,0,.243,.243,.081,6);
     if(gob)for(const i of [-1,1])line('plain',0x869b58,[i*.1,1.364,0],[i*.316,1.513,0],.083,0)
   }));
   const neckguard=model(({pole,line,part,s,b})=>{
@@ -478,7 +479,7 @@ Dolina.actors=function(K,G,L,B){
     base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
       y+(hero?p.ascent||0:0)+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
     base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
-    const cutoff=g.ride||G.lore.look?0:[2.43,3.8,5.75][G.detail]+(a.full?.29:0);
+    const cutoff=g.ride||G.lore.look?0:[1.93,3.18,5.15][G.detail]+(a.full?.29:0);
     a.full=hero||d<cutoff||o===partner||troll||boss||o.elite||bodies[type];
     if(!a.full){
       part(distant,0,0,0,0,0,0,o.body||(gob?0x983925:0xa77154));
@@ -489,6 +490,9 @@ Dolina.actors=function(K,G,L,B){
       }
       for(const i of [-1,1])part(farLeg,i*.107,.667,0,i*swing*.48);
       return 1.66*f
+    }
+    if(type==='chicken'&&d>5){
+      base.scale.setScalar(.66);base.updateMatrix();part(littleHen,0,0,0);return .77
     }
     if(bodies[type]){
       if(type==='slime')base.scale.y=f*(1+.13*sin(t*4));
@@ -609,5 +613,11 @@ Dolina.actors=function(K,G,L,B){
     }
     return f*(1.7-drop)
   }
+  const littleHen=model(o=>{
+    o.rock('plain',cream(),0,.327,0,.34,.407,.531);
+    o.rock('plain',cream(),0,.54,.183,.21,.23,.253);
+    o.rock('plain',red,0,.663,.186,.075,.108,.168);
+    for(const i of [-1,1])o.b('plain',edge,i*.112,.104,0,.05,.22,.059)
+  });
   return draw
 };

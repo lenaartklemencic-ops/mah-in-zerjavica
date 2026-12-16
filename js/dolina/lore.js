@@ -170,7 +170,12 @@ Dolina.lore=function(G,ops){
     const prop=room()?.prop;
     if(prop)return rect(prop.x,prop.z,prop.side?.28:.43,prop.side?.43:.28);
     if(known(id)?.cellar&&(rect(12.2,12.6,.074,1.07)||rect(13.8,12.6,.074,1.07)))return true;
-    if(z<3.19+r||x<1.69+r||x>28.31-r)return true;
+    if(id==='riverMill'){
+      return x<9.91+r||x>20.09-r||z<7.08+r||z>17.31-r||
+        rect(15,7.88,1.42,.83)||rect(615/T,8.52,.52,.36)||
+        rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34)
+    }
+    if(z<3.19+r||x<1.69+r||x>28.31-r||z>17.31-r)return true;
     const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
     if(!home&&(rect(15,3.8,1.42,.8)||rect(615/T,8.52,.52,.36)))return true;
     if(id==='kresnikInn'){
@@ -180,7 +185,6 @@ Dolina.lore=function(G,ops){
     const bed=known(id)?.style%2?6:23;
     return (home||id==='miraHouse')&&rect(bed,6,1.17,1.86)||bar(9,8.5)||
       (home?rect(19.22,8.48,1.39,.51):rect(3,3.59,1.2,.64)||rect(26,3.59,1.2,.64))||
-      (id==='riverMill'&&rect(6,4.9,1.58,.48))||
       (['kresnikTemple','dwarfHall','kresnikHall'].includes(id)&&[7,15,23].some(u=>rect(u,4.6,.68,.68)))
   }
   function restore(){
@@ -221,7 +225,7 @@ Dolina.lore=function(G,ops){
         s.scene=building.parent;s.x=stairs.x;s.y=stairs.y+34;s.dir=Math.PI/2
       }
       G.player.air=G.player.jumpHeight=0;G.player.safeGround=null;
-      updateUI();save();notify(known(s.scene).name);return true
+      GameAudio.play('door');updateUI();save();notify(known(s.scene).name);return true
     }
     if(t.kind==='hearth'){s.hp=Math.min(s.maxHp,s.hp+12);notify('Toplota ognja · '+s.hp+' / '+s.maxHp);updateUI();save();return true}
     if(t.kind==='chest'&&s.scene==='matjazCave'){
@@ -248,8 +252,10 @@ Dolina.lore=function(G,ops){
     const bins=new Map(),fixed=[...places,...portals,...G.exploreSites,...npcs,G.standard,G.perunShrine,G.riverAltar];
     const keep=[];
     for(const o of resources){
+      if(G.bridgeRoad(o.x/T,o.y/T)||o.x/T>53&&o.x/T<63&&o.y/T>87&&o.y/T<94)continue;
       if(fixed.some(p=>hypot(p.x-o.x,p.y-o.y)<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:52)))continue;
       if(o.type==='rock'||o.type==='tree'){
+        if(Dolina.paths.distance(o.x/T,o.y/T)<.35&&!o.id.startsWith('ore'))continue;
         if(o.type==='tree'&&ledges.some(l=>{
           const dz=o.y/T-l.y/T;
           return dz>-.5&&dz<12&&abs(o.x/T-l.x/T-dz*(l.focus[0]-l.x/T)/(l.focus[1]-l.y/T))<2.1+dz*.23

@@ -28,8 +28,32 @@
     requestAnimationFrame(fade);
   }
   function env(time,duration,volume){const g=ctx.createGain();g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(volume,time+.018);g.gain.exponentialRampToValueAtTime(.0001,time+duration);g.connect(sfxBus);return g}
-  function tone(freq,duration,type='sine',volume=.18,slide=0){init();const now=ctx.currentTime,o=ctx.createOscillator(),g=env(now,duration,volume);o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),now+duration);o.connect(g);o.start();o.stop(now+duration+.02)}
-  function noise(duration=.08,volume=.16){init();const n=Math.floor(ctx.sampleRate*duration),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ctx.createBufferSource(),g=env(ctx.currentTime,duration,volume);s.buffer=b;s.connect(g);s.start()}
+  function tone(freq,duration,type='sine',volume=.18,slide=0,delay=0){init();const now=ctx.currentTime+delay,o=ctx.createOscillator(),g=env(now,duration,volume);o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),now+duration);o.connect(g);o.start(now);o.stop(now+duration+.02)}
+  // Reuse a single noise buffer. Short band sweeps shape the texture of each footfall.
+  let grain;
+  function rustle(from,to,duration,volume,delay=0,q=.91){
+    init();
+    if(!grain){
+      grain=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+      const data=grain.getChannelData(0);
+      for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
+    }
+    const now=ctx.currentTime+delay,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+    source.buffer=grain;filter.type='bandpass';filter.Q.value=q;
+    filter.frequency.setValueAtTime(from,now);filter.frequency.exponentialRampToValueAtTime(to,now+duration);
+    source.connect(filter);filter.connect(env(now,duration,volume));source.start(now,Math.random()*.7);source.stop(now+duration+.01)
+  }
+  const noise=(duration=.08,volume=.16)=>rustle(3800,1030,duration,volume);
+  const step=(f=130,v=.23)=>tone(f+Math.random()*18,.133,'sine',v,-62);
+  const squelch=()=>{
+    step(119);rustle(690,135,.19,.48);rustle(620,1780,.13,.21,.076,2.4);
+    tone(137+Math.random()*30,.126,'sine',.083,124,.082)
+  };
+  function chime(base){
+    rustle(450,3950,.54,.18);
+    tone(base*.51,.43,'sine',.154,base*.69);
+    for(const [i,n] of [1,1.5,2,2.5].entries())tone(base*n,.58,'sine',.12/(1+i*.36),9,i*.067)
+  }
   let rumble;
   function thunder(){
     init();
@@ -44,7 +68,21 @@
     for(const [x,y] of [[0,0],[.12,.97],[.38,.47],[.77,.84],[1.56,.33],[1.97,.45],[3.93,0]])v.gain.linearRampToValueAtTime(y,t+x);
     n.connect(f);f.connect(v);v.connect(sfxBus);n.start();n.stop(t+4)
   }
-  const sounds={step:()=>tone(76,.035,'sine',.045,-18),thunder,
+  const sounds={step,thunder,mud:squelch,
+    grass:()=>{step();rustle(2150+Math.random()*350,380,.21,.21);rustle(950,620,.122,.16,.049)},
+    boards:()=>{step(149);tone(219+Math.random()*55,.112,'triangle',.11,-28);rustle(710,240,.102,.28)},
+    stone:()=>{step(176);rustle(2400,600,.097,.21);rustle(3800,1750,.063,.13,.058)},
+    jump:()=>rustle(220,970,.26,.23),land:()=>{step(104,.39);rustle(1750,170,.32,.45)},
+    door:()=>{rustle(532,165,.37,.31);tone(244,.29,'triangle',.074,-125);tone(108,.21,'sine',.26,-41,.23)},
+    paper:()=>{rustle(2040,4350,.22,.123);rustle(3140,590,.28,.112,.091)},
+    bow:()=>{tone(281,.134,'triangle',.13,-141);rustle(4000,580,.25,.24)},
+    firefly:()=>chime(587),star:()=>chime(418),burst:()=>{rustle(2700,230,.38,.28);tone(990,.29,'sine',.115,-420)},
+    lock:()=>{tone(307,.139,'triangle',.13,-64);tone(460,.133,'triangle',.105,21,.059)},
+    wings:()=>{rustle(335,74,.69,.36,0,.53);rustle(690,149,.4,.15,.118)},
+    summon:()=>{chime(392);rustle(177,1600,1.23,.38);rustle(620,73,1.15,.66,.72);tone(95,1,'triangle',.19,-34,.79)},
+    bark:()=>{rustle(590,210,.23,.33,0,2);tone(224,.2,'triangle',.19,-124)},
+    woof:()=>{rustle(720,273,.174,.26,0,1.7);tone(306,.151,'triangle',.128,-155)},
+    hearth:()=>rustle(1700+Math.random()*1500,591,.059,.12),rain:()=>rustle(2900,1630,.94,.062,0,.54),
     chop:()=>{noise(.136,.214);tone(175+Math.random()*27,.167,'triangle',.29,-88);tone(322,.108,'sine',.17,-83)},
     mine:()=>{noise(.111,.16);tone(165,.16,'triangle',.25,-44);tone(962+Math.random()*30,.47,'sine',.12,-29);tone(1558,.29,'sine',.075,-24)},
     timber:()=>{tone(113,.43,'triangle',.19,-75);noise(.44,.16)},

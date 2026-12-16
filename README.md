@@ -24,11 +24,12 @@ Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpr
 
 ## Kontrole
 
-Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombiniraš.
+Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot glede na Kresnika. Na poti ga spremljata francoski buldog Loui in angleški hrt Milo. Ob napadu skupaj napadejo označeno tarčo.
 
 - `W / S` — naprej in nazaj
-- `↑ / ↓` ali navpičen poteg z desnim gumbom miške — naklon kamere
-- `A / D` ali `← / →` — obrat levo in desno
+- `← / →` in `↑ / ↓` ali vlečenje z desnim gumbom miške — vrtenje kamere za 360° in naklon
+- `A / D` — obrat, ob označeni tarči bočni korak
+- `R` — pogled za Kresnikom, sprostitev tarče za tri sekunde
 - `C` — počep ali vzravnava
 - Preslednica — skok
 - `1`, `H` ali klik na kruh — pojej primerno hrano iz nahrbtnika
@@ -36,9 +37,9 @@ Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombi
 - `J` — dnevnik in izbira cilja, tudi trgovine Pri Bogdani v Kresnikovem
 - `F` ali levi klik — napad. Drži za zaporedne zamahe.
 - `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
-- `I` — nahrbtnik, veščine, dnevnik in izdelava
+- `I` — nahrbtnik s filtri za opremo, hrano in surovine, veščine, dnevnik in izdelava
 - `E` pri osvetljenih stopnicah v hiši — spust v enega od 26 kletnih labirintov
-- `M` ali klik na mali zemljevid — veliki zemljevid z oblaki. V labirintu vidiš prehojeno pot in cilj.
+- `M` ali klik na mali zemljevid — veliki zemljevid na pergamentu. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `Tab` — preklopi med bližnjimi cilji za interakcijo
 - `Q` — pokliči Lintverna na prostem ali pristani. `W / S` usmerjata let naprej ali nazaj, `A / D` obračata zmaja. S preslednico se dvigneš, s `C` se spustiš.
