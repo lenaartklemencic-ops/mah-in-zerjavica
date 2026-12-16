@@ -69,6 +69,7 @@
     n.connect(f);f.connect(v);v.connect(sfxBus);n.start();n.stop(t+4)
   }
   const sounds={step,thunder,mud:squelch,
+    lumi:()=>{rustle(740,290,.14,.18);tone(325,.11,'triangle',.11,-176);tone(166,.085,'sawtooth',.025,-89,.042)},
     snow:()=>{step(108,.13);rustle(3150,845,.22,.21);rustle(1190,475,.17,.19,.056)},
     wade:()=>{step(92,.27);rustle(510,2120,.17,.31);rustle(2750,540,.31,.25,.07);tone(240,.087,'sine',.041,110,.123)},
     grass:()=>{step();rustle(2150+Math.random()*350,380,.21,.21);rustle(950,620,.122,.16,.049)},

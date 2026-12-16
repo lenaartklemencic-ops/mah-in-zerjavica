@@ -631,6 +631,8 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   }
   for(const o of G.lore.places)if(o.shape==='oak'||o.shape==='snake'||o.shape==='loom')obstacle(o.x/32,o.y/32,.45,.387,1.22);
   function wall(x,z,r,y=-Infinity,vault=false){
+    const lot=G.adventure.home();
+    if(lot&&G.state.cabin.built&&abs(x-lot.x/32)<1.53+r&&abs(z-lot.y/32+1.69)<1.33+r&&y<L.ground(lot.x/32,lot.y/32)+4.41)return true;
     const near=barriers.get(Math.floor(z/4)*100+Math.floor(x/4));
     if(!near)return false;
     for(const b of near){
@@ -690,6 +692,15 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   }
   function draw(see,occluded,t,quality,day,dusk,eye,cloud){
     renderLandmarks(see,occluded,t);
+    const lot=G.adventure.home();
+    if(lot&&G.state.cabin.built){
+      const u=lot.x/32,v=lot.y/32-1.69,y=L.ground(u,v);
+      if(see(u,v,4)&&!occluded(u,v,1.66,y+4.18,1.66)){
+        houseParts(styles[1],{x:u,z:v,y,w:1.04,dye:0xffe6bc,lit:true});
+        add(shade,u,y+.024,v,0,5.47,5.13,1);
+        for(const i of [-1,1])add(glow,u+i*.88,y+1.05,v+1.51,0,1.82,1.73,1,0xffcb79)
+      }
+    }
     glassLight.value=day*(1.-dusk*.82)*(1.-.44*cloud);
     const strength=1-glassLight.value,air=G.state.ride||G.lore.look;
     const px=G.state.x/32,pz=G.state.y/32;

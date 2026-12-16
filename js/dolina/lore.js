@@ -8,7 +8,8 @@ Dolina.lore=function(G,ops){
     {...point('jelova','Jelova pečina',11,38,'ledge'),focus:[17,52]},
     {...point('vrana','Vranji vrh',41,35,'ledge'),focus:[44,53]}
   ];
-  const places=[
+  const path=G.adventure;
+  const places=[...path.places,
     ...Dolina.province.points.map(args=>({...point(...args),province:true})),
     ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',128,23,'goat'),
     point('flowerWest','Triglavska roža',121,24.7,'bloom'),point('flowerEast','Triglavska roža',134,17,'bloom'),
@@ -23,6 +24,7 @@ Dolina.lore=function(G,ops){
   const titles=['Čevljarjeva izba','Hiša pri lipi','Pastirjev dom','Čebelarska hiša','Lončarjeva izba','Hiša pod gabrom'];
   homes.forEach(([x,y,,name],i)=>portals.push({...point('dom'+i,typeof name==='string'?name:titles[i%6],x,y,'house'),home:true,style:i%4}));
   const index=new Map([...G.npcs,...portals,...places].map(o=>[o.id,o]));
+  index.set(path.room.id,path.room);
   const steps=[
     {id:'spring',name:'Zeleni Jurij',reward:24,skill:'forage',
      path:[['jurij','Poišči Zelenega Jurija v Jelševi vasi','V grmovju je ostal le še zadnji sneg. Vzemi mojo vejico in z njo okrasi mlaj pri ognju.'],
@@ -54,7 +56,7 @@ Dolina.lore=function(G,ops){
        ['seal','Položi pero na znamenje ob Matjaževi jami','S peresom ometeš sneg. V skali zažari sonce in globoko pod goro trikrat udari po mizi. Z doline ti odgovori zvonec.'],
        ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
   ];
-  steps.push(...Dolina.province.tales);
+  steps.push(...Dolina.province.tales,path.dogStory);
   const chapters=[['Tri barve prepira',0,9],['Srebrni glas Zlatoroga',9,13],['Velesova senca',13,16],['Perunov ukradeni grom',16,20],['Nevesta iz globine',20,25]];
   const progress=q=>G.state.tales?.[q.id]||0;
   const now=q=>q.path[progress(q)];
@@ -99,12 +101,13 @@ Dolina.lore=function(G,ops){
       if(id==='vrana')$('rewardBtn').addEventListener('click',()=>panorama(o),{once:true});
       if(k===q.path.length){
         s.inventory.coin+=q.reward;s.track=null;
+        if(q.id==='lumi')GameAudio.play('lumi');
         if(q.id==='glade')s.blessing=true;
         if(q.id==='king')s.inventory.bread+=2;
         if(q.id==='eagle')s.inventory.herbStew=(s.inventory.herbStew||0)+2;
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
-        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
+        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='lumi'?' · Lumi te spremlja in ti pomaga v boju':q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
         $('questReward').classList.remove('hidden')
       }else notify(now(q)[1]);
       updateUI();save()
@@ -112,6 +115,7 @@ Dolina.lore=function(G,ops){
   }
   function hint(q){
     const s=G.state;
+    if(s.scene===path.room.id)return 'Pri skrinji, postelji ali ognju pritisni '+Dolina.journey.name('e');
     if(s.scene==='kresnikInn')return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
     if(room()){
       if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
@@ -125,7 +129,7 @@ Dolina.lore=function(G,ops){
     const row=(id,title,sub,done,chosen,disabled=false)=>'<button data-track="'+id+'" class="story-row'+(chosen?' chosen':'')+'" '+(disabled||done?'disabled':'')+'><i>'+(done?'✓':chosen?'◆':disabled?'◇':'✦')+'</i><span>'+title+'<small>'+sub+'</small></span></button>';
     $('questIndex').innerHTML='<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
       '<h3>Pripovedke doline</h3>'+steps.map(q=>row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
-      '<h3>Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
+      path.plotJournal(row)+'<h3>Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
       row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
@@ -191,6 +195,7 @@ Dolina.lore=function(G,ops){
         rect(15,7.88,1.42,.83)||rect(615/T,8.52,.52,.36)||
         rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34)
     }
+    if(id===path.room.id&&(rect(13.37,5.8,.72,.44)||rect(16.65,4.78,.44,.39)||rect(19.22,11.4,.51,.36)))return true;
     if(home&&(x<4.96+r||x>25.04-r||z<3.53+r||rect(15,4.05,1.59,.48)||rect(21.7,11.25,1.16,.55)||rect(9,12.95,1.2,.46)))return true;
     if(z<3.19+r||x<1.69+r||x>28.31-r||z>17.31-r)return true;
     const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
@@ -271,7 +276,7 @@ Dolina.lore=function(G,ops){
       if(s.discoveries[o.id])return true;
       s.discoveries[o.id]=true;
       const item=G.items[o.reward];
-      s.inventory[o.reward]=1;
+      path.grant(o.reward);
       clearControls();GameAudio.play('quest');updateUI();save();
       ops.showCeremony('ZAKLAD TIHEGA MAROSTA',item.name,item.desc+'  ·  Opremi ga v nahrbtniku [I].','Vzemi zaklad');
       return true
@@ -293,7 +298,7 @@ Dolina.lore=function(G,ops){
     const keep=[];
     for(const o of resources){
       const u=o.x/T,v=o.y/T,zone=Dolina.wilds;
-      if(Dolina.province.clear(u,v))continue;
+      if(Dolina.province.clear(u,v)||path.lots.some(o=>abs(o.x/T-u)<3.3&&abs(o.y/T-1-v)<3.37))continue;
       if(zone.bog(u,v)>.19){
         // Widely spaced bare trunks are still physical, harvestable trees.
         if(o.type!=='tree'||(u*79+v*113)%9>2)continue;

@@ -1,6 +1,6 @@
 /* Vezava kronike */
 #loadingScreen {
-  background:linear-gradient(to top,#080f11fa 0%,#091213bd 19%,transparent 52%),url('../assets/izrocilo.jpg') center 38% / cover no-repeat,#131c1c;
+  background:#101a1d;isolation:isolate;
   align-content:end;justify-items:center;cursor:pointer;padding:0 12px clamp(18px,5vh,68px);
 }
 #loadingScreen .sun-wheel{display:none}
@@ -13,7 +13,17 @@
 .three .main-menu .opening>p{font:italic clamp(18px,2.4vh,24px) Jelsa,serif;letter-spacing:0;text-transform:none;color:#f1dcb6}
 .three .sigil svg path{stroke-width:2.5}
 .story-reader{color:#f7e5c4;}
-.story-reader .story-art{background:url('../assets/izrocilo.jpg') center 40%/cover;aspect-ratio:2.45;border:1px solid #aa814b}
+.legend-plate,.legend-plate:after,.story-art>div{position:absolute;inset:0;background-size:cover;background-position:center 12%}
+.legend-plate{z-index:-1;animation:openPlate .58s ease-in-out}
+.legend-plate:after{content:'';background:linear-gradient(to top,#060e10fc,#081419c7 19%,transparent 55%)}
+@keyframes openPlate{from{opacity:0}to{opacity:1}}
+.story-reader .story-art{position:relative;aspect-ratio:1.7778;border:1px solid #aa814b}
+.story-reader .story-art>div{opacity:0;transition:opacity 1.05s ease}
+.story-reader .story-links,.story-reader .story-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
+.story-reader button,.three #menuPanel .story-reader button{padding:6px 9px;font:16px 'Alegreya Sans';color:#eed9a2;border:1px solid #997948;background:#1f2420}
+.story-reader button[aria-pressed=true],.three #menuPanel .story-reader button[aria-pressed=true]{background:#733d23;color:#fff4d8}
+.gallery{clear:both;padding-top:6px}
+@media(prefers-reduced-motion:reduce){.story-reader .story-art>div{transition:none}.legend-plate{animation:none}}
 .three .story-reader h3,.three #menuPanel h3{margin:.5em 0;color:#ffe8b7;font:600 30px Jelsa,Georgia,serif}
 .story-reader details{padding:9px 3px;border-top:1px solid #99794875}
 .story-reader summary{cursor:pointer;color:#f4cd8e;font:600 21px Jelsa,serif}

@@ -204,22 +204,33 @@ Dolina.land = function (K,G,scene) {
     void main(){
       vec3 n=normalize(v);float alt=max(n.y,0.);
       float cosS=max(0.,dot(n,sun));float dusk=1.-smoothstep(.2,.72,sun.y);
-      vec3 noon=mix(vec3(.17,.362,.61),vec3(.39,.5,.56),cloud);
+      vec3 noon=mix(vec3(.24,.50,.72),vec3(.39,.50,.56),cloud);
       vec3 zenith=mix(vec3(.026,.06,.135),noon,day);
-      vec3 c=mix(haze,zenith,smoothstep(.0,.46,alt));
-      vec2 p=2.*n.xz/(alt+.12)+clock*.012;
-      float f=.52*noise(p)+.27*noise(p*2.08)+.14*noise(p*4.31)+.07*noise(p*8.83);
-      float veil=smoothstep(.48-.27*cloud,.75-.23*cloud,f)*smoothstep(.015,.26,alt);
-      c=mix(c,mix(vec3(.10,.15,.23),vec3(1.,.96,.87)-cloud*.3,day),veil*.93);
-      // Angular distance keeps sunbeams, moon and stars locked to the celestial sphere.
-      vec3 right=normalize(cross(sun,vec3(0.,1.,0.)));
-      vec2 uv=vec2(dot(n,right),dot(n,cross(right,sun)));
-      float a=atan(uv.y,uv.x),r=length(n-sun);
-      float rays=pow(abs(cos(7.*a+.23*sin(5.*a))),13.)+.37*pow(abs(sin(19.*a)),8.);
-      float clear=(1.-cloud*.91)*(1.-veil*.72);
-      vec3 warm=mix(vec3(1.,.967,.863),vec3(1.,.417,.112),dusk);
-      c+=warm*(.22*pow(cosS,8.)+.77*pow(cosS,119.)+.59*rays*exp(-7.3*r))*day*clear;
-      c+=mix(vec3(1.,1.,.97),vec3(1.,.84,.5),dusk)*(1.-smoothstep(.021,.024,r))*day*clear;
+      vec3 c=mix(haze,zenith,smoothstep(.0,.54,alt));
+      float r=length(n-sun);
+      vec3 warm=mix(vec3(1.,.945,.84),vec3(1.,.56,.212),dusk);
+      // A soft solar disc behind two drifting layers. Shafts depend on canopy depth.
+      float scatter=.22*exp(-4.3*r)+.39*exp(-16.*r)+.24*exp(-48.*r);
+      c+=warm*scatter*day*(1.-cloud*.93);
+      c=mix(c,vec3(1.13,1.08,.95),day*(1.-cloud)*(1.-smoothstep(.017,.023,r)));
+      vec2 drift=clock*vec2(.018,-.0052);
+      vec2 p=n.xz*vec2(1.59,2.1)/(alt+.16)+drift;
+      float bank=noise(p*.61);
+      vec2 fold=p+vec2(bank,-bank)*.63;
+      float billow=noise(fold*1.73+drift*.18);
+      float detail=noise(fold*4.68-drift*.28);
+      float f=.52*bank+.32*billow+.12*detail+.04*noise(p*10.8);
+      float cover=smoothstep(.524-.208*cloud,.65-.175*cloud,f);
+      float veil=cover*smoothstep(.033,.205,alt);
+      float shadow=noise(fold*1.73+drift*.18+sun.xz*.19);
+      float shape=clamp(.65+(billow-shadow)*2.1+.36*(detail-.6)-.48*cover,0.,1.);
+      vec3 shade=mix(vec3(.575,.681,.77),vec3(.374,.428,.52),cloud);
+      shade=mix(shade,vec3(.695,.49,.5),dusk*.56);
+      vec3 lit=mix(vec3(1.,.985,.916),vec3(1.,.748,.519),dusk)-cloud*.21;
+      vec3 pigment=mix(shade,lit,.52*shape+.48*smoothstep(.15,.55,shape));
+      pigment+=warm*(.22+.48*(1.-cover))*pow(cosS,16.)*(1.-cloud);
+      c=mix(c,mix(vec3(.093,.14,.212),pigment,day),veil*(.91+.08*cloud));
+      float clear=(1.-cloud*.91)*(1.-veil*.86);
       vec2 cell=n.xz/(1.+alt)*89.;
       vec2 cellId=floor(cell);
       float star=hash(cellId);

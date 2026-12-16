@@ -120,7 +120,7 @@ Dolina.scenery=function(K,G,L){
   const screens={oak:[2.18,5.25],loom:[1.19,2.1],snake:[.86,1.4],birch:[.56,3.21]};
   function world(see,t,actor,dt,occluded){
     for(const o of G.lore.places){
-      if(o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
+      if(o.custom||o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
       const x=o.x/32,z=o.y/32;
       const dist=hypot(x-G.state.x/32,z-G.state.y/32);
       if(dist>32||!see(x,z,2))continue;

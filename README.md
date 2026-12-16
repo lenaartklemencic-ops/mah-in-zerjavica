@@ -12,7 +12,7 @@ Zlatoroga**, **Velesova senca**, **Perunov ukradeni grom** in **Nevesta iz
 globine**. Vključuje napredovanje orožja, notranjosti, tri reže za shranjevanje,
 dinamično vreme in [sedem regionalnih skladb](assets/audio/CREDITS.md).
 
-V dnevniku je še [enajst pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
+V dnevniku je še [dvanajst pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
 
 Za »Orlovo gnezdo« poišči planšarico Zalo v Matjaževem na severu. Pot do gnezda se odcepi pred kraljevo jamo. V dnevniku pod »Pokrajine« izberi Tihi marost. Čolnarka Breda ti pove, kje sta v plitvinah skrita zaklada.
 
@@ -38,7 +38,7 @@ Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot g
 - `2` — Kresnica, svetlobni urok s trisekundnim premorom
 - `J` — dnevnik in izbira cilja, tudi trgovine Pri Bogdani v Kresnikovem
 - `F` ali levi klik — napad. Drži za zaporedne zamahe.
-- `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje. Bližnji sovražnik prekine delo. Po boju za nadaljevanje znova pritisni E.
+- `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. S tipko `4` izberi kramp ali s `5` sekiro in za delo drži `E`. Bližnji sovražnik prekine delo. Po boju za nadaljevanje znova pritisni E.
 - `I` — nahrbtnik s filtri za opremo, hrano in surovine, veščine, dnevnik in izdelava
 - `E` pri osvetljenih stopnicah v hiši — spust v enega od 30 kletnih labirintov
 - `M` ali klik na mali zemljevid — veliki zemljevid na pergamentu. V labirintu vidiš prehojeno pot in cilj.
@@ -50,6 +50,12 @@ Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot g
 Pod **Nastavitve** lahko prerazporediš tipke. Izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
 
 Izvirna različica v `legacy.html` ohranja prejšnje tipke, vključno z `E` za interakcijo.
+
+## Plen, oprema in dom
+
+Pri plenu s tipko `E` najprej pobereš bližnje bakrence. Preostale predmete in kosti izberi s klikom ali s tipkama `Tab` in `E`. Nahrbtnik ima 20 mest za različne kupe. Denar, osnovno orodje in zaloge za pot imajo svoj prostor. Z `I` izberi ali shrani opravo za bojevnika, lokostrelca ali čarovnika. V nastavitvah lahko kadar koli spremeniš težavnost.
+
+V dnevniku `J` izberi **Po sledeh v blatu**. Živana v Jelševi vasi išče hrta Lumija. Po končani nalogi ti bo pomagal v boju. Pod **Lasten dom** najdeš tri gozdne jase. Na eni lahko iz 12 kosov lesa in 4 kosov rude zgradiš kočo. Po gradnji parcele ne moreš več zamenjati.
 
 ## Shranjevanje in zasebnost
 

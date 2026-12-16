@@ -76,6 +76,7 @@ try{
     check(view.bagOpen()&&document.getElementById('bag').classList.contains('active'),'return to bag');tap('i');
     document.getElementById('questReward').classList.remove('hidden');tap('e');
     check(document.getElementById('questReward').classList.contains('hidden')&&!g.dialogue,'confirm reward');
+    check(!g.adventure.dog,'quest must precede Lumi');
     const beforeOrbit=s.dir;
     key('arrowleft',true);for(let n=0;n<6;n++)view.draw(now+=280,.28);key('arrowleft',false);
     const orbit=view.yaw();draw();
@@ -118,8 +119,9 @@ try{
     const tree={x:x+2,y:y-34,id:'qaTree',type:'tree',hp:4,max:4};
     const ore={x:x+28,y:y-27,id:'qaOre',type:'rock',hp:4,max:4};
     test.indexResource(tree);test.indexResource(ore);nearest();
-    check(g.target?.o===tree&&g.travelChoices===2,'forward work target');
-    tap('Tab');check(g.target?.o===ore,'cycle onto ore');
+    tap('e');tick(22);check(!p.action&&ore.hp===4&&tree.hp===4&&g.target?.kind!=='resource','no work without a tool');
+    tap('5');check(g.target?.o===tree&&g.travelChoices===1,'axe filters ore');
+    tap('4');check(g.target?.o===ore,'pick filters trees');
     key('e',true);tick(13);nearest();
     check(p.action?.o===ore&&p.action.type==='mine','locked work');
     const beforeHit=enemy.hp;
@@ -129,7 +131,7 @@ try{
     key('e',false);tap('e');tick(43);
     check(enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'fight has priority over work');
     enemy.x=x+155;s.dir=dir;nearest();tick(75);check(!p.action&&ore.hp===4,'work does not resume');
-    key('e',true);tick(13);check(p.action?.o===tree,'fresh chop');
+    tap('5');key('e',true);tick(13);check(p.action?.o===tree&&s.dir===dir,'fresh chop, steady camera');
     Object.assign(enemy,threatPos);tap('f');tick(43);key('e',false);
     check(!p.action&&enemy.hp===beforeHit-2&&tree.hp===4,'attack interrupts chopping');
     Object.assign(enemy,{x:tree.x,y:tree.y-56,speed:45,attack:10});
@@ -137,6 +139,13 @@ try{
       test.updateEnemies(.01);
       check(Math.hypot(enemy.x-tree.x,enemy.y-tree.y)>=19.99,'enemy clips trunk')
     }
+    const wallet=s.inventory.coin,oldBones=s.inventory.bones,look=s.dir;
+    enemy.x=x+155;
+    for(const item of ['bones','scrap','coin','coin'])g.loot.push({x:x-5,y:y-12,n:1,item,bob:0,scene:'world'});
+    nearest();tap('e');check(s.inventory.coin===wallet+2&&s.inventory.bones===oldBones&&s.dir===look,'all nearby coins first, camera unchanged');
+    check(g.target.o.item==='scrap','items before bones');tap('Tab');check(g.target.o.item==='bones','choose stack');tap('e');
+    check(s.inventory.bones===oldBones+1&&ore.hp===4&&tree.hp===4,'selective loot');
+    g.loot.length=0;s.inventory.coin=wallet;s.inventory.bones=oldBones;
     s.harvested[tree.id]=s.harvested[ore.id]=1;nearest();
     check(view.wall(47,55.25,.25),'balcony rail is solid');
     // The sweep must stop at a fence on foot, then clear it on the same heading.
@@ -247,7 +256,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),12+await p.evaluate(()=>test.game.lore.steps.length));
+  assert.equal(await p.locator('#questIndex .story-row').count(),15+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -322,6 +331,7 @@ try{
     use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>86*32,'ferry return');
     const failures=[];
     for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
+      if(o.id==='rescue'||o.id==='trail')S().tales.lumi=o.id==='trail'?1:2;
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
       if(!reachable.some(i=>{
         const x=i%stride*8,y=Math.floor(i/stride)*8;
@@ -329,16 +339,18 @@ try{
         S().dir=Math.atan2(o.y-y,o.x-x);warp(x,y);return special?G.target?.kind===special:G.target?.o===o
       }))failures.push(special||o.id)
     }
+    delete S().tales.lumi;
     ok(!failures.length,'no connected interaction cell '+failures.join(', '))
     const savedSkills={...S().skills};
     for(const type of ['tree','rock']){
       const node=G.resources.find(n=>n.type===type),hp=node.hp;
-      approach(node);t.interact();ok(G.player.action?.o===node,'start work');
+      G.adventure.tool(type);approach(node);t.interact();ok(G.player.action?.o===node,'start work');
       for(let j=0;j<10;j++)t.updatePlayer(.03);
       ok(node.hp===hp,'premature work impact');draw();
       for(let j=0;j<14;j++)t.updatePlayer(.03);
       ok(node.hp===hp-1&&!G.player.action,'work impact '+type);node.hp=hp
     }
+    G.adventure.disarm();
     ok(S().skills.woodcut===savedSkills.woodcut&&S().skills.mining===savedSkills.mining,'early XP');
     let mazesChecked=0;
     for(const [x,z] of G.bridges){
@@ -415,7 +427,12 @@ try{
       const site=G.lore.known(id);approach(site);draw();t.interact();finish();draw();t.nearest();
       ok(S().discoveries[id]&&S().inventory[site.reward]===1&&G.target?.o!==site,'unique find '+id);
       $('inventory').querySelector('[data-item="'+site.reward+'"]').click();$('equipItem').click();
-      ok(S().weapon===site.reward,'equip '+id)
+      const normal=S().level;
+      if(normal<G.items[site.reward].level){
+        ok($('equipItem').disabled&&S().weapon!==site.reward,'gate '+id);
+        S().level=G.items[site.reward].level;t.updateUI();$('equipItem').click()
+      }
+      ok(S().weapon===site.reward,'equip '+id);S().weapon='sword';S().level=normal
     }
     S().weapon='sword';
     t.saveSlot(2);t.loadSlot(2);
@@ -460,7 +477,10 @@ try{
     const boss=G.enemies.find(o=>o.id==='lesnik');t.kill(boss);finish();
     ok(S().worldBosses.lesnik,'elite');
     t.saveSlot(2);t.loadSlot(2);
-    const relic=G.loot.find(o=>o.item==='lesnikHeart');ok(relic,'lost relic');use(relic);
+    const relic=G.loot.find(o=>o.item==='lesnikHeart');ok(relic,'lost relic');
+    warp(relic.x,relic.y);t.interact();ok(!relic.taken,'coin precedence above relics');
+    const card=[...$('groundLoot').querySelectorAll('button')].find(b=>b.textContent.includes(G.items.lesnikHeart.name));
+    ok(card,'lost relic card');card.click();
     ok(S().inventory.lesnikHeart===1,'pickup relic');
     t.saveSlot(3);t.loadSlot(3);
     ok(!G.loot.some(o=>o.item==='lesnikHeart')&&S().quest===25,'duplicate relic or lost quest');
@@ -488,9 +508,51 @@ try{
     $('tavern').querySelector('.hand button').click();move('drop');
     ok($('tavern').querySelectorAll('.hand button').length===7,'rummy discard');
     move('close');
-    return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
+    warp(480,545);t.interact();ok(S().scene==='world','leave inn');
+    const a=G.adventure;
+    ok(S().tales.lumi===4,'Lumi quest');t.update(.01);ok(a.dog,'Lumi follows');
+    const enemy=G.enemies.find(e=>e.type==='goblin'&&!e.dead),oldEnemy={...enemy};
+    Object.assign(S(),{x:17*32,y:59*32,dir:-Math.PI/2});G.player.lock=null;
+    Object.assign(enemy,{hp:80,speed:0,x:S().x+35,y:S().y,attack:30});
+    for(let i=0;i<120;i++)a.update(.016,false);
+    ok(enemy.hp<80,'Lumi assists');
+    Object.assign(enemy,oldEnemy);
+    const trial=G.enemies.find(e=>e.type==='mountainTroll'),base=G.enemies.find(e=>e.type==='goblin');
+    const damage=[0,1,2].map(n=>{S().settings.difficulty=n;return a.damage(14,trial,3)});
+    ok(damage[2]>damage[1]&&damage[1]>damage[0]&&trial.max>base.max*5&&trial.level>base.level,'difficulty and monster levels');
+    S().settings.difficulty=1;
+    const plot=a.lots[0],click=act=>$('hutPanel').querySelector('[data-act="'+act+'"]').click();
+    use(plot);click('pick');ok(S().cabin.plot===plot.id,'claim clearing');
+    ok($('hutPanel').querySelector('[data-act="build"]').disabled,'cannot build for free');
+    click('close');S().inventory.wood=12;S().inventory.ore=4;use(plot);click('build');finish();
+    ok(S().cabin.built&&!S().inventory.wood&&!S().inventory.ore,'building cost');
+    ok(t.solidAt(plot.x,plot.y-52)&&!t.solidAt(S().x,S().y),'cabin footprint');draw();
+    use(plot);ok(S().scene==='hearthHome','enter home');draw();
+    const station=id=>{const o=a.inside.find(v=>v.id===id);approach(o);t.interact()};
+    station('vault');click('p:fenBow');click('close');ok(S().cabin.chest.fenBow===1&&!S().inventory.fenBow,'bank deposit');
+    station('bed');ok(S().hp===S().maxHp&&Math.abs(G.hour-6.5)<.001,'sleep');
+    station('prayer');ok(S().prayer===3,'home blessing');
+    station('song');click('river');ok(S().cabin.music==='river','song');
+    station('fireplace');draw();ok(G.player.sitting,'sit');a.stand();
+    t.saveSlot(2);t.loadSlot(2);ok(S().scene==='hearthHome'&&S().cabin.built&&S().cabin.chest.fenBow===1&&!S().inventory.fenBow,'house save');
+    station('vault');click('g:fenBow');click('close');ok(!S().cabin.chest.fenBow&&S().inventory.fenBow===1,'bank retrieval');
+    warp(480,545);t.interact();ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'exit home');
+    // Loadouts must not manufacture gear or bypass a level check.
+    Object.assign(S().inventory,{robe8:1,staff8:1,yewBow:1,ranger:1,mail8:1});
+    t.updateUI();
+    const equip=id=>$('kits').querySelector('[data-wearkit="'+id+'"]').click();
+    equip('mage');ok(S().weapon==='staff8'&&S().armor==='robe8','mage kit');$('kits').querySelector('[data-keep]').click();
+    equip('bow');ok(G.items[S().weapon].ranged==='arrow'&&S().armor==='ranger','ranger kit');
+    equip('war');ok(!G.items[S().weapon].ranged&&S().armor==='mail8','warrior kit');
+    t.saveSlot(2);t.loadSlot(2);equip('mage');ok(S().kits.mage&&S().weapon==='staff8'&&S().armor==='robe8','saved outfit');
+    const inventory={...S().inventory};
+    for(const k of Object.keys(G.items))if(a.slots()<20&&!S().inventory[k]&&G.items[k].weapon)S().inventory[k]=1;
+    const k=Object.keys(G.items).find(k=>!S().inventory[k]&&G.items[k].armor);
+    ok(a.slots()===20&&!a.space(k,true)&&a.space('coin')&&a.space('staff8'),'capacity and stacking');
+    S().inventory=inventory;t.updateUI();t.save();
+    return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length,damage.join('/')]
   });
-  console.log('PASS 37 mazes, 11 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 37 mazes, 12 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

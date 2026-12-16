@@ -1,0 +1,58 @@
+/* Brass bindings, linen paper and dark oak match the valley chronicle. */
+.three #quickPick{margin-left:174px}
+.three #quickAxe{margin-left:232px}
+.three:not(:has(#quickDew:not([hidden]))) #quickPick{margin-left:116px}
+.three:not(:has(#quickDew:not([hidden]))) #quickAxe{margin-left:174px}
+.three :is(#quickPick,#quickAxe)[aria-pressed=true]{background:radial-gradient(#876336,#2c1e0f);outline:2px solid #ffdc80;outline-offset:2px}
+.three #kits,.three .field-guide,#hutPanel,.three #groundLoot{
+  font:17px/1.16 'Alegreya Sans',serif;color:#f8eaca;scrollbar-color:#ad8d4b #19221c;
+}
+.three #kits{padding:9px 10px 8px;background:linear-gradient(115deg,#27322c,#19201f);border:1px solid #a68a58;margin:8px 0}
+#kits :is(header,.kit-save,div),#hutPanel header,#groundLoot header,.stock-line,.hut-cost{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#kits header b{font:600 22px Jelsa,Georgia,serif;color:#fbd492}
+#kits div{margin:6px 0}
+#kits button,#hutPanel button,.three #sitHint{background:#302e22;color:#e8d4ab;border:1px solid #99794c;padding:7px 8px;font:600 16px/1.1 'Alegreya Sans',serif;cursor:pointer;box-shadow:none}
+#kits div>button{flex:1}
+#kits .kit-save button{font-size:14px;padding:3px 4px;color:#c5d6b7;border:0;background:none;text-decoration:underline;text-underline-offset:2px}
+#kits button:is(:hover,[aria-pressed=true]),#hutPanel button:not(:disabled):hover{background:#734828;color:#fff4d3;border-color:#ffc661}
+#kits small{display:block;color:#c0baa5;font-size:14px;margin-top:3px}
+#itemDetail button+button{margin-right:5px}
+#itemDetail button:disabled,#hutPanel button:disabled{opacity:.55;cursor:default}
+.field-guide>div{display:grid;grid-template-columns:30px 1fr auto;gap:6px;border-bottom:1px solid #886d4b55;padding:5px}
+.field-guide b,.field-guide h3{color:#f3c67d}
+.three #groundLoot:not([hidden]){
+  position:absolute;display:block;bottom:15%;right:22px;width:265px;max-height:51vh;overflow:auto;z-index:7;
+  padding:12px 14px;background:linear-gradient(120deg,#223127f7,#0b1618eb);border:1px solid #c09a5e;box-shadow:0 6px 20px #0005,inset 0 0 0 3px #162219,inset 0 0 0 4px #ab8d5666
+}
+#groundLoot header{font:600 25px Jelsa,serif;color:#ffe0a2}
+#groundLoot header small,#groundLoot .loot-count{font:15px 'Alegreya Sans',sans-serif;color:#e0d9bd}
+#groundLoot .loot-count{text-align:right;margin-top:5px}
+#groundLoot h4{font:600 12px 'Alegreya Sans',sans-serif;text-transform:uppercase;letter-spacing:.14em;color:#d9b670;border-top:1px solid #ae996660;padding:5px 0 2px;margin:3px 0 0}
+#groundLoot button{width:100%;display:grid;grid-template-columns:23px 1fr auto;gap:4px;padding:6px 4px;background:none;border:1px solid transparent;text-align:left;color:#f7e5c4;font:16px 'Alegreya Sans',sans-serif;box-shadow:none}
+#groundLoot i{font-style:normal;text-align:center;color:#ffcb62}
+#groundLoot button:is(:hover,[aria-pressed=true]){background:#84532788;border-color:#d6af688c}
+.three:is(.bag-open,.at-menu,.mounted) #groundLoot,.three:has(#panorama:not([hidden]),#mapOverlay:not(.hidden),#dialogue:not(.hidden),#questReward:not(.hidden),#death:not(.hidden),#shopOverlay:not(.hidden)) #groundLoot{visibility:hidden}
+#hutPanel{border:1px solid #bc965c;width:min(670px,94vw);max-height:79vh;overflow:auto;background:radial-gradient(ellipse at top left,#443525,#1a2420 76%);margin:auto;padding:clamp(16px,4vw,36px);box-shadow:0 22px 84px #0009,inset 0 0 0 5px #21211a,inset 0 0 0 6px #ad8d4b65}
+#hutPanel::backdrop{background:#050c0d80}
+#hutPanel small{color:#e4b974;font-size:13px;letter-spacing:.21em}
+#hutPanel h2{color:#ffe6b4;margin:5px 0 13px;font:600 39px Jelsa,Georgia,serif}
+#hutPanel h3{color:#e5bc7b;font:600 23px Jelsa,serif;margin:12px 0}
+#hutPanel p{color:#ede2c9;font:19px/1.29 'Alegreya Sans';margin:12px 0 19px}
+#hutPanel button{padding:8px 13px;margin:3px 4px 3px 0}
+.hut-cost{border-block:1px solid #af925f66;padding:13px 10px;justify-content:space-around;color:#e5d4ae}
+.hut-cost b{color:#fad57b;margin-left:12px}
+.stock{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.stock-line{border-top:1px solid #ad8d4b65;padding:5px 0}
+.stock-line span{flex:1}
+#hutPanel .stock-line button{font-size:14px;padding:5px 7px;margin:0}
+.songs{display:grid;gap:3px}
+.three #sitHint{position:absolute;bottom:25px;z-index:10;left:50%;transform:translateX(-50%);padding:10px 22px}
+.three:has(#sitHint:not([hidden])) :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew,#objectivePin,#prompt,.mobile-controls){visibility:hidden}
+.three.at-menu #sitHint{visibility:hidden}
+@media(max-width:850px),(pointer:coarse){
+  .three:not(.mounted,.bag-open,.at-menu) :is(#quickPick,#quickAxe){left:10px;right:auto;display:flex;margin:0;width:38px;height:38px;bottom:196px}
+  .three:not(.mounted,.bag-open,.at-menu) #quickAxe{bottom:147px}
+  .three #groundLoot:not([hidden]){bottom:27%;right:9px;width:216px;max-height:36vh;padding:7px 10px}
+  #groundLoot header small{font-size:13px}
+}
+@media(max-width:540px){.stock{grid-template-columns:1fr}#kits button{font-size:14px;padding:6px 3px}#kits{padding:6px}.three #groundLoot:not([hidden]){width:194px;bottom:27%;right:50px}}

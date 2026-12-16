@@ -188,6 +188,7 @@ Dolina.atlas=function(G,canvas){
     for(const [x,y] of [[24,24],[W-24,24],[24,H-24],[W-24,H-24]]){
       c.save();c.translate(x,y);c.rotate(PI/4);c.fillStyle='#712e1a';c.fillRect(-8,-8,16,16);c.strokeStyle='#ffdc96';c.lineWidth=1.4;c.strokeRect(-5,-5,10,10);c.restore()
     }
+    for(const o of G.adventure.lots)if(G.adventure.eligible(o))text(c,G.adventure.own(o)?'⌂ Dom':'⌂ '+o.name,o.x*u,o.y*u,17);
     for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda')]){
       if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.merchant?'✧':o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
     }

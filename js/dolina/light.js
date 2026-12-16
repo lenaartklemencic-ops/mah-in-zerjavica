@@ -96,7 +96,7 @@ Dolina.light=function(T,renderer){
       rgb*=mix(1.,g.a,.88);
       // Low mist near the valley floor, with cool shadows and warm sun-facing haze.
       float layer=smoothstep(5.,33.,depth)*(1.-smoothstep(58.,110.,depth))*outdoor;
-      rgb=mix(rgb,mix(vec3(.021,.055,.098),vec3(.7,.74,.72),day),layer*.081);
+      rgb=mix(rgb,mix(vec3(.021,.055,.098),vec3(.7,.74,.72),day),layer*mix(.081,.022,day));
       rgb+=bloom*.253;
       float y=valleyLuma(rgb);
       rgb*=mix(vec3(.84,.966,1.06),vec3(1.05,1.,.945),smoothstep(.003,.29,y));
@@ -134,7 +134,7 @@ Dolina.light=function(T,renderer){
     sunUV.copy(camera.position).addScaledVector(sun,100).project(camera).multiplyScalar(.5).addScalar(.5);
     const facing=camera.getWorldDirection(worldDir).dot(sun);
     const outside=Math.max(0,Math.abs(sunUV.x-.5)-.49,Math.abs(sunUV.y-.5)-.49);
-    common.strength.value=indoor||facing<.22?0:Math.max(0,1-outside*7)*day*(.35+.85*dusk)*(1-cloud);
+    common.strength.value=indoor||facing<.22?0:Math.max(0,1-outside*7)*day*(.23+.52*dusk)*(1-cloud);
     common.day.value=day;common.warmth.value=indoor?0:dusk*day*(1-cloud);common.outdoor.value=indoor?0:1;
     try{
       renderer.setRenderTarget(frame);renderer.render(scene,camera);

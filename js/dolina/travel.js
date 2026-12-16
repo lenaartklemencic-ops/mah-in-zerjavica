@@ -123,11 +123,11 @@ Dolina.travel=function(G,ops){
   // Tab explicitly pins a nearby object, even if it is behind another.
   function focus(base){
     const s=G.state;
-    if(s.scene!=='world'||s.ride){options=[];chosen=held=null;pinned=false;return s.ride?null:base}
+    if(s.scene!=='world'||s.ride){G.adventure.list([],null);options=[];chosen=held=null;pinned=false;return s.ride?null:base}
     const dx=cos(s.dir),dy=sin(s.dir),q=G.questTarget(),next=[];
-    const foe=ops.threat();
+    const foe=ops.threat(),a=G.adventure;
     function candidate(o,kind,label,bonus=0,maxDist=55){
-      if(!o||abs(o.x-s.x)>maxDist||abs(o.y-s.y)>maxDist)return;
+      if(!o||o.custom&&!a.eligible(o)||abs(o.x-s.x)>maxDist||abs(o.y-s.y)>maxDist)return;
       const x=o.x-s.x,y=o.y-s.y,d=hypot(x,y);
       if(d>=maxDist)return;
       // Sample the reach line. Targets such as a door or altar have a solid base themselves.
@@ -140,11 +140,11 @@ Dolina.travel=function(G,ops){
     for(const o of G.npcs)candidate(o,'npc',o.merchant?o.name:'Pogovor · '+o.name,o.merchant?16:4);
     for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,8);
     for(const o of G.lore.places)if(!o.reward||!s.discoveries[o.id])
-      candidate(o,'place',o.reward?'Vzemi · '+G.items[o.reward].name:o.name,o.reward?22:5);
+      candidate(o,'place',o.shape==='plot'?a.plotLabel(o):o.reward?'Vzemi · '+G.items[o.reward].name:o.name,o.reward?22:5);
     for(const o of G.exploreSites)candidate(o,'site',o.name);
-    if(!foe&&!G.player.attack&&!keys.f&&!keys.primary)for(const o of resources(s.x,s.y))if(!s.harvested[o.id])
-      candidate(o,'resource',({rock:'Koplji rudo',tree:'Posekaj drevo',mushroom:'Poberi gobo',flower:'Naberi mesečnico',berry:'Naberi jagode'})[o.type]);
-    for(const o of G.loot)if(!o.taken&&o.scene==='world')candidate(o,'loot','Poberi · '+G.items[o.item].name,12,44);
+    if(!foe&&!G.player.attack&&!keys.f&&!keys.primary)for(const o of resources(s.x,s.y))if(!s.harvested[o.id]&&(!['tree','rock'].includes(o.type)||G.player.tool===o.type))
+      candidate(o,'resource',({rock:'Koplji rudo',tree:'Posekaj drevo',mushroom:'Poberi gobo',flower:'Naberi mesečnico',berry:'Naberi jagode'})[o.type],G.player.tool===o.type?19:0);
+    for(const o of G.loot)if(!o.taken&&o.scene==='world')candidate(o,'loot','Poberi · '+G.items[o.item].name+' ×'+o.n,360-100*a.category(o.item),58);
     candidate(G.standard,'standard','Uporabi Zborni kol',4);
     candidate(G.perunShrine,'perun','Dotakni se Perunovega oltarja',4);
     candidate(G.riverAltar,'river','Položi daritev v reko',4);
@@ -154,7 +154,8 @@ Dolina.travel=function(G,ops){
     const keep=lock&&next.find(v=>v.o===lock);
     if(!keep)pinned=false;
     const previous=next.find(v=>v.o===chosen);
-    const best=keep||(previous&&previous.score<next[0].score+4?previous:next[0]);
+    const best=next[0]?.o.item==='coin'?next[0]:keep||(previous&&previous.score<next[0].score+4?previous:next[0]);
+    a.list(next,best);
     chosen=best?.o;
     return best||(foe?{kind:'fight',o:foe,label:'Napad'}:null)
   }
@@ -169,7 +170,7 @@ Dolina.travel=function(G,ops){
   // Keep the job locked to the same node until release or depletion.
   function gather(target){
     if(!held||!keys.e||G.state.harvested[held.id]||held!==target?.o){release();return false}
-    return ['rock','tree'].includes(held.type)
+    return G.player.tool===held.type
   }
   const walks=new WeakMap();
   function stroll(dt,time){

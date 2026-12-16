@@ -19,23 +19,66 @@ Dolina.journey=(()=>{
     c.strokeStyle='#ffdc78';c.lineJoin='round';c.lineCap='round';c.lineWidth=3.12;
     c.stroke(new Path2D(paths));c.lineWidth=.95;c.beginPath();c.arc(0,0,35,0,2*Math.PI);c.stroke();c.restore()
   }
-  let n=0;
-  try{n=(Number(localStorage.getItem('mah-tale'))||0)%3;localStorage.setItem('mah-tale',''+(n+1))}catch{}
+  // One painted story at each crossing. The reader can run the complete cycle.
+  const plates=['jurij','kurent','matjaz','zlatorog'],url=i=>'assets/'+plates[i]+'.jpg';
+  let n=3;
+  try{const id=Number(localStorage.getItem('mah-next-art')??3);if(plates[id])n=id}catch{}
   function loading(){
-    const [head,text]=tales[n%3];n++;
-    $('loadingScreen').querySelector('h2').textContent=head;$('loadingTip').textContent=text
+    const i=n,[head,text]=tales[i],screen=$('loadingScreen');
+    screen.querySelector('.legend-plate').style.backgroundImage='url("'+url(i)+'")';
+    screen.querySelector('h2').textContent=head;$('loadingTip').textContent=text;
+    n=(n+1)%plates.length;
+    try{localStorage.setItem('mah-next-art',String(n))}catch{}
+    const next=new Image();next.fetchPriority='low';next.src=url(n)
   }
-  const stories='<div class="story-art"></div><h3>Izročilo ob ognju</h3>'+tales.map(([head,text],i)=>'<details '+(!i?'open':'')+'><summary>'+head+'</summary><p>'+text+'</p></details>').join('')+'<p class="sources">Priredbe po ljudskem izročilu. Poti, pogovori in darovi v igri so izmišljeni.</p>';
-  loading();$('lore').insertAdjacentHTML('afterbegin','<div class="story-reader">'+stories+'</div>');
+  function reader(parent,auto=false){
+    parent.insertAdjacentHTML('afterbegin','<div class="story-reader"><div class="story-art"><div></div><div></div></div>'+
+      '<div class="story-nav"><button aria-label="Prejšnja pripoved" data-shift="-1">‹</button><button data-play></button><button aria-label="Naslednja pripoved" data-shift="1">›</button></div>'+
+      '<h3></h3><p class="story-body"></p><div class="story-links">'+tales.map(([head],i)=>'<button data-tale="'+i+'">'+head+'</button>').join('')+
+      '</div><p class="sources">Priredbe po ljudskem izročilu. Poti, pogovori in darovi v igri so izmišljeni.</p></div>');
+    const box=parent.querySelector('.story-reader'),art=box.querySelector('.story-art'),play=box.querySelector('[data-play]');
+    let id=0,timer=0,layer=0;
+    function show(i){
+      id=i;const [head,body]=tales[i];art.hidden=!plates[i];
+      if(plates[i]){
+        const img=new Image();
+        img.onload=()=>{
+          if(id!==i)return;
+          layer=1-layer;art.children[layer].style.backgroundImage='url("'+img.src+'")';
+          art.children[layer].style.opacity=1;art.children[1-layer].style.opacity=0
+        };img.src=url(i)
+      }
+      box.querySelector('h3').textContent=head;box.querySelector('.story-body').textContent=body;
+      box.querySelectorAll('[data-tale]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tale===i))
+    }
+    function run(on){
+      clearInterval(timer);timer=0;play.textContent=on?'Premor':'Predvajaj slike';
+      if(on){
+        if(!plates[id])show(0);
+        timer=setInterval(()=>{
+          if(!box.isConnected||box.closest('.hidden')){run(false);return}
+          if(!document.hidden&&box.getClientRects().length)show((id+1)%plates.length)
+        },9500)
+      }
+    }
+    box.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b===play){run(!timer);return}
+      run(false);show(b.dataset.tale!=null?+b.dataset.tale:(id+ +b.dataset.shift+tales.length)%tales.length)
+    };
+    show((n+3)%4);run(auto&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+  loading();reader($('lore'));
   $('storiesBtn').onclick=()=>{
     const p=$('menuPanel');$('saveSlots').classList.add('hidden');
-    p.classList.remove('hidden');p.innerHTML='<button id="panelClose">Zapri</button><div class="story-reader">'+stories+'</div>';
+    p.classList.remove('hidden');p.innerHTML='<button id="panelClose">Zapri</button><div class="gallery"></div>';
+    reader(p.querySelector('.gallery'),true);
     $('panelClose').onclick=()=>p.classList.add('hidden');p.scrollTop=0
   };
   const groups=[
     ['Premikanje',[['w','Naprej'],['s','Nazaj / zavri'],['a','Levo / zavij'],['d','Desno / zavij'],[' ','Skok / vzpon'],['c','Počep / preval / spust']]],
     ['Pogled',[['arrowleft','Levo'],['arrowright','Desno'],['arrowup','Navzgor'],['arrowdown','Navzdol'],['r','Poravnaj / sprosti tarčo']]],
-    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['1','Hrana'],['2','Kresnica'],['3','Vilinska rosa']]],
+    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['1','Hrana'],['2','Kresnica'],['3','Vilinska rosa'],['4','Kramp'],['5','Sekira']]],
     ['Raziskovanje',[['q','Pokliči / pristani'],['i','Nahrbtnik'],['m','Zemljevid'],['j','Naloge']]]
   ];
   const list=groups.flatMap(([,a])=>a.map(b=>b[0])),defaults=()=>Object.fromEntries(list.map(a=>[a,a]));
@@ -43,6 +86,7 @@ Dolina.journey=(()=>{
   const valid=k=>/^[a-z0-9ščž]$/.test(k)||['arrowleft','arrowright','arrowup','arrowdown','tab',' ','shift','enter'].includes(k);
   try{
     const b=JSON.parse(localStorage.getItem('mah-bindings'));
+    if(b)for(const k of ['4','5'])if(!b[k])b[k]=[k,...'67890tyuopgklzxbnv'].find(v=>!Object.values(b).includes(v));
     if(b&&list.every(k=>valid(b[k]))&&new Set(list.map(k=>b[k])).size===list.length)binding=Object.fromEntries(list.map(k=>[k,b[k]]))
   }catch{}
   const name=k=>({' ':'Presledek',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',tab:'Tab',shift:'Shift',enter:'Enter'})[binding[k]]||binding[k].toUpperCase();
@@ -52,7 +96,7 @@ Dolina.journey=(()=>{
   };
   function hints(){
     document.querySelectorAll('[data-bind]').forEach(b=>b.textContent=name(b.dataset.bind));
-    for(const [id,key] of [['quickFood','1'],['quickSpell','2'],['quickDew','3']]){
+    for(const [id,key] of [['quickFood','1'],['quickSpell','2'],['quickDew','3'],['quickPick','4'],['quickAxe','5']]){
       const btn=$(id);btn.querySelector('kbd').textContent=name(key);
       btn.title=name(key)+' · '+btn.getAttribute('aria-label')
     }

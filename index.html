@@ -10,10 +10,12 @@
   <link rel="stylesheet" href="css/dolina.css">
   <link rel="stylesheet" href="css/chronicle.css">
   <link rel="stylesheet" href="css/journey.css">
+  <link rel="stylesheet" href="css/ognjisce.css">
 </head>
 <body data-controls="dolina">
 <div id="loadingScreen" class="loading-screen">
   <div class="sun-wheel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>✦</b></div>
+  <div class="legend-plate" aria-hidden="true"></div>
   <div class="loading-copy"><small>KRONIKE DOLINE JELŠE</small><h2>Mah in žerjavica</h2><p id="loadingTip">Namig: v gorah poslušaj kamen. Škrati pravijo, da votla skala skriva pot.</p><div class="loading-bar"><i></i></div></div>
 </div>
 <div id="mainMenu" class="main-menu hidden">
@@ -42,6 +44,9 @@
       <button id="quickDew" class="only3" aria-label="Vilinska rosa" title="3 · Vilinska rosa" hidden>
         <kbd>3</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M21 3C18 13 9 18 9 25a12 12 0 0 0 24 0C33 18 25 13 21 3Z" fill="#65ceb8" stroke="#adfcef" stroke-width="2"/><path d="M16 20Q11 27 19 32M31 4V14M26 9H36" fill="none" stroke="#ecfff5" stroke-width="2"/></svg><b id="dewCount"></b>
       </button>
+      <button id="quickPick" class="only3" aria-label="Kramp" aria-pressed="false"><kbd>4</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M7 36L29 10" stroke="#975f30" stroke-width="5"/><path d="M8 35L29 10" stroke="#f4c679" stroke-width="2"/><path d="M6 4Q29 3 38 32L26 17L22 15Z" fill="#91bfc5" stroke="#eef8e4" stroke-width="1.5"/></svg></button>
+      <button id="quickAxe" class="only3" aria-label="Sekira" aria-pressed="false"><kbd>5</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M9 37L29 5" stroke="#b9763e" stroke-width="5"/><path d="M10 36L30 5" stroke="#efcb83" stroke-width="1.6"/><path d="M20 3L35 11L33 17L29 16L26 25Q16 22 12 13L20 11Z" fill="#9ab9bb" stroke="#ffedc5" stroke-width="1.4"/><path d="M12 13Q16 22 26 25" stroke="#ffebae" fill="none" stroke-width="3"/></svg></button>
+      <aside id="groundLoot" class="only3" hidden aria-label="Plen"></aside>
       <button id="panorama" hidden></button><div id="job" hidden></div>
       <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><b><u id="life"></u></b><b><u id="growth"></u></b></div></div>
       <div class="vignette"></div><div class="weather"></div>
@@ -63,14 +68,14 @@
     <aside class="hud"><button class="only3" id="bagClose">Zapri ×</button>
       <section class="hero-card"><div class="hero-row"><div class="hero-avatar">K</div><div><strong>Kresnik</strong><span>potepuh doline · <b id="level">1</b>. raven</span></div><div id="coins" class="coins">● 0</div></div><label>Življenje <output id="hpText">100 / 100</output></label><div class="meter health"><i id="hpBar"></i></div><label>Izkušnje <output id="xpText">0 / 40</output></label><div class="meter xp"><i id="xpBar"></i></div></section>
       <nav class="tabs expanded" aria-label="Stranski prikaz"><button class="active" data-tab="bag">Nahrbtnik</button><button data-tab="skills">Veščine</button><button data-tab="quest">Naloge</button><button data-tab="crafting">Izdelava</button><button data-tab="bestiary">Bitja</button><button data-tab="lore">Izročilo</button></nav>
-      <section id="bag" class="tab-panel active"><div id="bagTabs" role="group" aria-label="Vrste predmetov"></div><div id="itemDetail" class="item-detail"><span>Izberi predmet</span><small>Predmeti, ki jih najdeš, se pojavijo tukaj.</small></div><div id="inventory" class="inventory"></div></section>
+      <section id="bag" class="tab-panel active"><div id="kits"></div><div id="bagTabs" role="group" aria-label="Vrste predmetov"></div><div id="itemDetail" class="item-detail"><span>Izberi predmet</span><small>Predmeti, ki jih najdeš, se pojavijo tukaj.</small></div><div id="inventory" class="inventory"></div></section>
       <section id="skills" class="tab-panel"><div id="skillList" class="skill-list"></div></section>
       <section id="quest" class="tab-panel"><div class="quest-head"><span>AKTIVNA NALOGA</span><strong id="questTitle">Tri barve prepira</strong></div><p id="questText"></p><div id="objectives" class="objectives"></div><div id="questIndex"></div></section>
       <section id="bestiary" class="tab-panel codex"><div class="quest-head"><span>BESTIARIJ DOLINE</span><strong>Bitja med mahom</strong></div><p><b>Gorski trol</b> — počasen velikan, poraščen z lišaji. Napad nakaže z dvigom obeh rok.</p><p><b>Rečni trol</b> — graditelj jezov in zbiralec mlinskih koles.</p><p><b>Jamski trol</b> — bled, slep in občutljiv na ogenj.</p><p><b>Divja jaga</b> — najprej jo zaslišiš. Če jo vidiš, je navadno prepozno.</p></section>
       <section id="crafting" class="tab-panel codex"><div class="quest-head"><span>ROČNA IZDELAVA</span><strong>Delovna miza</strong></div><div id="recipeList"></div></section>
       <section id="lore" class="tab-panel codex"><div class="quest-head"><span>ZBRANO IZROČILO</span><strong>Mah in žerjavica</strong></div><div id="kresnikStory"></div><p><b>Kresnik</b> varuje svetlobo, vendar njegov ogenj ne pozna mere.</p><p><b>Veles</b> hrani spomin zemlje, dolgove in vse, kar je bilo pokopano.</p><p><b>Kralj Matjaž</b> spi za kamnito mizo v votli gori.</p><p><b>Zlatorog</b> ni plen. Njegova kri prebuja triglavske rože.</p></section>
       <section class="music-card"><span>◌ ZVOK DOLINE</span><strong id="trackName">Veter nad Jelšami</strong></section>
-      <section class="controls"><strong>Kontrole</strong><p><kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · <kbd>F</kbd> ali levi klik za napad<br><kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni · <kbd>1</kbd> hrana · <kbd>2</kbd> Kresnica · <kbd>Q</kbd> Lintvern<br>Puščice · pogled okoli Kresnika　<kbd>R</kbd> poravnaj pogled in sprosti tarčo</p></section>
+      <section class="controls"><strong>Kontrole</strong><p><kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · <kbd>F</kbd> ali levi klik za napad<br><kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni · <kbd>1</kbd> hrana · <kbd>2</kbd> Kresnica · <kbd>Q</kbd> Lintvern<br><kbd>4</kbd> kramp · <kbd>5</kbd> sekira · drži <kbd>E</kbd> za delo<br>Puščice · pogled okoli Kresnika　<kbd>R</kbd> poravnaj pogled in sprosti tarčo</p></section>
     </aside>
   </section>
   <footer><span id="location">Jelševa jasa</span><span id="compass">Cilj: —</span><span id="worldClock">Jutro · 06:00</span></footer>
@@ -80,6 +85,8 @@
 <script src="js/dolina/kit.js"></script>
 <script src="js/dolina/province.js"></script>
 <script src="js/dolina/journey.js"></script>
+<script src="js/dolina/ognjisce.js"></script>
+<script src="js/dolina/pot.js"></script>
 <script src="js/dolina/wilds.js"></script>
 <script src="js/dolina/land.js"></script>
 <script src="js/dolina/buildings.js"></script>

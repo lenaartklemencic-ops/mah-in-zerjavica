@@ -437,7 +437,7 @@ Dolina.actors=function(K,G,L,B){
     if(!a){a={x,z,rot:hero&&G.menu?pi-.21:o.facing??(o.homeX?sin(x*2+z)*1.95:0),walk:0,v:0};moving.set(o,a)}
     const dx=x-a.x,dz=z-a.z,v=hypot(dx,dz);
     const partner=G.dialogue?.partner;
-    const dir=hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-g.dir):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
+    const dir=hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-(p.action?.dir??g.dir)):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
     a.rot=hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
     if(hero&&!seat&&!partner&&!G.menu&&!p.lock&&!p.attack&&!p.action){
@@ -447,7 +447,7 @@ Dolina.actors=function(K,G,L,B){
       a.rot+=a.stepYaw
     }
     a.x=x;a.z=z;
-    const stance=hero&&!G.menu?p.stance:0;
+    const sitting=hero&&p.sitting,stance=hero&&!G.menu?p.stance:0;
     const backwards=hero&&dx*cos(g.dir)+dz*sin(g.dir)<0;
     a.walk+=(backwards?-1:1)*min(.44,v)*(hero?2.54:3.34)*(1+stance*.35);
     a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
@@ -455,7 +455,7 @@ Dolina.actors=function(K,G,L,B){
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
     const seed=o.styleSeed??0,shadeColor=dyes[seed%dyes.length];
     const f=troll?1.115:boss?1.19:o.dwarf?.78:gob?.697:hero?1.056:enemy?(o.passive?.89:.78):o.id==='jurij'?.98:.851+(seed%7)*.026;
-    const ranged=hero&&G.items[g.weapon]?.ranged,robeOn=hero&&g.armor==='sage',hood=hero&&g.armor==='ranger';
+    const ranged=hero&&G.items[g.weapon]?.ranged,robeOn=hero&&G.items[g.armor]?.role==='mage',hood=hero&&G.items[g.armor]?.role==='bow';
     const calling=hero&&g.ride?.phase==='mount'&&!seat;
     const casting=hero&&(calling||p.cast>0&&ranged!=='arrow');
     const phase=hero&&p.attack?1-p.attack/(p.windup||.23):hero&&p.follow?1:0;
@@ -476,7 +476,7 @@ Dolina.actors=function(K,G,L,B){
     if(!seat&&(!hero||!p.ascent))add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
     const lean=(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
-    const drop=.707*(1-cos(.87*stance));
+    const drop=sitting?.305:.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*.105;
     const recoil=kick*(simple?.035:.14)/max(.001,d);
     base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
@@ -501,14 +501,14 @@ Dolina.actors=function(K,G,L,B){
     if(bodies[type]){
       if(type==='slime')base.scale.y=f*(1+.13*sin(t*4));
       if(type==='chicken')base.scale.setScalar(.66);base.updateMatrix();
-      part(bodies[type],0,0,0,0,0,0,hit?0xff7357:0xffffff);
+      part(bodies[type],0,0,0,0,0,0,hit?0xff7357:o.variant==='pack'?0xbbccee:0xffffff);
       if(type!=='slime')for(const i of [-1,1])for(const j of (type==='chicken'?[0]:[-1,1])){
         part(paw,i*.12,type==='chicken'?.51:.534,j*.287,i*(j||1)*swing*.52)
       }
       return type==='chicken'?.77:type==='slime'?.66:type==='deer'?1.56:1.04
     }
     const lady=['mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
-    const body=hit?0xff7353:hero?(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
+    const body=hit?0xff7353:hero?G.items[g.armor]?.tint||(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||({frost:0x9bbace,stone:0x827164,sentry:0x60456d})[o.variant]||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
     const flesh=troll?0x7a805f:gob?0x7e8f4b:hero?skin:[0xbe835e,0xd39872,0xd5a17e,0xb87c55,0xd2a07c][seed%5];
     const act=hero&&p.action;
     const strike=act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
@@ -533,7 +533,7 @@ Dolina.actors=function(K,G,L,B){
     }
     part(head,0,0,0,o===partner?.052*sin(t*6.4):0,hero?-sway*.064:0,hero?-.018*sway:0,flesh);
     if(robeOn||hood){part(hair,0,0,0,0,0,0,hood?0x643a28:0xcdccc6);part(robeOn?sageHat:forester,0,0,0);if(robeOn&&!seat)part(robe,0,0,0);part(eyes,0,0,0)}
-    else if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,g.armor?0xc99978:0xffffff)}
+    else if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,G.items[g.armor]?.tint||(g.armor?0xc99978:0xffffff))}
     else{
       part(hair,0,0,0,0,0,0,o.hair||0x382925);
       if(o.elf)part(ears,0,0,0,0,0,0,flesh);
@@ -557,7 +557,10 @@ Dolina.actors=function(K,G,L,B){
       if(hero)part(clasps,0,0,0)
     }
     for(const i of [-1,1]){
-      if(seat){
+      if(sitting){
+        part(thigh,i*.117,.707,0,-1.47);
+        part(boot,i*.117,.707,.315,.019);part(greave,i*.117,.707,.315,.019)
+      }else if(seat){
         part(thigh,i*.213,.707,0,-.91,0,i*.68);
         part(boot,i*.491,.746,.255,.27,0,i*.25);
         part(greave,i*.491,.746,.255,.27,0,i*.25)
@@ -574,7 +577,8 @@ Dolina.actors=function(K,G,L,B){
       }
       const rest=-i*.57*sin(a.walk-.32)*a.v-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
       const armArgs=[i*.246,1.12,0,rest,hero&&i===-1?.34:0,i*(hero?.152:.108)];
-      if(seat){armArgs[3]=-1.04;armArgs[4]=-.12*i;armArgs[5]=.084*i}
+      if(sitting){armArgs[3]=-.61;armArgs[4]=-.08*i}
+      else if(seat){armArgs[3]=-1.04;armArgs[4]=-.12*i;armArgs[5]=.084*i}
       else if(work){
         const lift=prep*(chop?1.24:1.98),arc=lift-contact*(chop?1.36:2.08);
         armArgs[3]=rest*(1-settle)+settle*(-arc-(i===1?.23:.43));
@@ -611,12 +615,13 @@ Dolina.actors=function(K,G,L,B){
       if(hero){
         part(wrist,...armArgs);
       }
-      if(i===-1&&hero&&!partner&&!seat&&g.shield&&!work&&!ranged&&!calling)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
-      if(!partner&&!seat&&i===1&&(hero||gob||boss)){
-        if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
-        else if(archer)part(bows[Math.round(drawn*5)],.26-.18*raise,1.16+.42*raise,.19+.27*raise,.54*(1-raise),0,.05,g.weapon==='fenBow'?0x9bfdcd:0xffffff);
-        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bows[0]:wand,...armArgs,g.weapon==='fenBow'?0x9bfdcd:0xffffff);
-        else if(!act&&!casting)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
+      if(i===-1&&hero&&!sitting&&!partner&&!seat&&!p.tool&&g.shield&&!work&&!ranged&&!calling)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
+      if(!sitting&&!partner&&!seat&&i===1&&(hero||gob||boss)){
+        if(hero&&p.tool&&!act&&!calling)part(tools[p.tool==='tree'?0:1],...armArgs);
+        else if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
+        else if(archer)part(bows[Math.round(drawn*5)],.26-.18*raise,1.16+.42*raise,.19+.27*raise,.54*(1-raise),0,.05,G.items[g.weapon]?.tint||(g.weapon==='fenBow'?0x9bfdcd:0xffffff));
+        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bows[0]:wand,...armArgs,G.items[g.weapon]?.tint||(g.weapon==='fenBow'?0x9bfdcd:0xffffff));
+        else if(!act&&!casting)part(sword,...armArgs,hero?G.items[g.weapon]?.tint||bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }
     return f*(1.7-drop)
