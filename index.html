@@ -2,12 +2,73 @@
 <html lang="sl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="refresh" content="0;url=legacy.html">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#10150f">
+  <meta name="description" content="Mah in žerjavica — slovenska gozdna pustolovščina.">
   <title>Mah in žerjavica</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dolina.css">
 </head>
 <body>
-  <p><a href="legacy.html">Odpri Mah in žerjavico</a></p>
+<div id="loadingScreen" class="loading-screen">
+  <div class="sun-wheel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>✦</b></div>
+  <div class="loading-copy"><small>KRONIKE DOLINE JELŠE</small><h2>Mah in žerjavica</h2><p id="loadingTip">Namig: v gorah poslušaj kamen. Škrati pravijo, da votla skala skriva pot.</p><div class="loading-bar"><i></i></div></div>
+</div>
+<div id="mainMenu" class="main-menu hidden">
+  <div class="opening"><div class="sigil"><svg viewBox="-54 -54 108 108" aria-hidden="true"><circle r="41"/><circle r="37"/><circle r="11"/><defs><path id="ray" d="M0 -51L-7 -32 0 -12 7 -32Z M0 -38V-21 M14 -36L12 -25 19 -29"/></defs><use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(135)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(225)"/><use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(315)"/></svg><span>Kronike doline Jelše</span></div>
+  <h2>Mah <em>in</em><br>žerjavica</h2><p>Pet zgodb pod senco Triglava</p>
+  <div class="menu-actions"><button id="continueBtn">Nadaljuj pot</button><button id="loadBtn">Naloži igro</button><button id="menuNewBtn">Nova igra</button><button id="settingsBtn">Nastavitve</button><button id="creditsBtn">Zasluge</button></div>
+  </div><div id="saveSlots" class="save-slots hidden"></div>
+  <div id="menuPanel" class="menu-panel hidden"></div>
+</div>
+<main class="game-shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span><div><h1>Mah in žerjavica</h1><p>Kronike doline Jelše</p></div></div>
+    <div class="top-actions"><button class="only3" id="bagBtn" title="Nahrbtnik (I)">♢ <span>Nahrbtnik</span></button><button id="mapBtn" title="Zemljevid (M)">⌖ <span>Zemljevid</span></button><button id="soundBtn" class="icon-btn" title="Glasba in zvok">♫</button><button id="menuBtn">☰ <span>Meni</span></button></div>
+  </header>
+  <section class="layout">
+    <div class="stage" id="stage">
+      <canvas id="game" width="960" height="600" aria-label="Igralni svet doline Jelše"></canvas>
+      <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><b><u id="life"></u></b><b><u id="growth"></u></b></div></div>
+      <button id="north" class="only3" title="Pogled proti severu (C)">↑</button>
+      <div id="keybar" class="only3"><kbd>WASD</kbd> Hoja <kbd>E</kbd> Dejanje <kbd>Space</kbd> Napad <kbd>I</kbd> Nahrbtnik <kbd>Miška</kbd> Pogled</div>
+      <div class="vignette"></div><div class="weather"></div>
+      <button id="minimapOpen" class="minimap-frame" title="Odpri zemljevid (M)" aria-label="Odpri veliki zemljevid">
+        <canvas id="minimap" width="184" height="184" aria-label="Mini zemljevid bližnje okolice"></canvas>
+        <span class="minimap-compass">S</span><strong id="minimapName">Jelševa vas</strong>
+      </button>
+      <div id="toast" class="toast" aria-live="polite"></div><div id="prompt" class="prompt"></div>
+      <div id="objectivePin" class="objective-pin"><span>◆</span><div><small>TRENUTNI CILJ</small><strong id="pinText">Poišči vaško starešino Miroslavo</strong></div></div>
+      <div id="dialogue" class="dialogue hidden" role="dialog" aria-modal="true"><div id="portrait" class="portrait">M</div><div class="dialogue-copy"><strong id="speaker"></strong><p id="dialogueText"></p><span><kbd>E</kbd> nadaljuj</span></div></div>
+      <div id="mapOverlay" class="map-overlay hidden"><div class="map-head"><div><small>POHODNIKOV ZEMLJEVID</small><strong>Dolina Jelše</strong></div><button id="closeMap">Zapri <kbd>M</kbd></button></div><canvas id="map" width="920" height="540" aria-label="Starinski zemljevid sveta"></canvas><div class="map-legend"><span><i class="you"></i> Kresnik</span><span><i class="goal"></i> cilj</span><span><i class="town"></i> naselje</span><span><i class="danger"></i> nevarnost</span></div></div>
+      <div id="titleCard" class="title-card"><span>II. poglavje</span><strong>Tri barve prepira</strong><p>Dolina je večja, kot si jo pomnil.</p></div>
+      <div id="shopOverlay" class="shop-overlay hidden"><div class="shop-head"><div><small>TRGOVINA DOLINE</small><strong id="shopTitle">Trgovina</strong></div><button id="closeShop">Zapri</button></div><p id="shopGold">Bakreni: 0</p><div id="shopList" class="shop-list"></div></div>
+      <div id="death" class="death hidden"><h2>Megla te je vzela</h2><p>Dolina ti ponudi še eno jutro.</p><button id="wakeBtn">Zbudi se ob ognju</button></div>
+      <div id="questReward" class="quest-reward hidden"><small id="rewardKicker">NALOGA OPRAVLJENA</small><h2 id="rewardTitle">Tri barve prepira</h2><div class="reward-seal">✦</div><p id="rewardText"></p><button id="rewardBtn">Nadaljuj pot</button></div>
+      <div class="mobile-controls" aria-label="Kontrole za dotik"><div class="dpad"><button data-key="w">▲</button><button data-key="a">◀︎</button><button data-key="s">▼</button><button data-key="d">▶︎</button></div><div class="touch-actions"><button data-tap="interact">E</button><button data-tap="attack">⚔</button></div></div>
+    </div>
+    <aside class="hud"><button class="only3" id="bagClose">Zapri ×</button>
+      <section class="hero-card"><div class="hero-row"><div class="hero-avatar">K</div><div><strong>Kresnik</strong><span>potepuh doline · <b id="level">1</b>. raven</span></div><div id="coins" class="coins">● 0</div></div><label>Življenje <output id="hpText">100 / 100</output></label><div class="meter health"><i id="hpBar"></i></div><label>Izkušnje <output id="xpText">0 / 40</output></label><div class="meter xp"><i id="xpBar"></i></div></section>
+      <nav class="tabs expanded" aria-label="Stranski prikaz"><button class="active" data-tab="bag">Nahrbtnik</button><button data-tab="skills">Veščine</button><button data-tab="quest">Naloge</button><button data-tab="crafting">Izdelava</button><button data-tab="bestiary">Bitja</button><button data-tab="lore">Izročilo</button></nav>
+      <section id="bag" class="tab-panel active"><div id="inventory" class="inventory"></div><div id="itemDetail" class="item-detail"><span>Izberi predmet</span><small>Predmeti, ki jih najdeš, se pojavijo tukaj.</small></div></section>
+      <section id="skills" class="tab-panel"><div id="skillList" class="skill-list"></div></section>
+      <section id="quest" class="tab-panel"><div class="quest-head"><span>AKTIVNA NALOGA</span><strong id="questTitle">Tri barve prepira</strong></div><p id="questText"></p><div id="objectives" class="objectives"></div></section>
+      <section id="bestiary" class="tab-panel codex"><div class="quest-head"><span>BESTIARIJ DOLINE</span><strong>Bitja med mahom</strong></div><p><b>Gorski trol</b> — počasen velikan, poraščen z lišaji. Napad nakaže z dvigom obeh rok.</p><p><b>Rečni trol</b> — graditelj jezov in zbiralec mlinskih koles.</p><p><b>Jamski trol</b> — bled, slep in občutljiv na ogenj.</p><p><b>Divja jaga</b> — najprej jo zaslišiš. Če jo vidiš, je navadno prepozno.</p></section>
+      <section id="crafting" class="tab-panel codex"><div class="quest-head"><span>ROČNA IZDELAVA</span><strong>Delovna miza</strong></div><div id="recipeList"></div></section>
+      <section id="lore" class="tab-panel codex"><div class="quest-head"><span>ZBRANO IZROČILO</span><strong>Mah in žerjavica</strong></div><div id="kresnikStory"></div><p><b>Kresnik</b> varuje svetlobo, vendar njegov ogenj ne pozna mere.</p><p><b>Veles</b> hrani spomin zemlje, dolgove in vse, kar je bilo pokopano.</p><p><b>Kralj Matjaž</b> spi za kamnito mizo v votli gori.</p><p><b>Zlatorog</b> ni plen. Njegova kri prebuja triglavske rože.</p></section>
+      <section class="music-card"><span>◌ ZVOK DOLINE</span><strong id="trackName">Veter nad Jelšami</strong></section>
+      <section class="controls"><strong>Kontrole</strong><p><kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · drži <kbd>Space</kbd> napad<br><kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni · <kbd>1</kbd> pojej gobo</p></section>
+    </aside>
+  </section>
+  <footer><span id="location">Jelševa jasa</span><span id="compass">Cilj: —</span><span id="worldClock">Jutro · Samodejno shranjevanje</span></footer>
+</main>
+<script src="js/audio.js"></script>
+<script src="assets/vendor/three-r180.min.js"></script>
+<script src="js/dolina/kit.js"></script>
+<script src="js/dolina/land.js"></script>
+<script src="js/dolina/buildings.js"></script>
+<script src="js/dolina/actors.js"></script>
+<script src="js/dolina/view.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

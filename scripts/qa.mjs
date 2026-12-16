@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 const game = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-const html = fs.readFileSync(new URL('../legacy.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const vercel = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 const checks = [];
@@ -34,7 +34,7 @@ check('skills panel', html.includes('id="skillList"'));
 check('quest journal', html.includes('id="questTitle"'));
 check('map', html.includes('id="mapOverlay"'));
 check('single-player menu', ['continueBtn','loadBtn','menuNewBtn','settingsBtn','creditsBtn'].every(id => html.includes(`id="${id}"`)));
-check('production route', vercel.rewrites?.some(rule => rule.source === '/' && rule.destination === '/legacy.html'));
+check('production route', vercel.rewrites?.some(rule => rule.source === '/' && rule.destination === '/index.html'));
 
 const failures = checks.filter(item => !item.condition);
 for (const item of checks) console.log(`${item.condition ? 'PASS' : 'FAIL'}  ${item.name}`);

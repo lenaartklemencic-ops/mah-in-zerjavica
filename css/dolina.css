@@ -1,0 +1,114 @@
+@font-face{font-family:Jelsa;src:url(../assets/fonts/cormorant-garamond-latin-600-normal.woff2)}
+@font-face{font-family:Jelsa;src:url(../assets/fonts/cormorant-garamond-latin-ext-600-normal.woff2);unicode-range:U+0100-024F}
+@font-face{font-family:'Alegreya Sans';src:url(../assets/fonts/alegreya-sans-latin-500-normal.woff2)}
+@font-face{font-family:'Alegreya Sans';src:url(../assets/fonts/alegreya-sans-latin-ext-500-normal.woff2);unicode-range:U+0100-024F}
+body:not(.three) .only3,body:not(.three) .sigil svg{display:none}
+body.three{background:#121817;padding:0;overflow:hidden;font-family:'Alegreya Sans',serif;color:#f8eaca}
+.three .game-shell,.three .layout,.three #stage{display:block!important;position:fixed;inset:0;width:100%!important;height:100%!important;max-height:none;max-width:none;aspect-ratio:auto;margin:0;padding:0;border:0;box-shadow:none;background:none;overflow:hidden}
+.three #valley,.three #labels{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.three #labels{pointer-events:none}
+.three #valley{cursor:grab}
+.three #valley:active{cursor:grabbing}
+.three #game,.three .weather,.three #titleCard,.three .brand,.three .hud,.three .vignette,.three footer #compass,.three #stage:after{display:none}
+.three #stage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(#050e1747,transparent 23% 70%,#060b1690),radial-gradient(ellipse at center,transparent 43%,#110f0b3d)}
+.at-menu #stage>:not(#valley,#labels),.at-menu .topbar,.at-menu footer{visibility:hidden}
+.three .topbar{position:fixed;z-index:10;top:17px;right:22px;width:auto;height:auto;border:none;box-shadow:none;padding:0;background:none;margin:0}
+.three .top-actions{display:flex;gap:4px}
+.three .top-actions button,.three #north{background:#101a19bc;color:#faefd5;border:1px solid #dfbf7963;font:15px 'Alegreya Sans',serif;padding:7px 12px;border-radius:2px;box-shadow:0 2px 6px #05090947}
+.three .top-actions button:hover,.three #north:hover{background:#221e17;color:#ffdd85}
+.three #minimapOpen{top:68px;right:24px;width:132px;height:132px;opacity:.93;border:2px solid #d5b675;box-shadow:0 0 0 2px #1e1911,0 6px 21px #0007}
+.three #minimap{width:100%;height:100%}
+.three #north{position:absolute;border-radius:50%;width:30px;height:30px;right:24px;top:173px;z-index:8;padding:0}
+.three .objective-pin{position:absolute;top:21px;left:25px;max-width:330px;background:linear-gradient(90deg,#0d181bdb,#0d181b60);padding:11px 22px 11px 15px;border:0;border-left:2px solid #d3b377;text-shadow:0 2px 4px #111;box-shadow:none;z-index:3}
+.three .objective-pin strong{font:500 19px 'Alegreya Sans',serif;color:#fff4d8}
+.three .objective-pin small{color:#f4cd83;font:12px 'Alegreya Sans',serif;letter-spacing:.18em}
+.three footer{display:flex;position:fixed;bottom:15px;left:24px;right:24px;z-index:4;font:15px 'Alegreya Sans',serif;color:#eee7cf;text-shadow:0 1px 5px #000;pointer-events:none;justify-content:space-between;border:none;padding:0}
+.three #keybar,.three #vitals{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);z-index:4;text-shadow:0 2px 5px #000;color:white;white-space:nowrap;pointer-events:none}
+.three #keybar{font-size:14px;bottom:15px}
+.three #keybar kbd{margin:0 4px 0 9px;color:#ffefcd;border:1px solid #c0a2668f;background:#1319189c;font:13px 'Alegreya Sans';padding:2px 5px}
+.three #vitals{left:24px;transform:none;display:flex;align-items:center;gap:9px;bottom:43px;letter-spacing:.035em;font:16px 'Alegreya Sans'}
+.three #vitals i{width:32px;height:32px;font:24px/32px serif;color:#efcb81;border-radius:50%;border:1px solid #c8a265;background:#2f211b;text-align:center}
+.three #vitals b{display:block;height:8px;width:185px;border:1px solid #e1be73b0;background:#191510}
+.three #vitals b+b{margin-top:2px;height:4px;border:0}
+.three #vitals u{display:block;height:100%;background:#c64631}.three #vitals #growth{background:#dfa848}
+.three .prompt{bottom:14%;font:17px 'Alegreya Sans';color:#ffebc1;z-index:5;pointer-events:none;text-align:center}
+.three .toast{top:15%;font:16px 'Alegreya Sans';z-index:7}
+.three.bag-open .hud{display:block;position:fixed;z-index:18;inset:12px 12px 12px auto;width:min(410px,95vw);padding:12px;min-height:0;overflow:auto;box-shadow:0 4px 55px #000b}
+.three #bagClose{float:right;position:relative;z-index:2;background:#18150e;border:1px solid #bca262;padding:6px;color:#ead6a1}
+.three .hud .tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+.three .hud .tabs button{font:16px 'Alegreya Sans'}
+.three .hud .inventory{grid-template-columns:repeat(5,1fr)}
+.three .hud .slot{font-size:21px;min-height:43px}
+.three .hud .tab-panel,.three .hud .quest-head,.three .hud .codex{max-height:none}
+.three .hud p,.three .hud small,.three .item-detail,.three .dialogue p{font:16px/1.35 'Alegreya Sans'}
+.three .dialogue{z-index:14;bottom:8%;max-width:690px;margin:auto;padding:16px}
+.three .shop-overlay,.three .quest-reward,.three .map-overlay,.three .death{z-index:14;overflow:auto}
+.three .main-menu{font-family:'Alegreya Sans',serif;background:linear-gradient(90deg,#040c0ff7,#071311bc 23%,#05110d4a 47%,transparent 73%),linear-gradient(0deg,#080d12a3,transparent 27%);display:flex;align-items:center;justify-content:flex-start;padding:4vh 6.7vw;text-align:left;overflow:auto}
+.three .main-menu:before{display:none}
+.three .opening{position:relative;width:min(485px,89vw);padding:18px 0}
+.three .sigil{display:flex;align-items:center;gap:14px;color:#f1ce86;text-shadow:0 1px 5px #161412;font-size:clamp(12px,1.3vw,17px);letter-spacing:.22em;text-transform:uppercase}
+.three .sigil svg{width:clamp(52px,6.6vw,86px);stroke:#f3cd81;stroke-width:1.55;fill:none;overflow:visible}
+.three .main-menu .opening h2{font:600 clamp(56px,min(8.7vw,12vh),127px)/.8 Jelsa,Georgia,serif;letter-spacing:-.043em;color:#fff0d4;text-shadow:0 3px 22px #0009;margin:.3em 0 .22em -.035em}
+.three .opening h2 em{font-size:.6em;color:#e3bd78;font-weight:400}
+.three .opening p{font:italic clamp(18px,2.1vw,28px) Jelsa,serif;color:#e4d3b0;margin:0 0 4vh}
+.three .menu-actions{width:min(270px,82vw);margin:0;gap:1px}
+.three .menu-actions button{border:none;background:none;box-shadow:none;text-transform:none;text-align:left;font:clamp(18px,2.9vh,24px) 'Alegreya Sans',serif;color:#eddcbc;padding:.25em 0;text-shadow:0 1px 5px #000}
+.three .menu-actions button:hover,.three .menu-actions button:focus-visible{color:#ffdc91;transform:translateX(6px)}
+.three .menu-actions #continueBtn{border:1px solid #d1af69;background:linear-gradient(90deg,#6e321f,#522515bf);line-height:1.4;padding:.33em .72em;margin-bottom:.61em;color:#fff0c8;box-shadow:inset 0 0 0 3px #371903c4,0 2px 8px #0004}
+.three #continueBtn:before{content:'✦';color:#f8d387;margin-right:13px}
+.three .menu-panel,.three .save-slots{z-index:3;max-height:86dvh;overflow:auto;margin:auto;background:#111b18f7;border:1px solid #c6a665;padding:22px;color:#f9e6bd}
+.three .menu-panel p,.three .menu-panel label,.three .menu-panel a,.three .menu-panel select{font:16px/1.45 'Alegreya Sans';color:#f0d7a2}
+.three .menu-panel select{padding:4px;background:#1f2722}
+.three .menu-panel button,.three .save-slots button{font:17px 'Alegreya Sans'}
+@media(max-width:1000px){.three #keybar{display:none}.three footer{font-size:13px}.three .menu-panel,.three .save-slots{position:absolute;right:3%;max-width:82vw}.three .top-actions span{display:none}.three .top-actions button{font-size:19px}}
+@media(max-width:720px),(pointer:coarse){
+.three .topbar{right:8px;top:8px}.three .top-actions button{padding:5px 9px}
+.three .objective-pin{top:8px;left:8px;max-width:48vw!important;padding:6px 9px}
+.three .objective-pin small,.three footer,.three #keybar{display:none}.three .objective-pin strong{font-size:14px}
+.three #minimapOpen{width:90px;height:90px;top:57px;right:9px}.three #north{top:126px;right:7px}
+.three #vitals{bottom:13px;left:50%;transform:translateX(-50%);font-size:12px}.three #vitals i{display:none}.three #vitals b{width:132px}
+.three .mobile-controls{display:flex;position:absolute;inset:auto 10px 22px;justify-content:space-between;pointer-events:none;z-index:8}.three .mobile-controls button{pointer-events:auto}
+.three .prompt{bottom:24%;min-width:145px;font-size:14px}.three .dialogue{bottom:140px;padding:8px}.three .toast{top:22%;white-space:normal;min-width:55%}
+.three .dialogue p{font-size:14px}.three .opening{margin:auto 0}.three .menu-panel,.three .save-slots{top:6%;right:5%;width:90vw;max-width:90vw}
+.three .main-menu{background:linear-gradient(90deg,#041013ed,#07110c73 65%,#0a161122)}
+}
+@media(max-height:550px){.three .main-menu{padding:1.5vh 5vw;align-items:flex-start}.three .sigil svg{width:32px}.three .opening p{margin-bottom:5px;font-size:15px}.three .main-menu .opening h2{font-size:52px;line-height:.75}.three .menu-actions button{font-size:16px}.three .opening{padding:4px 0}.three .dialogue{max-width:56%;bottom:16%}}
+@media(max-width:1300px){.three footer #worldClock{font-size:0}.three footer #worldClock:before{content:attr(data-time);font-size:13px}}
+.three .main-menu.hidden{background:none!important}
+#healthText{white-space:pre}
+@media(max-width:720px),(pointer:coarse){
+.three #minimapOpen{top:60px!important;right:9px!important;width:86px!important;height:86px!important}
+.three #minimapOpen canvas{width:100%!important;height:100%!important}
+.three #minimapName{display:none}
+.three #vitals{bottom:4px;left:50%;transform:translateX(-50%)}
+.three .mobile-controls{bottom:40px!important}
+.three .dpad button{font:18px Georgia,serif;color:#f9e3bb}
+.three .toast{top:20%;font-size:14px;pointer-events:none}
+.three .objective-pin{max-width:calc(100vw - 198px)!important}
+}
+@media(max-height:500px){
+.three #vitals{left:50%;bottom:4px;transform:translateX(-50%)}
+.three #minimapOpen,.three #north{display:none}
+.three .mobile-controls{bottom:9px!important}
+.three .toast{top:19%}
+.three .prompt{bottom:13%}
+}
+/* The 3D entry should not download the legacy 3 MB background before WebGL starts. */
+#loadingScreen{background:radial-gradient(ellipse at 50% 80%,#534227,#142120 47%,#080e13)}
+#loadingScreen h2{font:600 clamp(38px,7vw,85px)/1 Jelsa,Georgia,serif;color:#f8eaca}
+#loadingScreen .loading-copy{padding:10px 20px}
+@media(min-width:1001px) and (max-width:1120px){.three #keybar{font-size:12px;gap:6px;left:55%}}
+/* The fixed header and stage are sibling stacking contexts. Keep modal controls tappable. */
+.three.bag-open .topbar,.three.bag-open footer,.three.bag-open .mobile-controls,
+.three:has(#mapOverlay:not(.hidden),#shopOverlay:not(.hidden),#questReward:not(.hidden),#death:not(.hidden)) :is(.topbar,footer,.mobile-controls){visibility:hidden}
+.three.bag-open #bagClose{position:sticky;top:0;cursor:pointer}
+@media(min-width:721px) and (pointer:fine){.three .mobile-controls{display:none!important}}
+@media(pointer:coarse){
+.three .dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px)}
+.three .dpad button,.three .touch-actions button{background:#211b12dc!important;border:1px solid #d5ad64!important;color:#fff4db;touch-action:none;user-select:none}
+.three .touch-actions{display:flex;align-items:end;gap:6px}
+.three .touch-actions button{width:50px;height:50px;border-radius:50%}
+}
+@media(min-width:721px) and (max-height:550px) and (pointer:fine){
+.three footer{display:none}.three #vitals{bottom:14px}
+}

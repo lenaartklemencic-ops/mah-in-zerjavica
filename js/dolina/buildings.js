@@ -1,0 +1,286 @@
+Dolina.buildings=function(K,G,L){
+  const {T,model,pi,add,shade,glow,rand}=K,{sin,cos,hypot,abs,max,min}=Math;
+  const oak=0xb28a69, beam=0x77533c,cream=0xffe6bd,black=0x231913,gold=0xd6ac53;
+  const monuments=[],houses=[],fires=[],smoke=[],solid=[],rng=rand(702);
+  function put(shape,x,z,w=1,h=w,a=0,y=L.ground(x,z),depth=w){
+    monuments.push({shape,x,z,w,h,depth,a,y})
+  }
+  function sun({line,pole},x,y,z,s){
+    pole('plain',gold,x,y,z,s*.3,s*.3,.03,10,pi/2);
+    for(let i=0;i<8;i++){
+      const a=i*pi/4;
+      line('plain',gold,[x+s*.37*sin(a),y+s*.37*cos(a),z],[x+s*sin(a),y+s*cos(a),z],s*.075,s*.044,5)
+    }
+  }
+  function roof({b,line},width,depth,y,rise,type){
+    const l=hypot(depth/2,rise),a=Math.atan2(rise,depth/2);
+    for(const sign of [-1,1]){
+      b(type,type==='tile'?0xc2a095:0xc9bd9e,0,y+rise/2,sign*depth/4,width,.145,l+.08,a*sign,0,0,width/2.1,l/1.76);
+      for(const x of [-width/2,width/2])
+        line('wood',beam,[x,y-.05,sign*depth/2],[x,y+rise+.12,-sign*.12],.069)
+    }
+    b('wood',oak,0,y+rise+.086,0,width+.29,.115,.115);
+  }
+  function cottage(style){
+    return model(o=>{
+      const {b,pole,line,s}=o;
+      const roofMat=['reed','slate','tile','slate'][style],e=style===3?2.68:1.84;
+      const wood=style===0?0x946748:0x785339;
+      b('stone',0xb7af9c,0,-.264,0,2.77,1.284,2.46,0,0,0,1.8,.52);
+      b(style===3?'stone':'lime',style===0?0xeed6aa:cream,0,(e+.29)/2,0,2.69,e-.23,2.4,0,0,0,1.45,1.1);
+      for(const side of [-1,1]){
+        for(const y of [.34,e-.105]){
+          b('wood',wood,0,y,1.223*side,2.86,.125,.11);
+          b('wood',wood,1.375*side,y,0,.12,.125,2.55)
+        }
+        for(const x of [-1.34,-.42,.42,1.34])b('wood',wood,x,e/2,side*1.231,.115,e+.1,.112);
+        for(let i=0;i<9;i++){
+          b('wood',i%2===0?oak:0xa38160,side*1.35,e+i*.129,0,.11,.13,2.47-i*.269)
+        }
+        b('wood',wood,1.4*side,e+.46,0,.115,1.24,.105);
+        b('wood',wood,1.38*side,e/2,0,.11,e,.11);
+        for(const v of [-1,1])line('wood',wood,[1.403*side,.35,v*1.14],[1.403*side,e-.13,0],.059);
+        for(const x of [-.88,.88]){
+          b('plain',black,x,1.05,1.29*side,.51,.68,.054);
+          b('lit',0xf0af5c,x,1.05,1.323*side,.395,.534,.03);
+          b('wood',wood,x,1.05,1.36*side,.034,.59,.034);
+          b('wood',wood,x,1.05,1.36*side,.46,.045,.03);
+          b('wood',wood,x,.699,1.34*side,.63,.079,.17);
+          for(const j of [-1,1])b('wood',style===1?0x6a846f:oak,x+.319*j,1.06,side*1.29,.168,.63,.048,0,j*.21);
+        }
+      }
+      b('wood',0x604633,0,.755,1.246,.743,1.49,.117);
+      b('wood',0xc39c73,0,.751,1.31,.602,1.43,.058);
+      for(const y of [.32,1.12])b('plain',black,.162,y,1.347,.29,.037,.023);
+      s('metal',gold,-.19,.71,1.38,.074,.074,.074);
+      b('stone',0xddd4c6,0,.055,1.4,1.08,.157,.41);
+      b('wood',wood,0,1.563,1.31,.98,.14,.27);
+      sun(o,0,1.565,1.454,.106);
+      for(const x of [-1.42,-.57,.57,1.42])b('wood',oak,x,e-.212,0,.098,.14,2.94);
+      roof(o,3.35,3.15,e-.1,1.414,roofMat);
+      b('stone',0xd1c7b9,.78,e+.86,-.33,.384,2.21,.38,0,0,0,.32,1.6);
+      b('stone',0xbcb2a2,.78,e+1.933,-.33,.5,.122,.52);
+      if(style===3){
+        b('wood',oak,0,1.76,1.42,2.81,.09,.63);
+        for(let j=0;j<=11;j++)b('wood',wood,-1.34+j*.244,2,1.72,.05,.47,.045);
+        b('wood',wood,0,2.235,1.72,2.8,.063,.078)
+      }
+    })
+  }
+  const styles=[0,1,2,3].map(cottage);
+  function house(x,z,i=0,w=1,enter=false){
+    const y=L.ground(x,z);
+    houses.push({x,z:z-1.33*w,i,w,y,enter});smoke.push([x+.78*w,y+(i===3?4.65:3.81)*w,z-1.66*w]);
+    if(!G.cityPlots.some(h=>h[0]===x&&h[1]===z))solid.push([x,z-1.39*w,1.34*w,1.11*w]);
+  }
+  for(const [x,z,c,i] of G.cityPlots)house(x,z,i);
+  house(13,47,0,1.39,true);house(23,48,1,1.25);house(20.3,56.9,0,1.26);
+  house(145,47,1);house(153,46,0);house(157,56,1);
+  house(82,17,3,1.37,true);house(172,32,1,1.22,true);house(61,92,0,1.17,true);house(194,19,3);
+  house(47,55,3,.94,true);house(49,47,1,.91,true);house(49,51,3,.9,true);house(47,45,2,.97,true);
+  const hay=model(o=>{
+    for(const x of [-1.65,0,1.65])o.b('wood',oak,x,1,0,.116,2.04,.17);
+    for(let i=0;i<8;i++)o.b('wood',oak,0,.25+i*.213,.05,3.55,.069,.082);
+    for(const x of [-.825,.825])o.b('reed',0xd4b761,x,.965,.045,1.44,1.31,.28);
+    roof(o,3.92,1.46,1.922,.73,'slate')
+  });
+  const fence=model(({b})=>{
+    for(const x of [-.847,0,.847])b('wood',oak,x,.32,0,.078,.89,.091,.02,0,x*.077);
+    for(const y of [.24,.57])b('wood',0xb59475,0,y,.048,1.84,.077,.055,0,0,y*.11)
+  });
+  const post=model(o=>{
+    o.pole('wood',oak,0,1.14,0,.097,.079,2.36,8);
+    for(let j=0;j<2;j++)o.b('wood',0xdebe80,j?.16:-.154,1.69-j*.33,0,1.16,.27,.11,0,0,j?.07:-.05);
+    for(const j of [-1,1]){
+      o.line('plain',black,[j*.23,1.525+j*.165,.062],[-j*.52,1.525+j*.165,.062],.015);
+      for(const t of [-1,1])o.line('plain',black,[-j*.396,1.525+j*.165+t*.069,.062],[-j*.52,1.525+j*.165,.062],.016)
+    }
+    sun(o,0,2.08,.093,.162)
+  });
+  put(post,14.55,53,1.02,1.02,.37);put(hay,28,59);put(hay,146,58);put(hay,11.3,52.3,.91,.9,.51);
+  for(const [x,z,a,n] of [[11,48.1,.07,2],[9,57,1.4,3],[18.54,52,-.17,4],[12,57,.28,2],[25,65,.04,10],[141,54,1.16,4],[151,60,.44,5],[21,58,.17,3]]){
+    for(let j=0;j<n;j++)put(fence,x+j*1.72*cos(a),z-j*1.72*sin(a),1,.8+rng()*.29,a)
+  }
+  const pit=model(o=>{
+    for(let j=0;j<10;j++)o.rock('cliff',0xcebaa0,.47*sin(j*.628),.08,.47*cos(j*.628),.31,.24,.31);
+    for(let j=0;j<6;j++)o.line('wood',0x75412b,[.36*sin(j),.13,.36*cos(j)],[-.28*sin(j),.24,-.26*cos(j)],.076);
+    o.rock('lit',0xff7a17,0,.21,0,.59,.24,.63)
+  });
+  // Three intersecting sheets of animated flame with a hot, irregular core.
+  K.materials.flame=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{t:K.time},
+    vertexShader:`
+      varying vec2 pos;
+      void main(){
+        pos=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 pos;
+      uniform float t;
+      float fire(vec2 uv, float k) {
+        float h=uv.y, f=h*h;
+        float flicker=.07*sin(k+t*10.+uv.x*13.)+.08*sin(k+t*4.-h*8.);
+        float bend=(.31*sin(k+7.*h-t*6.)+.17*cos(17.*h-4.*t))*h;
+        float core=(.65+flicker)*(1.-h)-abs(uv.x*2.-1.+bend);
+        return (smoothstep(-.095,.26,core)+.14*smoothstep(-.33,.23,core))*smoothstep(0.,.16,h)*(1.-smoothstep(.48,1.,h));
+      }
+      void main() {
+        vec2 st=pos;
+        float flame=fire(st,1.3)+fire(st+vec2(.19,.12),2.1)*.52+fire(st+vec2(-.18,.19),6.2)*.73;
+        gl_FragColor=vec4(mix(vec3(1.,.112,.003),vec3(1.,.81,.32),smoothstep(.12,1.,flame)),flame*.89);
+      }`
+  });
+  const flame=model(o=>{for(let j=0;j<3;j++)o.part(o.plane,'flame',0xffffff,0,.668,0,.87,1.12,1,0,j*pi/3)});
+
+  const fire=(x,z)=>{put(pit,x,z);fires.push([x,L.ground(x,z),z])};fire(17,55);fire(100,47);fire(116,56);fire(28.6,81);fire(42,31);
+  const bridge=model(({b,pole})=>{
+    b('paving',0xd7d1b4,0,.15,0,8.6,.68,2.97,0,0,0,4,1.5);
+    for(let side of [-1,1]){
+      b('stone',0xc7c1ad,0,.62,1.44*side,7.88,.51,.237,0,0,0,4,.5);
+      for(let j=-4;j<=4;j+=2){
+        b('stone',0xb9b299,j,.26,1.4*side,.49,1.6,.5);
+        b('stone',0xe1d6b7,j,1.08,1.4*side,.58,.11,.57)
+      }
+    }
+  });
+  for(const [x,z] of L.gates)put(bridge,x,z,1,1,0,0);
+  const ruin=model(({b,rock,pole})=>{
+    for(let i=-1;i<2;i+=2){
+      b('stone',0xbab5a5,1.07*i,1.04,0,.64,2.24,1.48);
+      for(let j=0;j<7;j++)rock('cliff',0xada99c,i*(1.2+rng()*1.28),rng()*.7,-rng()*2,1.86,1.75+rng()*2.9,2.72)
+    }
+    b('stone',0xd4c59f,0,2.23,0,2.89,.44,1.84);
+    b('plain',0x0d1213,0,.99,-.61,1.88,2.12,.12);
+    for(let i=0;i<3;i++)b('stone',0x9e9a86,0,.07-i*.053,.44+i*.27,1.84,.19,.3);
+    pole('lit',0xfbc45d,0,2.25,.95,.12,.12,.1,6,pi/2)
+  });
+  const well=model(o=>{
+    o.pole('stone',0xdcd1bb,0,.35,0,.76,.71,.83,12);
+    o.pole('plain',0x1e2523,0,.771,0,.57,.57,.04,12);
+    for(let i of [-1,1])o.b('wood',beam,.67*i,1.2,0,.082,1.52,.092);
+    roof(o,1.82,1.54,1.87,.52,'slate')
+  });
+  for(const p of G.portals){
+    const x=p.x/32,z=p.y/32;
+    if(p.id==='kresnikSewer')put(well,x,z);
+    else if(!houses.some(q=>q.enter&&q.x===x&&abs(q.z+q.w*1.33-z)<.1)){put(ruin,x,z-.56);solid.push([x,z-1.54,1.95,.94])}
+  }
+  const idol=model(o=>{
+    o.pole('wood',oak,0,1.24,0,.33,.31,2.55,8);
+    for(const s of [-1,1]){o.line('plain',black,[.02,2.09,.32],[.225*s,2.17,.23],.039);o.s('lit',gold,s*.114,2,.3,.06,.045,.04)}
+    o.b('wood',oak,0,1.93,.31,.095,.35,.15);sun(o,0,1.18,.34,.27);
+    o.pole('stone',cream,0,.124,0,.69,.58,.32);
+    o.pole('wood',beam,0,2.67,0,.46,.06,.36,8)
+  });
+  put(idol,209,12,1.6);put(idol,59,113,1.19);put(idol,22.94,52.37);put(idol,171,35);
+  for(let i=0;i<11;i++)put(idol,198+6*cos(i*.571),20+5*sin(i*.571),1,1+rng()*.6,-i*.571-pi/2);
+  const banner=model(o=>{o.pole('wood',oak,0,1.45,0,.063,.05,2.96);o.b('plain',0xf9eccd,.38,2.26,0,.73,1.12,.049);sun(o,.38,2.32,.031,.28)});
+  put(banner,109,49);
+  const stall=colour=>model(({b,pole,rock})=>{
+    for(const x of [-.94,.94])for(const z of [-.43,.43])pole('wood',beam,x,1.09,z,.056,.049,2.16,7);
+    for(let i=-3;i<=3;i++){
+      const dye=i%2?colour:0xf1dfbc;
+      b('plain',dye,i*.336,2.182,0,.338,.048,1.56,.158);
+      b('plain',dye,i*.336,1.949,.765,.338,.221,.044)
+    }
+    b('wood',oak,0,.78,0,2.2,.119,1.05);
+    for(let j=0;j<4;j++)b('wood',oak,0,.15+j*.17,.44,2,.157,.056);
+    for(let i=-1;i<=1;i++){
+      b('wood',beam,i*.63,.86,.066,.585,.132,.63);
+      for(let j=0;j<6;j++)rock('plain',[0xcb4734,0xa5ad60,0xe29239][i+1],i*.63+(j%3-1)*.177,.973,.24-.26*(j%2),.162,.172,.182)
+    }
+  });
+  const stalls=[stall(0x456783),stall(0x993627)];
+  const tent=model(({b,pole})=>{for(let i of [-1,1])b('plain',0xffebc3,i*.68,.82,0,.09,2.2,2.63,0,0,i*.68);pole('wood',beam,0,1,1.24,.055,.05,2)});
+  for(const [x,z,red] of [[96,42,1],[103,40,1],[115,55,0],[122,53,0],[40,53,1],[46,57,0],[51,52,1]]){
+    if(x<90){put(stalls[red],x,z,.88,.93);continue}
+    put(tent,x,z-.69,.88,.97);monuments.at(-1).tint=red?0xb54733:0x39628f;
+    if(x>90){put(banner,x+1.22,z);monuments.at(-1).tint=red?0xc04531:0x4c79be}
+  }
+  const wheel=model(({line,part,b})=>{
+    for(let a=0;a<pi;a+=pi/6)line('wood',beam,[0,1.12*cos(a),1.12*sin(a)],[0,-1.12*cos(a),-1.12*sin(a)],.052);
+    for(let a=0;a<pi*2;a+=pi/8)b('wood',oak,0,1.11*cos(a),1.11*sin(a),.62,.27,.09,a);
+    for(let x of [-.23,.23])part(new T.TorusGeometry(1.03,.071,6,22),'wood',oak,x,0,0,1,1,1,0,pi/2)
+  });
+  const coffer=model(o=>{
+    o.b('wood',0xe7be89,0,.27,0,.96,.62,.65);
+    for(const x of [-.36,.36])o.b('metal',0x514839,x,.3,0,.08,.622,.69);
+    o.b('metal',gold,0,.37,.352,.17,.19,.052);
+    o.b('metal',gold,0,.48,0,1,.052,.7)
+  });
+  const circle=model(o=>{for(let j=0;j<5;j++)o.rock('cliff',0xd6d0bb,1.19*sin(j*1.257),.56,1.19*cos(j*1.257),.56,1.43,.71)});
+  const siteShapes={shrine:idol,stones:circle,wreck:wheel,hut:hay,tower:post,idol,apiary:coffer,camp:pit,bones:circle,fire:pit};
+  for(const s of G.exploreSites)put(siteShapes[s.type],s.x/32,s.y/32);
+  const thickWalls=model(o=>o.b('stone',0xbbbdad,0,.5,0,1,1,1));
+  const slabs=model(o=>o.b('wood',0xc6a47b,0,.5,0,1,1,1));
+  const floor=model(o=>o.b('paving',0xbeae90,0,-.1,0,1,.2,1,0,0,0,11,7));
+  const woodFloor=model(o=>o.b('wood',0xd4b88e,0,-.1,0,1,.2,1,0,0,0,9,7));
+  const boulder=model(o=>o.rock('cliff',0xaaa79c,0,0,0,1,1,1));
+  const spike=model(o=>o.pole('metal',0x77bbc8,0,.52,0,.32,.001,1.5,6));
+  const table=model(o=>{o.b('wood',oak,0,.78,0,2.72,.15,.93);for(const x of [-1.11,1.11])o.b('wood',beam,x,.35,0,.17,.77,.77)});
+  function interior(id,t){
+    const cave=['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica','shadowMaze'].includes(id);
+    add(cave?floor:woodFloor,15,0,9.7,0,27,1,15.2);
+    if(id==='shadowMaze'){
+      const m=G.MAZE,w=m.wall/32,dx=m.cw/32,dz=m.ch/32;
+      for(let j=0;j<m.rows;j++)for(let i=0;i<m.cols;i++){
+        const cell=G.mazeCells[j][i],x=m.x/32+i*dx,z=m.y/32+j*dz;
+        if(cell.w[0])add(thickWalls,x+dx/2,0,z,0,dx+w,.92,w);
+        if(cell.w[3])add(thickWalls,x,0,z+dz/2,0,w,.92,dz+w);
+        if(i===m.cols-1)add(thickWalls,x+dx,0,z+dz/2,0,w,.92,dz+w);
+        if(j===m.rows-1)add(thickWalls,x+dx/2,0,z+dz,0,dx+w,.92,w)
+      }
+    }else{
+      const mat=cave?thickWalls:slabs;
+      add(mat,15,0,2.24,0,27.7,3.37,.54);
+      for(const side of [-1,1])add(mat,15+13.63*side,0,9.71,0,.61,2.15,15.6);
+      if(cave){
+        const d=rand(439+id.length);
+        for(let k=0;k<52;k++){
+          const x=k<24?2+k*1.16:k%2?1.31:28.7,z=k<24?2.18:3+(k-24)*.51;
+          add(boulder,x,.9,z,k,1.76,1+d()*4,1.82);
+          if(k%2===0)add(spike,x,.2,z+.49,k,.82,1.6*d(),.76,id==='velesCave'?0xa597ff:0x9ef8ff)
+        }
+        if(id==='trollMine'||id==='kresnikSewer')for(const x of [6,12,18,24]){
+          add(slabs,x,0,3.3,0,.32,3.78,.41);add(slabs,x,3.5,3.3,0,6,.35,.54)
+        }
+        if(id==='ajdTomb'||id==='matjazCave')for(const x of [6,11,16,21])add(thickWalls,x,0,4,0,1.44,1.15,2.46);
+      }else{
+        for(let x=3;x<28;x+=4){
+          add(slabs,x,0,2.67,0,.23,3.61,.3);add(table,x,0,3.59);
+          add(id==='elfLodge'?spike:coffer,x,.88,3.6,0,.72)
+        }
+        if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])add(idol,x,0,4.6,0,1.38);
+        if(id==='riverMill')add(wheel,6,1.34,4.9,pi/2,1.27,1.27,1.27,0xffffff,t*.4)
+      }
+      for(const x of [6,14,23]){add(pit,x,0,5.1);firelight(x,0,5.1,t)}
+    }
+    const goal=id==='shadowMaze'?G.mazeCenter(...G.MAZE.goal):{x:615,y:300};
+    const exit=id==='shadowMaze'?G.mazeCenter(...G.MAZE.start):{x:480,y:545};
+    add(coffer,goal.x/32,0,goal.y/32,0,1,1,1,G.state.chests[id]?0x5b5445:0xfff1bc);
+    add(shade,goal.x/32,.012,goal.y/32,0,1.7,1.2,1);
+    add(slabs,exit.x/32,-.05,exit.y/32,0,1.6,.11,.98,0xffd18c);
+    return {goal,exit}
+  }
+  function firelight(x,y,z,t){
+    add(flame,x,y,z,t*.34,1,1+.077*sin(11*t)+.048*cos(t*19),1);
+    add(glow,x,y+.55,z,0,2.3,2.3,1)
+  }
+  function draw(see,occluded,t){
+    for(const h of houses){
+      const {x,z,y,w,i}=h;
+      if(!see(x,z,3)||occluded(x,z,1.97*w,3.58*w))continue;
+      add(styles[i],x,y-.055,z,0,w);
+      add(shade,x,y+.024,z,0,5.23*w,4.88*w,1)
+    }
+    for(const o of monuments){
+      if(!see(o.x,o.z,3)||occluded(o.x,o.z,o.shape===hay?1.86:stalls.includes(o.shape)||o.shape===tent?1.44:.72,2.31))continue;
+      add(o.shape,o.x,o.y,o.z,o.a,o.w,o.h,o.depth,o.tint)
+    }
+    if(see(59,90,3))add(wheel,59.24,L.ground(61,92)+1.08,90.68,0,1,1,1,0xffffff,t*.51);
+    for(const [x,y,z] of fires)if(see(x,z,1))firelight(x,y,z,t)
+  }
+  function wall(x,z,r){return solid.some(([u,v,w,h])=>abs(x-u)<w+r&&abs(z-v)<h+r)}
+  return {draw,wall,interior,fires,smoke,coffer,footprints:houses.map(h=>[h.x,h.z])}
+};

@@ -1,0 +1,120 @@
+// Shared construction and rendering tools. One world unit is one 32 px cell.
+window.Dolina = {};
+Dolina.kit = function (scene) {
+  const T=THREE, V=T.Vector3, color=c=>new T.Color(c), pi=Math.PI;
+  const rand=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const sat=x=>Math.min(1,Math.max(0,x));
+  const ease=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)};
+  const loader=new T.TextureLoader(),maps={},materials={},time={value:0};
+  function map(id) {
+    if(!maps[id]){
+      const tex=loader.load(window.mahEmbedded?.[id] || 'assets/materials/'+id+'.webp',undefined,()=>console.warn('Material: '+id));
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
+      if(!id.endsWith('-n'))tex.colorSpace=T.SRGBColorSpace;
+      maps[id]=tex;
+    }
+    return maps[id]
+  }
+  function paint(id,c=0xffffff,normal=false) {
+    const p={vertexColors:true,color:c};
+    if(id)p.map=map(id);
+    if(normal){p.normalMap=map(id+'-n');p.normalScale=new T.Vector2(.65,.65)}
+    return new T.MeshLambertMaterial(p)
+  }
+  materials.plain=paint();
+  for(const key of ['wood','stone','slate','tile','reed','cliff','bark','lime','paving']){
+    materials[key]=paint(key,0xffffff,['wood','slate','reed','stone','cliff'].includes(key));
+  }
+  materials.lit=new T.MeshBasicMaterial({vertexColors:true});
+  materials.metal=new T.MeshStandardMaterial({roughness:.36,metalness:.22,vertexColors:true});
+  // A soft sky rim keeps metal readable even when the sun is behind the actor.
+  materials.metal.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+      float edge = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.);
+      outgoingLight += vec3(.34,.38,.42) * edge + vec3(.02,.024,.026);
+      #include <opaque_fragment>`)
+  };
+  function canvas(w,h,draw) {
+    const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
+  }
+  const fade=canvas(64,64,c=>{const g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.38,'#ffffff8a');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,64,64)});
+  materials.shade=new T.MeshBasicMaterial({color:0x15120c,map:fade,transparent:true,opacity:.83,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  materials.glow=new T.MeshBasicMaterial({color:0xff9a34,map:fade,transparent:true,opacity:.47,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  // Combine parts of a model once, then instance visible copies across the valley.
+  const box=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,10,7),plane=new T.PlaneGeometry(),poly=new T.IcosahedronGeometry(.5,1);
+  function model(build) {
+    const lists=new Map(),tmp=new T.Object3D();
+    function part(shape,m,col,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0,u=1,v=1){
+      let g=shape.index?shape.toNonIndexed():shape.clone();
+      tmp.position.set(x,y,z);tmp.scale.set(w,h,d);
+      if(rx instanceof T.Quaternion)tmp.quaternion.copy(rx);
+      else tmp.rotation.set(rx,ry,rz,'YXZ');
+      tmp.updateMatrix();g.applyMatrix4(tmp.matrix);
+      const n=g.attributes.position.count,cc=color(col),rgb=new Float32Array(3*n);
+      for(let i=0;i<n;i++)cc.toArray(rgb,i*3);
+      g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      const uv=g.attributes.uv;
+      if(u!==1||v!==1)for(let i=0;i<n;i++)uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);
+      if(!lists.has(m))lists.set(m,[]);lists.get(m).push(g);
+    }
+    const b=(...a)=>part(box,...a),s=(...a)=>part(ball,...a),rock=(...a)=>part(poly,...a);
+    function pole(m,c,x,y,z,r,top,h,n=9,rx=0,ry=0,rz=0){part(new T.CylinderGeometry(top,r,h,n),m,c,x,y,z,1,1,1,rx,ry,rz)}
+    function line(m,c,a,b,r,t=r,n=6){
+      const start=new V(...a),end=new V(...b),mid=start.clone().lerp(end,.5),dir=end.sub(start);
+      pole(m,c,mid.x,mid.y,mid.z,r,t,dir.length(),n,new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.normalize()))
+    }
+    build({b,s,rock,pole,line,part,plane});
+    return [...lists].map(([m,gs])=>{
+      const g=gs.length===1?gs[0]:T.mergeGeometries(gs);
+      if(!g||!materials[m])throw Error('Model '+m);
+      return {g,m}
+    })
+  }
+  const shade=model(({part,plane})=>part(plane,'shade',0xffffff,0,.025,0,1,1,1,-pi/2));
+  const glow=model(({part,plane})=>part(plane,'glow',0xffffff,0,0,0));
+  const batches=new Map(),tmp=new T.Object3D(),tmpC=new T.Color(),up=new V(0,1,0);
+  function begin(){for(const b of batches.values())b.n=0}
+  function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
+    tmp.position.set(x,y,z);tmp.scale.set(size,sy,sz);tmp.rotation.set(rx,angle,rz,'YXZ');tmp.updateMatrix();
+    put(shape,tmp.matrix,tint)
+  }
+  function put(shape,matrix,tint=0xffffff){
+    for(const entry of shape){
+      let b=batches.get(entry);
+      if(!b){b={n:0,cap:0};batches.set(entry,b)}
+      if(b.n===b.cap){
+        const prev=b.mesh;b.cap=Math.max(8,b.cap*2);
+        const mesh=new T.InstancedMesh(entry.g,materials[entry.m],b.cap);
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        mesh.setColorAt(0,tmpC.set(0xffffff));
+        mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+        if(prev){
+          mesh.instanceMatrix.array.set(prev.instanceMatrix.array);
+          mesh.instanceColor.array.set(prev.instanceColor.array);
+          scene.remove(prev);prev.dispose()
+        }
+        mesh.frustumCulled=false;
+        mesh.castShadow=!['glow','shade','lit','flame','grass','field','flower','distant'].includes(entry.m);
+        mesh.receiveShadow=!['glow','shade','lit','flame'].includes(entry.m);
+        b.mesh=mesh;scene.add(mesh)
+      }
+      b.mesh.setMatrixAt(b.n,matrix);b.mesh.setColorAt(b.n++,tmpC.set(tint));
+    }
+  }
+  function end(){
+    for(const {mesh,n} of batches.values()){
+      mesh.visible=n>0;mesh.count=n;
+      if(!n)continue;
+      for(const [a,k] of [[mesh.instanceMatrix,16],[mesh.instanceColor,3]]){
+        a.clearUpdateRanges();a.addUpdateRange(0,n*k);a.needsUpdate=true
+      }
+    }
+  }
+  function dispose(){
+    for(const [entry,{mesh}] of batches){entry.g.dispose();mesh.dispose()}
+    for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
+    for(const t of Object.values(maps))t.dispose()
+  }
+  return {T,V,pi,sat,ease,rand,color,model,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
+};

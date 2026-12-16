@@ -1,0 +1,177 @@
+// Playwright integration test. Only this browser's script response gets a test adapter.
+// Start the static site first. Override the URL with MAH_URL if needed.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {chromium}=require('playwright');
+const browser=await chromium.launch({headless:true,executablePath:process.env.MAH_CHROMIUM||undefined,
+  args:['--enable-unsafe-swiftshader']});
+const url=process.env.MAH_URL||'http://127.0.0.1:8123/index.html';
+const src=readFileSync(new URL('../js/game.js',import.meta.url),'utf8');
+const errors=[];
+const setup=async(page,webgl=true)=>{
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',e=>{if(e.type()==='error'&&!(e.text().includes('WebGL')&&!webgl))errors.push(e.text().slice(-300))});
+  await page.addInitScript(active=>{
+    localStorage.setItem('mah-graphics','eco');
+    if(!active){
+      const ctx=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(k,...args){return k.startsWith('webgl')?null:ctx.call(this,k,...args)}
+    }
+  },webgl);
+  await page.route('**/js/game.js',route=>route.fulfill({contentType:'application/javascript',body:
+    src.replace('load();buildWorld();', 'window.test={game,get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
+  }));
+  await page.goto(url);
+  await page.waitForSelector('#mainMenu:not(.hidden)',{timeout:45000});
+};
+try{
+  const p=await browser.newPage({viewport:{width:720,height:460}});
+  await setup(p);
+  assert(await p.evaluate(()=>window.mahGraphics?.stats().textures>12),'WebGL scene did not load '+errors);
+  await p.click('#settingsBtn');
+  assert.equal(await p.inputValue('.display-controls select'),'eco');
+  await p.click('#panelClose');
+  await p.click('#continueBtn');
+  await p.keyboard.press('i');
+  assert(await p.evaluate(()=>document.body.classList.contains('bag-open')));
+  await p.click('#bagClose');
+  await p.keyboard.press('m');
+  assert(await p.evaluate(()=>test.game.map));
+  await p.click('#closeMap');
+  await p.keyboard.down('w');
+  await p.waitForFunction(()=>test.game.state.y<57*32-1);
+  await p.keyboard.up('w');
+  console.log('PASS menu, settings, WebGL, keyboard movement, map, inventory');
+  const results=await p.evaluate(()=>{
+    const t=window.test,G=t.game,S=()=>G.state,$=id=>document.getElementById(id);
+    const ok=(v,m)=>{if(!v)throw Error(m+' at quest '+S().quest+' / '+S().scene)};
+    function warp(x,y){S().x=x;S().y=y;t.nearest()}
+    function approach(o,kind){
+      for(const r of [30,39,48,22,12,53,4])for(let i=0;i<32;i++){
+        const a=i*Math.PI/16,x=o.x+r*Math.sin(a),y=o.y+r*Math.cos(a);
+        if(t.solidAt(x,y))continue;
+        warp(x,y);
+        if(kind?G.target?.kind===kind:G.target?.o===o)return
+      }
+      throw Error('Cannot interact with '+(kind||o.id)+' at '+o.x/32+','+o.y/32)
+    }
+    function finish(){
+      for(let j=0;G.dialogue&&j<12;j++)t.interact();
+      ok(!G.dialogue,'dialogue still open');
+      if(!$('questReward').classList.contains('hidden'))$('rewardBtn').click()
+    }
+    function use(o,kind){
+      approach(o,kind);t.interact();finish()
+    }
+    function talk(id,q){
+      use(G.npcs.find(n=>n.id===id));ok(S().quest===q,'expected quest '+q+' after '+id)
+    }
+    function slay(id,q){
+      const e=G.enemies.find(a=>a.id===id);
+      ok(e&&!e.dead,'boss missing '+id);
+      warp(e.x,e.y+32);S().dir=-Math.PI/2;
+      for(let i=0;i<120&&!e.dead;i++)t.attackHit();
+      ok(e.dead&&S().quest===q,'boss '+id);finish()
+    }
+    function gather(type,n){
+      const nodes=G.resources.filter(o=>o.type===type&&!S().harvested[o.id]).slice(0,n);
+      ok(nodes.length===n,'missing '+type);
+      for(const o of nodes){
+        for(let i=0;i<12&&!S().harvested[o.id];i++)t.applyAction({o});
+        ok(S().harvested[o.id],'harvest '+o.id);finish()
+      }
+    }
+    let timer=performance.now();
+    function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
+    ok(G.portals.length===15&&t.mazeReachable(),'maze or portal count');
+    // Flood-fill the outdoor collision grid at quarter-tile resolution. Keep candidates
+    // only if a player can actually stand there and choose the correct interaction.
+    const stride=G.WW*4,cells=stride*G.WH*4,seen=new Uint8Array(cells),reachable=[];
+    function visit(i){
+      if(seen[i]||i<0||i>=cells)return;
+      seen[i]=1;
+      const x=i%stride,y=Math.floor(i/stride);
+      if(x>=4&&x<stride-4&&y>=4&&y<G.WH*4-4&&!t.solidAt(x*8,y*8))reachable.push(i)
+    }
+    visit(stride*228+68);
+    for(let i=0;i<reachable.length;i++){
+      const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
+    }
+    const failures=[];
+    for(const o of [...G.portals,...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
+      const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
+      if(!reachable.some(i=>{
+        const x=i%stride*8,y=Math.floor(i/stride)*8;
+        if(Math.abs(x-o.x)>=55||Math.abs(y-o.y)>=55)return false;
+        warp(x,y);return special?G.target?.kind===special:G.target?.o===o
+      }))failures.push(special||o.id)
+    }
+    ok(!failures.length,'no connected interaction cell '+failures.join(', '))
+    for(const portal of G.portals){
+      use(portal);ok(S().scene===portal.id,'enter '+portal.id);
+      draw();
+      const maze=portal.id==='shadowMaze',goal=maze?G.mazeCenter(...G.MAZE.goal):{x:615,y:300};
+      const exit=maze?G.mazeCenter(...G.MAZE.start):{x:480,y:523};
+      warp(goal.x,goal.y);ok(G.target?.kind==='chest'&&!t.solidAt(goal.x,goal.y),'chest '+portal.id);
+      if(maze){t.interact();finish();ok(S().inventory.sunShield&&S().inventory.goldScimitar,'maze treasure')}
+      warp(exit.x,exit.y);ok(G.target?.kind==='exit','exit '+portal.id);
+      t.interact();ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
+    }
+    for(const site of G.exploreSites)approach(site);
+    for(const k of Object.keys(t.shops)){
+      use(G.npcs.find(o=>o.id===k));
+      ok(!$('shopOverlay').classList.contains('hidden'),'shop '+k);
+      $('closeShop').click()
+    }
+    talk('mira',1);talk('grub',2);talk('nib',3);
+    gather('berry',5);gather('rock',3);talk('mira',5);
+    use(G.standard,'standard');slay('boglug',7);talk('mira',9);
+    talk('lada',10);gather('flower',6);
+    use(G.portals.find(o=>o.id==='velesCave'));warp(615,300);t.interact();finish();
+    warp(480,523);t.interact();talk('lada',13);talk('bor',14);gather('rock',5);
+    for(let i=0;i<3;i++){
+      G.loot.unshift({item:'scrap',id:'test'+i,n:1,x:S().x,y:S().y,scene:'world',bob:0});
+      t.nearest();t.interact()
+    }
+    ok(S().quest===15,'last buckle did not advance story');
+    talk('bor',16);talk('radovan',17);use(G.perunShrine,'perun');
+    ok(G.weather==='storm','storm');draw();
+    t.saveSlot(1);t.loadSlot(1);slay('gromovnik',19);
+    talk('radovan',20);talk('miller',21);gather('tree',3);gather('mushroom',4);
+    use(G.riverAltar,'river');ok(G.weather==='rain','rain');draw();
+    slay('povodni',24);talk('miller',25);
+    ok(S().inventory.dragonSword&&S().inventory.waterPearl&&S().inventory.runeSword,'rewards');
+    const boss=G.enemies.find(o=>o.id==='lesnik');t.kill(boss);finish();
+    ok(S().worldBosses.lesnik,'elite');
+    t.saveSlot(2);t.loadSlot(2);
+    const relic=G.loot.find(o=>o.item==='lesnikHeart');ok(relic,'lost relic');use(relic);
+    ok(S().inventory.lesnikHeart===1,'pickup relic');
+    t.saveSlot(3);t.loadSlot(3);
+    ok(!G.loot.some(o=>o.item==='lesnikHeart')&&S().quest===25,'duplicate relic or lost quest');
+    return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
+  });
+  console.log('PASS portals, sites, shops, quest, resources and connected cells',results);
+  await p.close();
+  const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await setup(mobile);
+  await mobile.tap('#continueBtn');
+  await mobile.waitForFunction(()=>!test.game.menu);
+  const position=await mobile.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const start=test.game.state.y,button=document.querySelector('[data-key="w"]');
+    button.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}));
+    test.updatePlayer(.03);
+    button.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',bubbles:true}));
+    return [rect('#minimapOpen').top>=rect('.top-actions').bottom,rect('#vitals').top>=rect('.mobile-controls').bottom,test.game.state.y<start&&!test.game.keys.w]
+  });
+  assert.deepEqual(position,[true,true,true]);
+  await mobile.close();console.log('PASS touch movement, portrait controls');
+  const low=await browser.newPage();
+  await setup(low,false);
+  assert(await low.evaluate(()=>!window.mahGraphics&&!!document.querySelector('#game')&&!document.body.classList.contains('three')));
+  await low.click('#continueBtn');await low.keyboard.down('w');await low.waitForFunction(()=>test.game.state.y<57*32-1);
+  await low.close();console.log('PASS 2D fallback without WebGL');
+  assert.deepEqual(errors,[]);
+}finally{await browser.close()}
