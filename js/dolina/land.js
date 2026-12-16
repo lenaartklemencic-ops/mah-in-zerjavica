@@ -10,22 +10,33 @@ Dolina.paths=(()=>{
     [[62,49.5],[63,55],[62.1,66],[62,74.1],[63.2,83.5],[62.2,89.3],[62.9,93.7],[61.3,101.2],[63.3,109],[62,115]],
     [[58.6,94],[62.9,93.7],[66,94.9],[72,93]],
     [[146,35],[154,35.9],[161.5,34.4],[169,35.7],[181,35.1],[188,35.9]],
-    [[169,35.7],[170.8,42],[169,49.3]],[[150,46],[151,49.5],[149.8,54],[151,58]]
+    [[169,35.7],[170.8,42],[169,49.3]],[[150,46],[151,49.5],[149.8,54],[151,58]],
+    [[76.6,17.8],[79,18.9],[82,18.8],[86.6,18.2],[90.8,14.4]],
+    [[90.8,14.4,7.23],[91,12.4,8.52],[91,11,9.42],[91,10.3,9.42]],
+    [[76.5,23],[79,22.3],[81.3,21.6],[85,21.9],[87,23.2],[90.6,23.4]],
+    [[90.8,14.4,7.23],[93.5,17.4,9.57],[98,19.65,12.48],[103.2,17.5,15.77],
+      [103.3,15.6,16.79],[99.9,14.9,18.45],[95.7,14.4,20.23],[96.2,11.9,21.14],[99.96,10.6,22.15]],
+    [[151,58],[149.5,63.4],[153,68.6],[155,72.1],[153,78]]
   ];
-  const bins=new Map(),lines=[];
+  const bins=new Map(),lines=[],grades=new Map(),climbs=[];
   for(const [j,route] of routes.entries()){
     const points=[],radius=j===0?1.13:j===3?.92:.81;lines.push(points);
+    if(route[0].length===3)climbs.push(points);
     for(let i=1;i<route.length;i++){
       const a=route[Math.max(i-2,0)],b=route[i-1],c=route[i],d=route[Math.min(i+1,route.length-1)];
       const steps=Math.ceil(Math.hypot(b[0]-c[0],b[1]-c[1])*2);
       for(let k=i===1?0:1;k<=steps;k++){
         const t=k/steps;
-        const [x,z]=b.map((v,q)=>v+.5*t*(c[q]-a[q]+t*(2*a[q]-5*v+4*c[q]-d[q]+t*(3*v-a[q]-3*c[q]+d[q]))));
-        points.push([x,z]);
+        const [x,z,h]=b.map((v,q)=>v+.5*t*(c[q]-a[q]+t*(2*a[q]-5*v+4*c[q]-d[q]+t*(3*v-a[q]-3*c[q]+d[q]))));
+        points.push([x,z,h]);
         for(let u=Math.floor((x-2.6)/4);u<=Math.floor((x+2.6)/4);u++)for(let v=Math.floor((z-2.6)/4);v<=Math.floor((z+2.6)/4);v++){
           const key=u+64*v;
           if(!bins.has(key))bins.set(key,[]);
           bins.get(key).push(x,z,radius)
+          if(h!==undefined){
+            if(!grades.has(key))grades.set(key,[]);
+            grades.get(key).push(x,z,h)
+          }
         }
       }
     }
@@ -49,11 +60,27 @@ Dolina.paths=(()=>{
     ctx.lineWidth=width;ctx.strokeStyle=border;ctx.stroke();
     ctx.lineWidth=width*.63;ctx.strokeStyle=fill;ctx.stroke();ctx.restore()
   }
-  return {distance,ink}
+  // Interpolate elevation along the very same switchbacks inked on both maps.
+  // Blend into the existing rock faces outside the walking corridor.
+  function grade(x,z,base){
+    const pts=grades.get(Math.floor(x/4)+64*Math.floor(z/4));
+    if(!pts)return base;
+    let weight=0,total=0;
+    for(let i=0;i<pts.length;i+=3){
+      const sq=(x-pts[i])**2+(z-pts[i+1])**2;
+      if(sq>=5.29)continue;
+      const w=(1-sq/5.29)**6;
+      weight+=w;total+=pts[i+2]*w
+    }
+    const f=Math.min(1,weight/.31);
+    return weight?base+(total/weight-base)*f*f*(3-2*f):base
+  }
+  return {distance,ink,grade,climbs}
 })();
 Dolina.land = function (K,G,scene) {
   const {T,V,rand,sat,ease,pi,model,add,materials,map,time,canvas,color,shade}=K;
   const {WW,WH,riverCenter}=G, {sin,cos,hypot,floor,abs,max,min}=Math;
+  const wild=Dolina.wilds;
   const gates=G.bridges;
   const nearBridge=(x,z)=>gates.some(([cx,cz])=>abs(z-cz)<1.55 && abs(x-cx)<4.4);
   function shore(x,z){
@@ -74,10 +101,10 @@ Dolina.land = function (K,G,scene) {
     const d=shore(x,z), ridge=ease(37,13,z)*ease(60,77,x)*ease(126,101,x);
     const hills=.22*sin(x*.38+z*.27)+.14*sin(z*.51)+.12*cos(x*.73-z*.13)+.03*sin(z*2+x);
     const level=1-ease(0,6,max(0,10-x,x-52,41-z,z-65));
-    const shelf=ease(3.2,6.6,hypot(x-82,z-15.67));
     const surface=ease(-1,1.8,d)*(.82+hills*(1-level*.87)+ridge*(1.9+1.2*sin(x*.33)+.45*sin(z*.77)))-.41;
-    const ledge=ridgeHeight(x,z);
-    return ledge+3.13+(max(surface,min(.105,(d-.33)*.15))-3.13)*shelf;
+    const base=ridgeHeight(x,z)+max(surface,min(.105,(d-.33)*.15)),bog=wild.bog(x,z);
+    if(bog)return base+(wild.mireLevel(x,z)-base)*bog;
+    return wild.mountain(x,z,base);
   }
   const ground=(x,z)=>nearBridge(x,z)?.51:height(x,z);
   function road(x,z){
@@ -90,8 +117,8 @@ Dolina.land = function (K,G,scene) {
     const mat=new T.MeshLambertMaterial({map:map('meadow'),vertexColors:true});
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{dirt:{value:trail},stone:{value:map('paving')},rocks:{value:map('cliff')}});
-      s.vertexShader='attribute vec3 masks; varying vec3 vMasks;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMasks=masks;');
-      s.fragmentShader='uniform sampler2D dirt,stone,rocks; varying vec3 vMasks;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      s.vertexShader='attribute vec3 masks; attribute vec2 zone; varying vec2 vZone; varying vec3 vMasks;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMasks=masks; vZone=zone;');
+      s.fragmentShader='uniform sampler2D dirt,stone,rocks; varying vec2 vZone; varying vec3 vMasks;\n'+s.fragmentShader.replace('#include <map_fragment>',`
         vec3 meadow=texture2D(map,vMapUv).rgb;
         vec3 path=texture2D(dirt,vMapUv*1.36).rgb*vec3(2.5,2.1,1.68);
         vec3 stonePath=texture2D(stone,vMapUv*1.7).rgb;
@@ -99,6 +126,18 @@ Dolina.land = function (K,G,scene) {
         float gravel=smoothstep(.15,.83,vMasks.x+.6*path.g-.07);
         vec3 ground=mix(meadow*vec3(.76,1.54,.79),mix(path,stonePath,vMasks.y),gravel);
         diffuseColor.rgb*=mix(ground,cliff*vec3(.84,.94,1.04),vMasks.z);
+        // Fresh snow settles on upward faces, showing blue rock at the breaks.
+      `).replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float ice=vZone.x;
+        float frost=smoothstep(.04,.62,ice);
+        float crust=clamp(.65+.57*cliff.g+.17*path.g,.55,1.);
+        vec3 snowColor=mix(vec3(.48,.62,.75),vec3(.88,.94,1.),smoothstep(.2,.94,ice))*crust;
+        vec3 track=mix(snowColor,vec3(.29,.265,.215)*(.61+path.g),.77*gravel);
+        diffuseColor.rgb=mix(diffuseColor.rgb,track,frost);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.236,.192,.142)*(.78+path.g),.64*gravel*min(1.,ice*3.));
+        vec3 peat=mix(vec3(.091,.078,.041),vec3(.17,.18,.064),smoothstep(.04,.22,meadow.g));
+        diffuseColor.rgb=mix(diffuseColor.rgb,peat*(.69+.87*path.g),vZone.y*.91);
       `)
     };
     const holder=new T.Group();scene.add(holder);
@@ -106,19 +145,23 @@ Dolina.land = function (K,G,scene) {
     for(let oz=0;oz<WH;oz+=16)for(let ox=0;ox<WW;ox+=16){
       const sizeX=min(16,WW-ox),sizeZ=min(16,WH-oz);
       const geo=new T.PlaneGeometry(sizeX,sizeZ,sizeX*2,sizeZ*2).rotateX(-pi/2).translate(ox+sizeX/2,0,oz+sizeZ/2);
-      const {position:p,uv}=geo.attributes,colors=[],masks=[];
+      const {position:p,uv}=geo.attributes,colors=[],masks=[],zones=[];
       for(let i=0;i<p.count;i++){
         const x=p.getX(i),z=p.getZ(i),h=height(x,z),d=shore(x,z);
         const village=ease(1,0,max((abs(x-41)-7)/3,(abs(z-53)-9)/3));
-        const steep=x<58&&z<44&&z>17?ease(.5,1.39,abs(height(x,z+.41)-height(x,z-.41))):0;
-        const ice=x<58?steep*.26:ease(1.7,4.7,h),bank=ease(1.2,-.18,d);
+        const alpine=wild.snow(x,z),bog=wild.bog(x,z);
+        const steep=alpine||x<58&&z<44&&z>17?ease(.46,1.39,hypot(height(x,z+.41)-height(x,z-.41),height(x+.41,z)-height(x-.41,z))):0;
+        const ice=x<58?steep*.26:ease(1.7,4.7,h)*(1-.81*alpine),bank=ease(1.2,-.18,d);
         const heath=ease(113,131,x)*ease(59,73,z);
         const brightness=(1+.22*sin(x*.82+z*.36)+.18*cos(z*1.27-x*.42))*(.94+.14*sin(x*.3+z*.43));
         colors.push(brightness*(1+heath*.07+ice*1.9),brightness*(1-heath*.25+ice*1.85),brightness*(.94+heath*.19+ice*2.15));
         masks.push(max(road(x,z),bank,village*.78),village,max(x<58?steep:ease(1,2.4,h)*.88,bank*.54));
-        p.setY(i,h);uv.setXY(i,x/4,z/4+steep*h*.16);
+        zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog);
+        p.setY(i,h);
+        uv.setXY(i,x/4+(alpine?.17*h:0),z/4+(alpine?.23*h:steep*h*.16));
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('masks',new T.Float32BufferAttribute(masks,3));
+      geo.setAttribute('zone',new T.Float32BufferAttribute(zones,2));
       geo.computeVertexNormals();geo.computeBoundingSphere();
       const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;holder.add(mesh);
       // Airborne mesh reuses every second row/column and the same GPU attributes.
@@ -280,7 +323,10 @@ Dolina.land = function (K,G,scene) {
       }
       float glitter=pow(max(0.,dot(R,sunlight)),320.)*.96+pow(max(0.,dot(R,sunlight)),25.)*.14;
       vec3 lake=outgoingLight*vec3(.011,.096,.084)*(1.+.63*ripple.y);
-      outgoingLight=mix(lake,reflectedSky,fresnel)+vec3(2.4,1.66,.93)*glitter*sunPower*(1.-cloudy);
+      float marsh=smoothstep(141.,151.,wp.x)*smoothstep(70.,80.,wp.z)*(1.-smoothstep(210.,215.,wp.x))*(1.-smoothstep(119.,124.,wp.z));
+      lake=mix(lake,outgoingLight*vec3(.017,.046,.032)*(1.+ripple.y*.72),marsh);
+      reflectedSky=mix(reflectedSky,reflectedSky*vec3(.55,.82,.65),marsh);
+      outgoingLight=mix(lake,reflectedSky,fresnel)+vec3(2.4,1.66,.93)*glitter*(1.-.82*marsh)*sunPower*(1.-cloudy);
       #include <opaque_fragment>`)
   };
   water.position.set(WW/2,0,WH/2);water.receiveShadow=true;scene.add(water);
@@ -288,7 +334,7 @@ Dolina.land = function (K,G,scene) {
     reservoir?.dispose();reservoir=null;reflected.value=null;blend.value=0;reflectionActive=false;
   }
   function reflectWater(renderer,cam,quality,x,z,now){
-    const d=shore(x,z);
+    const d=Dolina.wilds.bog(x,z)>.48?0:shore(x,z);
     if(quality<2||!water.visible||d>10){
       if(reservoir)releaseWater();
       return
@@ -588,6 +634,7 @@ Dolina.grove = function(K,G,L){
         const u=i+dice(),v=j+dice(),a=dice()*6.28,scale=.48+dice()*.85,type=dice();
         if(u>33&&u<49&&v>43&&v<64&&type>.08)continue;
         if(G.bridgeRoad(u,v)||L.shore(u,v)<.62)continue;
+        if(Dolina.wilds.bog(u,v)>.18||Dolina.wilds.snow(u,v)>.24)continue;
         const path=L.road(u,v);
         if(path>.21&&type>.075)continue;
         if(u>29&&u<52&&v>39&&v<67&&G.cityPlots.some(([hx,hz])=>abs(hx-u)<1.56&&v>hz-2.7&&v<hz+.52))continue;
@@ -611,6 +658,7 @@ Dolina.grove = function(K,G,L){
     trees=all.filter(t=>(t.u-x)**2+(t.v-z)**2<(dist+17)**2)
   }
   const {WH,WW}=G;
+  const winter=Dolina.winterTrees(K,fan);
   function draw(x,z,quality,dist,see,occluded,day,clock){
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
@@ -620,6 +668,19 @@ Dolina.grove = function(K,G,L){
       if(G.state.harvested[o.id]||!see(u,v,3))continue;
       const d=(u-x)**2+(v-z)**2;
       if(o.type==='tree'){
+        // Cull the crown, trunk, undergrowth and contact shadow together.
+        if(o.snag||o.frost){
+          const radius=(o.snag?1.09:1.26)*size;
+          tree.hidden=occluded(u,v,radius,h+size*(o.snag?4.7:5.8),radius,tree.hidden);
+          if(!tree.hidden){
+            add(o.snag?winter.dead[(o.x+o.y*7>>5)%3]:winter.pine,u,h-(o.frost?.35:.12),v,yaw,size,size,size,0xffffff,0,o.bump*.055||0);
+            if(d<156&&h>0)add(shade,u,h+.019,v,0,1.87*size,1.87*size,1)
+          }
+          continue
+        }
+        const radius=(conifer?1.57:2.17)*size;
+        tree.hidden=occluded(u,v,radius,h+size*(conifer?7.04:5.54),radius,tree.hidden);
+        if(tree.hidden)continue;
         const near=tree.near=d<((air||G.lore.look?15:[10,16,24][quality])+(tree.near?.88:0))**2;
         const close=tree.close=!air&&d<([4.75,7.75,12][quality]+(tree.close?.76:0))**2;
         const crown=conifer?(close?fir:near?midFir:farFir):(close?oak:near?midOak:farOak);
@@ -628,6 +689,7 @@ Dolina.grove = function(K,G,L){
         if(close&&quality&&size>1.08)add(shrub,u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
       }else if(d<(o.type==='flower'&&day<.66?25:air?16:[10,14,18][quality])**2){
+        if(o.type==='rock'&&occluded(u,v,.58*size,h+.92*size))continue;
         if(o.type==='flower'&&day<.93)add(aura,u,h,v,yaw,size*1.27,size*1.22,size*1.27);
         add(o.type==='rock'?ore:picks[o.type],u,h,v,yaw,size, size,size,0xffffff,0,o.bump*.14);
         if(d<120)add(shade,u,h,v,0,1.38,1.38,1)

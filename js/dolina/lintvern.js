@@ -1,22 +1,23 @@
 // Lintvern. Local +Z points towards the snout. The seat and rider share the spine frame.
 Dolina.lintvern=function(K){
   const {T,model,put,pi}=K,{sin,cos}=Math;
-  const scale=0x152338,jade=0x447f86,teal=0x203e52,dark=0x0b1621,ivory=0xcbdeda,brass=0x83aeb5;
+  const scale=0x164421,jade=0x65b347,emerald=0x318534,dark=0x0c2615;
+  const ivory=0xe6ddac,brass=0xc6ad64,belly=0xaac66a,crest=0x9ccf53;
   const body=model(({s,line,pole,b,rock})=>{
-    s('plain',teal,0,0,.2,1.42,1.31,2.95);
+    s('plain',emerald,0,0,.2,1.42,1.31,2.95);
     s('plain',scale,0,.07,-.82,1.16,.94,1.88);
-    s('plain',0x78969b,0,-.309,.27,1.17,.816,2.51);
-    // Slate scales on the flanks, pearl tips along the ridge.
+    s('plain',belly,0,-.309,.27,1.17,.816,2.51);
+    // Green flank scales and swept spines run from the saddle to the tail.
     for(const i of [-1,1]){
       for(let j=0;j<8;j++){
         const a=.27+j*.31,r=.4+.289*sin(a),z=1.38-j*.344;
-        rock('plain',j%2?jade:teal,i*r,.122,z,.192,.57,.53,.2,i*.34,i*.27);
+        rock('plain',j%2?jade:emerald,i*r,.122,z,.192,.57,.53,.2,i*.34,i*.27);
         if(j>4)pole('plain',ivory,.192*i,.54-(j-5)*.069,z,.083,.005,.35,5,-.51,0,-.31*i)
       }
       for(const j of [-1,1]){
-        const p=[.48*i,-.05,j*.72],q=[.8*i,-.48,j*.72-.44],r=[.65*i,-.68,j*.72-.17];
-        line('plain',teal,p,q,.218,.153,8);line('plain',jade,q,r,.161,.084);
-        for(let l=-1;l<=1;l++)line('plain',ivory,r,[r[0]+l*.09,-.748,r[2]+.23],.042,.002)
+        const p=[.48*i,-.05,j*.72],q=[.8*i,-.39,j*.72-.5],r=[.64*i,-.51,j*.72-.87];
+        line('plain',emerald,p,q,.218,.153,8);line('plain',jade,q,r,.161,.084);
+        for(let l=-1;l<=1;l++)line('plain',ivory,r,[r[0]+l*.086,-.56,r[2]-.216],.042,.002)
       }
       line('plain',0x382f37,[.47*i,.45,.05],[.74*i,-.1,.05],.052);
       line('metal',brass,[.66*i,.05,.05],[.66*i,.04,.32],.023)
@@ -25,54 +26,58 @@ Dolina.lintvern=function(K){
     b('plain',0x2d2330,0,.717,-.472,.813,.221,.161,.29);
     for(const z of [-.54,.414])line('metal',brass,[-.39,.721,z],[.39,.721,z],.024);
   });
-  const neck=model(({line,rock})=>{
-    const spine=[[0,.13,.71],[0,.41,1.39],[0,.96,1.89],[0,1.217,2.51]];
+  // A low, outstretched neck. Ridges, throat plates and scales follow its centreline.
+  const spine=[[0,.15,.71],[0,.32,1.56],[0,.31,2.43],[0,.48,3.19]];
+  const neck=model(({s,line,rock})=>{
     for(let i=0;i<3;i++){
-      line('plain',teal,spine[i],spine[i+1],.561-.092*i,.497-.094*i,12);
-      line('plain',0x799498,spine[i].map((c,k)=>k===1?c-.25:c),spine[i+1].map((c,k)=>k===1?c-.23:c),.337-.043*i,.301-.044*i,9)
-    }
-    for(let i=0;i<8;i++){
-      const h=.63+i*.124,z=.86+i*.193;
-      line('plain',brass,[0,h,z],[0,h+.492-i*.019,z-.247],.133,.008,5);
-      for(const k of [-1,1])rock('plain',i%2?jade:scale,k*(.451-i*.026),h-.29,z,.18,.373,.414,-.47,.2*k,.15*k)
+      const a=spine[i],b=spine[i+1],r=.542-i*.088;
+      line('plain',emerald,a,b,r,r-.084,12);
+      line('plain',belly,[0,a[1]-.57*r,a[2]],[0,b[1]-.57*(r-.084),b[2]],r*.57,(r-.084)*.57,9);
+      if(i)s('plain',emerald,0,a[1],a[2],r*2,r*2,r*1.67);
+      for(let j=0;j<3;j++){
+        const f=(j+.38)/3,h=a[1]+(b[1]-a[1])*f,z=a[2]+(b[2]-a[2])*f;
+        const w=r-.084*f;
+        line('plain',i===2?crest:jade,[0,h+w*.84,z],[0,h+w*1.64,z-.34],w*.27,.005,6);
+        for(const k of [-1,1])rock('plain',j%2?jade:scale,k*w*.86,h+w*.22,z,.151,w*.77,.409,-.22,.25*k,.16*k)
+      }
     }
   });
   const head=model(({s,line,rock,pole})=>{
-    s('plain',jade,0,.04,.176,.89,.792,1.241);
-    rock('plain',teal,0,-.069,.677,.71,.433,1.14);
-    rock('plain',0x759198,0,-.288,.742,.622,.239,1.085);
+    s('plain',jade,0,.03,.175,.94,.717,1.26);
+    rock('plain',emerald,0,-.055,.701,.759,.452,1.235);
+    rock('plain',belly,0,-.268,.8,.655,.24,1.069);
     for(const i of [-1,1]){
-      line('plain',ivory,[.082*i,.079,1.04],[.124*i,.288,1.037],.069,.003);
-      s('plain',dark,i*.177,.029,1.136,.09,.075,.159);
+      line('plain',crest,[.124*i,.085,.944],[.179*i,.206,.861],.061,.004);
+      s('plain',dark,i*.178,.036,1.196,.094,.078,.147);
       line('plain',dark,[.21*i,-.192,.423],[.25*i,-.182,1.073],.054,.021);
       line('plain',ivory,[i*.316,-.146,.885],[i*.305,-.41,.84],.064,.003);
-      line('plain',ivory,[i*.34,.091,.012],[i*.846,.49,-.71],.134,.003);
-      s('lit',0x90fff0,i*.381,.109,.434,.163,.144,.26);
-      s('plain',dark,i*.462,.108,.438,.019,.098,.034);
-      line('plain',scale,[i*.21,.208,.552],[i*.439,.258,.139],.066,.088);
+      line('plain',crest,[i*.34,.091,.012],[i*.819,.251,-.875],.134,.003);
+      s('lit',0xffe26b,i*.386,.102,.434,.166,.144,.251);
+      s('plain',dark,i*.465,.106,.445,.024,.105,.041);
+      line('plain',scale,[i*.229,.193,.601],[i*.478,.242,.112],.064,.092);
       let p=[i*.213,.256,.04];
       for(let j=1;j<=6;j++){
-        const a=j*.26,q=[i*(.214+.592*sin(a)),.26+.806*(1-cos(a)),.04-j*.206];
-        line('plain',j===1?brass:ivory,p,q,.154-j*.022,.132-j*.021,8);p=q
+        const a=j*.245,q=[i*(.214+.536*sin(a)),.26+.21*sin(a)+.21*(1-cos(a)),.04-j*.243];
+        line('plain',j===1?crest:ivory,p,q,.154-j*.022,.132-j*.021,8);p=q
       }
       for(let j=0;j<3;j++){
         line('plain',jade,[.255*i,.063-j*.071,.019],[i*(.886-j*.055),.29-j*.26,-.59],.12,.005);
         pole('plain',ivory,i*.245,-.212,.791-j*.127,.005,.046,.138,6)
       }
-      line('plain',0x374858,[.37*i,.169,.058],[.36*i,-.254,.149],.034)
+      line('plain',scale,[.37*i,.169,.058],[.36*i,-.254,.149],.034)
     }
   });
   const tail=model(({pole})=>{
     pole('plain',scale,0,0,-.54,.78,1,1.21,9,pi/2);
-    pole('plain',brass,0,.881,-.45,.359,.003,1.05,5,-.54)
+    pole('plain',crest,0,.881,-.45,.359,.003,1.05,5,-.54)
   });
   const fin=model(({line,rock})=>{
     rock('plain',jade,0,0,-.27,.45,.129,.72);
     for(const i of [-1,1]){
-      line('plain',brass,[0,0,0],[.35*i,.09,-.45],.067,.006);
+      line('plain',crest,[0,0,0],[.35*i,.09,-.45],.067,.006);
       line('plain',ivory,[.22*i,0,-.34],[0,.02,-.943],.057,.001)
     }
-    line('plain',teal,[0,0,0],[0,.065,-.91],.127,.001)
+    line('plain',emerald,[0,0,0],[0,.065,-.91],.127,.001)
   });
   // Each finger supports a separate scallop. Bend the outer span more than the shoulder.
   const fingers=[[.31,.04,.46],[1.84,.257,1.694],[2.84,.46,2.16],[5.66,.19,.301],[4.83,-.18,-1.23],[3.57,-.29,-2.253],[1.79,-.245,-2.44],[.56,-.1,-.974]];
@@ -88,7 +93,7 @@ Dolina.lintvern=function(K){
         const f=i/n,g=j/m,sag=sin(pi*f);
         const point=wr.map((p,d)=>p+(a[d]*(1-f)+b[d]*f-p)*g);
         const id=vertex(point[0]-(k>=3?sag*.34*g*g:0),point[1]-.19*sag*sin(g*2.7),point[2]+sag*g*g*.43,
-          j===m?0x75b4b1:i===0||i===n?0x13263e:j===m-1?0x345f78:0x264960);
+          j===m?0x9acf52:i===0||i===n?0x153e1d:j===m-1?0x67ab36:j<=2?0x247333:0x42a342);
         if(i&&j)idx.push(id-n-2,id-n-1,id,id-n-2,id,id-1)
       }
     }
@@ -136,7 +141,7 @@ Dolina.lintvern=function(K){
     local.position.set(x,y,z);local.rotation.set(rx,ry,rz,'YXZ');local.scale.set(w,h,d);local.updateMatrix();
     put(m,mat.multiplyMatrices(base.matrix,local.matrix))
   }
-  const neckFrame=new T.Object3D(),pivot=new T.Vector3(0,.15,.71),snout=new T.Vector3();
+  const neckFrame=new T.Object3D(),pivot=new T.Vector3(...spine[0]),snout=new T.Vector3();
   const spineFrame=new T.Matrix4(),flapLag=new Float32Array(13),riseLag=new Float32Array(13);
   let prev=0,lastRide;
   function draw(s,y,t){
@@ -152,13 +157,16 @@ Dolina.lintvern=function(K){
     base.position.set(s.x/32,y+.157*sin(w-.91),s.y/32);
     base.rotation.set(-f.climb*.16+.043*cos(w),pi/2-s.dir,bank,'YXZ');base.updateMatrix();
     put(body,base.matrix);
-    // Rotate the whole neck at the shoulder, then articulate the skull about the end of the neck.
-    const nod=-.21*f.climb+.059*sin(w-.56),yaw=-.34*f.turn+.061*sin(t*1.94);
-    neckFrame.rotation.set(nod,yaw,-.13*f.turn,'YXZ');
+    // Pitch the neck down into the slipstream; the head compensates for the wing beat.
+    const thrust=K.sat(Math.abs(f.speed||0)/14.4),breath=sin(w-.56);
+    const nod=.018+thrust*.082-.158*f.climb+.024*breath;
+    const yaw=-.305*f.turn+.032*sin(t*1.94);
+    neckFrame.rotation.set(nod,yaw,-.084*f.turn,'YXZ');
     neckFrame.position.copy(pivot).applyQuaternion(neckFrame.quaternion).negate().add(pivot);
     neckFrame.updateMatrix();put(neck,spineFrame.multiplyMatrices(base.matrix,neckFrame.matrix));
-    snout.set(0,1.221,2.49).applyMatrix4(neckFrame.matrix);
-    part(head,snout.x,snout.y,snout.z,nod-.17*f.climb+.105*sin(w-.91),yaw-.31*f.turn+.085*sin(t*2.52),-.19*f.turn,1.1);
+    snout.fromArray(spine[3]).applyMatrix4(neckFrame.matrix);
+    const pitch=.057+.028*thrust-.294*f.climb-.041*cos(w)+.018*breath;
+    part(head,snout.x,snout.y,snout.z,pitch,yaw-.235*f.turn+.035*sin(t*2.52),-.31*f.turn,1.09);
     let x=0,h=.068,z=-1.29,rot=0,tilt=0;
     for(let j=0;j<13;j++){
       const u=j/12,r=.475-.43*u,l=.375-.104*u;

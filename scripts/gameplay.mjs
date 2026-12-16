@@ -106,8 +106,9 @@ try{
     }
     key('f',true);tick(15);const side=p.swingSide;tick(24);draw();key('f',false);
     check(p.swingSide===-side&&enemy.hp===16,'repeat on hold');tick(40);
-    // Two work nodes and an enemy in the same reach cone. Work only changes
-    // target on explicit input. Combat must take over before a work impact.
+    // Start mining in peace. A hostile entering reach must cancel the hit
+    // and a held E, even without a counterattack or a damage event.
+    const threatPos={x:enemy.x,y:enemy.y};enemy.x=x+155;
     const tree={x:x+2,y:y-34,id:'qaTree',type:'tree',hp:4,max:4};
     const ore={x:x+28,y:y-27,id:'qaOre',type:'rock',hp:4,max:4};
     test.indexResource(tree);test.indexResource(ore);nearest();
@@ -115,8 +116,21 @@ try{
     tap('Tab');check(g.target?.o===ore,'cycle onto ore');
     key('e',true);tick(13);nearest();
     check(p.action?.o===ore&&p.action.type==='mine','locked work');
-    const beforeHit=enemy.hp;tap('f');tick(43);key('e',false);
-    check(!p.action&&enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'attack interrupts work');
+    const beforeHit=enemy.hp;
+    Object.assign(enemy,threatPos);tick(40);nearest();
+    check(!p.action&&!g.keys.e&&g.target?.kind==='fight'&&ore.hp===4&&tree.hp===4,'enemy interrupts held mining');
+    check(enemy.hp===beforeHit,'no automatic counterattack');
+    key('e',false);tap('e');tick(43);
+    check(enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'fight has priority over work');
+    enemy.x=x+155;s.dir=dir;nearest();tick(75);check(!p.action&&ore.hp===4,'work does not resume');
+    key('e',true);tick(13);check(p.action?.o===tree,'fresh chop');
+    Object.assign(enemy,threatPos);tap('f');tick(43);key('e',false);
+    check(!p.action&&enemy.hp===beforeHit-2&&tree.hp===4,'attack interrupts chopping');
+    Object.assign(enemy,{x:tree.x,y:tree.y-56,speed:45,attack:10});
+    for(let i=0;i<118;i++){
+      test.updateEnemies(.01);
+      check(Math.hypot(enemy.x-tree.x,enemy.y-tree.y)>=19.99,'enemy clips trunk')
+    }
     s.harvested[tree.id]=s.harvested[ore.id]=1;nearest();
     check(view.wall(47,55.25,.25),'balcony rail is solid');
     // The sweep must stop at a fence on foot, then clear it on the same heading.
@@ -140,9 +154,9 @@ try{
     Object.assign(enemy,{x:s.x+29,y:s.y,passive:false,attack:0,speed:0});p.invuln=0;
     test.update(.01);test.update(.01);
     check(p.lock===enemy&&Math.abs(s.dir)<.06,'lock on attack');
-    const beforeHelp=enemy.hp;
+    const beforeWait=enemy.hp;
     for(let i=0;i<96;i++)test.update(.01);
-    check(g.pack.dogs.every(o=>o.delay>0&&Math.hypot(o.x-s.x,o.y-s.y)<87)&&enemy.hp<=beforeHelp-3,'both dogs assist');
+    check(p.lock===enemy&&enemy.hp===beforeWait,'no automatic damage while locked');
     tap('r');check(!p.lock,'unlock');s.hp=wasHp;p.invuln=0;p.release=0;
     Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.reset();
     const npc=g.npcs.find(n=>n.id==='mira');
@@ -260,7 +274,7 @@ try{
     }
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
-    ok(G.portals.length===40&&t.mazeReachable(),'maze or portal count');
+    ok(G.portals.length===44&&t.mazeReachable(),'maze or portal count');
     // Flood-fill the outdoor collision grid at quarter-tile resolution. Keep candidates
     // only if a player can actually stand there and choose the correct interaction.
     const stride=G.WW*4,cells=stride*G.WH*4,seen=new Uint8Array(cells),reachable=[];
@@ -275,7 +289,7 @@ try{
       const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
     }
     const failures=[];
-    for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
+    for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
       if(!reachable.some(i=>{
         const x=i%stride*8,y=Math.floor(i/stride)*8;
@@ -347,7 +361,34 @@ try{
       ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
     }
     for(const site of G.exploreSites)approach(site);
-    ok(mazesChecked===33,'expected all seven caves and 26 cellars');
+    ok(mazesChecked===37,'expected all seven caves and 30 cellars');
+    ok(G.resources.filter(o=>o.snag).length>20&&G.resources.some(o=>o.frost),'regional trees');
+    ok(Dolina.wilds.mountain(100,10.6,0)>21&&Dolina.wilds.mountain(82,17,0)>6,'mountain relief');
+    // Walk the switchbacks with normal collision and movement, stopping within reach
+    // of the nest instead of teleporting to the summit.
+    const climb=Dolina.paths.climbs.at(-1),summit=G.lore.known('aerie');
+    warp(climb[0][0]*32,climb[0][1]*32);G.keys.w=true;
+    for(const [x,z] of climb.slice(1)){
+      if(Math.hypot(x*32-summit.x,z*32-summit.y)<36)break;
+      for(let j=0;j<20&&Math.hypot(x*32-S().x,z*32-S().y)>1.65;j++){
+        S().dir=Math.atan2(z*32-S().y,x*32-S().x);t.updatePlayer(.01)
+      }
+      ok(Math.hypot(x*32-S().x,z*32-S().y)<=1.65,'blocked on climb '+x+','+z)
+    }
+    G.keys.w=false;t.nearest();draw();ok(G.target?.o===summit,'reach nest on foot');
+    let shallow=0;
+    for(let x=149;x<208;x++)for(let z=77;z<119;z++)if(Dolina.wilds.wet(x,z)&&!t.solidAt(x*32,z*32))shallow++;
+    ok(shallow>1200,'large wadeable shallows');
+    for(const id of ['fenStone','fenBoat']){
+      const site=G.lore.known(id);approach(site);draw();t.interact();finish();draw();t.nearest();
+      ok(S().discoveries[id]&&S().inventory[site.reward]===1&&G.target?.o!==site,'unique find '+id);
+      $('inventory').querySelector('[data-item="'+site.reward+'"]').click();$('equipItem').click();
+      ok(S().weapon===site.reward,'equip '+id)
+    }
+    S().weapon='sword';
+    t.saveSlot(2);t.loadSlot(2);
+    ok(S().inventory.fenSword===1&&S().inventory.fenBow===1&&S().discoveries.fenBoat&&S().discoveries.fenStone,'relic persistence');
+    ok(G.items.fenBow.range>320&&G.items.fenBow.weapon>G.items.yewBow.weapon,'upgraded bow');
     for(const k of Object.keys(t.shops)){
       use(G.npcs.find(o=>o.id===k));
       ok(!$('shopOverlay').classList.contains('hidden'),'shop '+k);
@@ -403,7 +444,7 @@ try{
       ok(S().tales[tale.id]===idx+1,'tale '+tale.id+' '+id)
     }
     t.saveSlot(3);t.loadSlot(3);
-    ok(G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
+    ok(S().tales.eagle===4&&G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
     use(G.lore.known('kresnikInn'));S().hp-=10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
     const move=k=>$('tavern').querySelector('[data-move="'+k+'"]').click();
     move('eat3');ok(S().hp===S().maxHp-6,'drink');move('play');move('draw');
@@ -413,7 +454,7 @@ try{
     move('close');
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
   });
-  console.log('PASS 33 mazes, 5 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 37 mazes, 6 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

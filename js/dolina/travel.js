@@ -95,6 +95,7 @@ Dolina.travel=function(G,ops){
     const s=G.state;
     if(s.scene!=='world'||s.ride){options=[];chosen=held=null;pinned=false;return s.ride?null:base}
     const dx=cos(s.dir),dy=sin(s.dir),q=G.questTarget(),next=[];
+    const foe=ops.threat();
     function candidate(o,kind,label,bonus=0,maxDist=55){
       if(!o||abs(o.x-s.x)>maxDist||abs(o.y-s.y)>maxDist)return;
       const x=o.x-s.x,y=o.y-s.y,d=hypot(x,y);
@@ -108,9 +109,10 @@ Dolina.travel=function(G,ops){
     }
     for(const o of G.npcs)candidate(o,'npc',o.merchant?o.name:'Pogovor · '+o.name,o.merchant?16:4);
     for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,1);
-    for(const o of G.lore.places)candidate(o,'place',o.name,5);
+    for(const o of G.lore.places)if(!o.reward||!s.discoveries[o.id])
+      candidate(o,'place',o.reward?'Vzemi · '+G.items[o.reward].name:o.name,o.reward?22:5);
     for(const o of G.exploreSites)candidate(o,'site',o.name);
-    for(const o of resources(s.x,s.y))if(!s.harvested[o.id])
+    if(!foe&&!G.player.attack&&!keys.f&&!keys.primary)for(const o of resources(s.x,s.y))if(!s.harvested[o.id])
       candidate(o,'resource',({rock:'Koplji rudo',tree:'Posekaj drevo',mushroom:'Poberi gobo',flower:'Naberi mesečnico',berry:'Naberi jagode'})[o.type]);
     for(const o of G.loot)if(!o.taken&&o.scene==='world')candidate(o,'loot','Poberi · '+G.items[o.item].name,12,44);
     candidate(G.standard,'standard','Uporabi Zborni kol',4);
@@ -124,7 +126,7 @@ Dolina.travel=function(G,ops){
     const previous=next.find(v=>v.o===chosen);
     const best=keep||(previous&&previous.score<next[0].score+4?previous:next[0]);
     chosen=best?.o;
-    return best||null
+    return best||(foe?{kind:'fight',o:foe,label:'Napad'}:null)
   }
   function cycle(){
     if(options.length<2)return;

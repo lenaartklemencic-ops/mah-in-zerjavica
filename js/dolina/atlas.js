@@ -68,6 +68,21 @@ Dolina.atlas=function(G,canvas){
       const x=730+rnd()*118,y=410+rnd()*98;
       if(p.isPointInPath(pond,x,y))stroke(p,'#e1cf9d9a',1,[x,y],[x+5+rnd()*13,y])
     }
+    // Marsh wash and water channels follow the same height field as the game.
+    const {bog,wet}=Dolina.wilds;
+    p.save();
+    for(let z=70;z<124;z+=.5)for(let x=141;x<215;x+=.5){
+      const cover=bog(x,z);if(!cover)continue;
+      p.globalAlpha=.44*cover;p.fillStyle=wet(x,z)?'#437a7a':'#797338';p.fillRect(x*6,z*6,3,3)
+    }
+    p.restore();
+    for(let i=0;i<176;i++){
+      const x=144+rnd()*68,z=72+rnd()*51;
+      if(bog(x,z)<.62)continue;
+      const a=x*6,b=z*6;
+      if(wet(x,z))stroke(p,'#f3db9d99',1.25,[a-3,b],[a+6,b]);
+      else for(const s of [-1,0,1])stroke(p,'#67553393',1,[a,b],[a+3*s,b-5+rnd()*2])
+    }
     Dolina.paths.ink(p,6,0,0,'#805033','#f4d18e',5.2);
     for(const [x,z] of G.bridges){
       p.save();p.translate(x*6,z*6);
@@ -80,10 +95,14 @@ Dolina.atlas=function(G,canvas){
       const x=i*25+rnd()*20,y=28+j*29+19*sin(i*.27),h=rnd()*43+20;
       p.beginPath();p.moveTo(x-26,y);p.lineTo(x-6,y-h*.78);p.lineTo(x,y-h);p.lineTo(x+10,y-h*.42);p.lineTo(x+14,y-h*.56);p.lineTo(x+32,y);
       p.fillStyle='#dfc797';p.fill();p.strokeStyle='#5b412f';p.lineWidth=1.3;p.stroke();
+      if(x>402&&x<652){p.fillStyle='#efe2be';p.beginPath();p.moveTo(x-7,y-.68*h);p.lineTo(x,y-h);p.lineTo(x+5,y-.73*h);p.lineTo(x+1,y-.81*h);p.closePath();p.fill()}
       for(let k=0;k<7;k++)stroke(p,'#795235',.84,[x+k*1.35,y-h*.83+k*.055*h],[x+2+k*2,y-2])
     }
     for(const o of G.resources)if(o.type==='tree'){
       const x=o.x*6/32,y=o.y*6/32;
+      if(o.snag){
+        stroke(p,ink,1.3,[x-1,y],[x,y-6],[x-3,y-10]);stroke(p,ink,1.1,[x-1,y-4],[x+5,y-9]);continue
+      }
       p.fillStyle=rnd()>.5?'#788049':'#57683d';
       p.strokeStyle='#41341e';p.lineWidth=1;
       p.beginPath();p.moveTo(x-3.7,y-1);p.lineTo(x-1,y-6);p.lineTo(x-3,y-5);
@@ -157,7 +176,11 @@ Dolina.atlas=function(G,canvas){
     const q=G.questTarget(),world=s.scene==='world',u=6/32;
     c.drawImage(paper.canvas,0,0);clouds(s,t);
     c.globalAlpha=.54;c.drawImage(fog.canvas,0,0);c.globalAlpha=1;
-    for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[84,29,'Sivi zobje'],[63,100,'Jaromirov mlin'],[132,78,'Jezero'],[152,61,'Brezovica'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
+    for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[83,28,'Matjaževo'],[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[132,78,'Jezero'],[152,61,'Brezovica'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
+    text(c,'Orlov vrh',102*6,14*6,16);
+    text(c,'Matjaževa jama',84*6,9*6,16);
+    for(const o of G.lore.places)if(o.reward&&!s.discoveries[o.id]&&s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])
+      text(c,'✦',o.x*u,o.y*u,28);
     c.save();c.translate(143,115);c.fillStyle='#702e1f';c.font='600 43px Jelsa, Georgia';c.fillText('Dolina Jelše',0,0);
     stroke(c,'#723819',1.6,[-93,11],[93,11]);c.font='bold 14px Georgia';c.fillText('K R O N I K E',0,31);c.restore();
     for(const [x,y] of [[24,24],[W-24,24],[24,H-24],[W-24,H-24]]){

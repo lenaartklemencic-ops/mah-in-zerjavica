@@ -9,7 +9,7 @@ body.three{background:#121817;padding:0;overflow:hidden;font-family:'Alegreya Sa
 .three #labels{pointer-events:none}
 .three #valley{cursor:default}
 .three #game,.three .weather,.three #titleCard,.three .brand,.three .hud,.three .vignette,.three footer #compass,.three #stage:after{display:none}
-.three #stage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(#050e1747,transparent 23% 70%,#060b1690),radial-gradient(ellipse at center,transparent 43%,#110f0b3d)}
+.three #stage:before{display:none}
 .at-menu #stage>:not(#valley,#labels),.at-menu .topbar,.at-menu footer{visibility:hidden}
 .three .topbar{position:fixed;z-index:10;top:17px;right:22px;width:auto;height:auto;border:none;box-shadow:none;padding:0;background:none;margin:0}
 .three .top-actions{display:flex;gap:4px}

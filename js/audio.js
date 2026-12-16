@@ -69,6 +69,8 @@
     n.connect(f);f.connect(v);v.connect(sfxBus);n.start();n.stop(t+4)
   }
   const sounds={step,thunder,mud:squelch,
+    snow:()=>{step(108,.13);rustle(3150,845,.22,.21);rustle(1190,475,.17,.19,.056)},
+    wade:()=>{step(92,.27);rustle(510,2120,.17,.31);rustle(2750,540,.31,.25,.07);tone(240,.087,'sine',.041,110,.123)},
     grass:()=>{step();rustle(2150+Math.random()*350,380,.21,.21);rustle(950,620,.122,.16,.049)},
     boards:()=>{step(149);tone(219+Math.random()*55,.112,'triangle',.11,-28);rustle(710,240,.102,.28)},
     stone:()=>{step(176);rustle(2400,600,.097,.21);rustle(3800,1750,.063,.13,.058)},
@@ -80,8 +82,6 @@
     lock:()=>{tone(307,.139,'triangle',.13,-64);tone(460,.133,'triangle',.105,21,.059)},
     wings:()=>{rustle(335,74,.69,.36,0,.53);rustle(690,149,.4,.15,.118)},
     summon:()=>{chime(392);rustle(177,1600,1.23,.38);rustle(620,73,1.15,.66,.72);tone(95,1,'triangle',.19,-34,.79)},
-    bark:()=>{rustle(590,210,.23,.33,0,2);tone(224,.2,'triangle',.19,-124)},
-    woof:()=>{rustle(720,273,.174,.26,0,1.7);tone(306,.151,'triangle',.128,-155)},
     hearth:()=>rustle(1700+Math.random()*1500,591,.059,.12),rain:()=>rustle(2900,1630,.94,.062,0,.54),
     chop:()=>{noise(.136,.214);tone(175+Math.random()*27,.167,'triangle',.29,-88);tone(322,.108,'sine',.17,-83)},
     mine:()=>{noise(.111,.16);tone(165,.16,'triangle',.25,-44);tone(962+Math.random()*30,.47,'sine',.12,-29);tone(1558,.29,'sine',.075,-24)},

@@ -17,7 +17,7 @@
 </div>
 <div id="mainMenu" class="main-menu hidden">
   <div class="opening"><div class="sigil"><svg viewBox="-54 -54 108 108" aria-hidden="true"><circle r="41"/><circle r="37"/><circle r="11"/><defs><path id="ray" d="M0 -51L-7 -32 0 -12 7 -32Z M0 -38V-21 M14 -36L12 -25 19 -29"/></defs><use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(135)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(225)"/><use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(315)"/></svg><span>Kronike doline Jelše</span></div>
-  <h2>Mah <em>in</em><br>žerjavica</h2><p>Deset zgodb pod senco Triglava</p>
+  <h2>Mah <em>in</em><br>žerjavica</h2><p>Enajst zgodb pod senco Triglava</p>
   <div class="menu-actions"><button id="continueBtn">Nadaljuj pot</button><button class="only3" id="pauseBag" hidden>Nahrbtnik <kbd>I</kbd></button><button id="loadBtn">Naloži igro</button><button id="menuNewBtn">Nova igra</button><button id="settingsBtn">Nastavitve</button><button id="creditsBtn">Zasluge</button></div>
   </div><div id="saveSlots" class="save-slots hidden"></div>
   <div id="menuPanel" class="menu-panel hidden"></div>
@@ -49,7 +49,7 @@
       <div id="toast" class="toast" aria-live="polite"></div><div id="prompt" class="prompt"></div>
       <div id="objectivePin" class="objective-pin"><span>◆</span><div><small id="storyName">TRENUTNI CILJ</small><strong id="pinText">Poišči vaško starešino Miroslavo</strong></div></div>
       <div id="dialogue" class="dialogue hidden" role="dialog" aria-modal="true"><div id="portrait" class="portrait">M</div><div class="dialogue-copy"><strong id="speaker"></strong><p id="dialogueText"></p><span><kbd>E</kbd> ali dotik za nadaljevanje</span></div></div>
-      <div id="mapOverlay" class="map-overlay hidden"><div class="map-head"><div><small>POHODNIKOV ZEMLJEVID</small><strong>Dolina Jelše</strong></div><button id="closeMap">Zapri <kbd>M</kbd></button></div><canvas id="map" width="920" height="540" aria-label="Starinski zemljevid sveta"></canvas><div class="map-legend"><span><b>➤</b> Kresnik</span><span><b>◆</b> cilj</span><span><b>⚑</b> gostilna</span><span><b>▲</b> razgled</span><span><b>✧</b> trgovina</span></div></div>
+      <div id="mapOverlay" class="map-overlay hidden"><div class="map-head"><div><small>POHODNIKOV ZEMLJEVID</small><strong>Dolina Jelše</strong></div><button id="closeMap">Zapri <kbd>M</kbd></button></div><canvas id="map" width="920" height="540" aria-label="Starinski zemljevid sveta"></canvas><div class="map-legend"><span><b>➤</b> Kresnik</span><span><b>◆</b> cilj</span><span><b>⚑</b> gostilna</span><span><b>▲</b> razgled</span><span><b>✧</b> trgovina</span><span><b>✦</b> zaklad</span></div></div>
       <div id="titleCard" class="title-card"><span>II. poglavje</span><strong>Tri barve prepira</strong><p>Dolina je večja, kot si jo pomnil.</p></div>
       <div id="shopOverlay" class="shop-overlay hidden"><div class="shop-head"><div><small>TRGOVINA DOLINE</small><strong id="shopTitle">Trgovina</strong></div><button id="closeShop">Zapri</button></div><p id="shopGold">Bakreni: 0</p><div id="shopList" class="shop-list"></div></div>
       <div id="death" class="death hidden"><h2>Megla te je vzela</h2><p>Dolina ti ponudi še eno jutro.</p><button id="wakeBtn">Zbudi se ob ognju</button></div>
@@ -74,10 +74,10 @@
 <script src="js/audio.js"></script>
 <script src="assets/vendor/three-r180.min.js"></script>
 <script src="js/dolina/kit.js"></script>
+<script src="js/dolina/wilds.js"></script>
 <script src="js/dolina/land.js"></script>
 <script src="js/dolina/buildings.js"></script>
 <script src="js/dolina/actors.js"></script>
-<script src="js/dolina/companions.js"></script>
 <script src="js/dolina/light.js"></script>
 <script src="js/dolina/travel.js"></script>
 <script src="js/dolina/lintvern.js"></script>

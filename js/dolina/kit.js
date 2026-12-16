@@ -96,52 +96,8 @@ Dolina.kit = function (scene) {
       return {g,m}
     })
   }
-  // A cutout for roofs and trunks must never cut through a passer-by's head.
-  function character(build){
-    const group=model(build);
-    for(const entry of group){
-      const key='actor.'+entry.m;
-      if(!materials[key]){
-        const source=materials[entry.m];
-        if(['plain','wood','metal','lit'].includes(entry.m)){
-          const mat=materials[key]=source.clone();
-          mat.onBeforeCompile=source.onBeforeCompile;
-          mat.customProgramCacheKey=source.customProgramCacheKey
-        }else materials[key]=source
-      }
-      entry.m=key
-    }
-    return group
-  }
   const shade=model(({part,plane})=>part(plane,'shade',0xffffff,0,.025,0,1,1,1,-pi/2));
   const glow=model(({part,plane})=>part(plane,'glow',0xffffff,0,0,0));
-  // Cut a feathered window through foreground fragments only. A roof or a tree
-  // stays in place at the sides of the screen as the player turns past it.
-  const viewDepth={value:0},cutRadius={value:1};
-  const patched=new WeakSet();
-  function reveal(m){
-    if(patched.has(m))return;
-    patched.add(m);
-    const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'-foreground';
-    m.onBeforeCompile=function(s,r){
-      compile.call(this,s,r);s.uniforms.heroDepth=viewDepth;s.uniforms.cutRadius=cutRadius;
-      s.vertexShader='varying vec3 frontPos;\n'+s.vertexShader.replace('#include <project_vertex>',`
-        #include <project_vertex>
-        frontPos=vec3(gl_Position.xy,-mvPosition.z);
-      `);
-      s.fragmentShader='varying vec3 frontPos; uniform float heroDepth,cutRadius;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
-        #include <clipping_planes_fragment>
-        if(heroDepth>0. && frontPos.z<heroDepth){
-          float radius=length(frontPos.xy)/max(.01,frontPos.z*cutRadius);
-          float nearEye=1.-smoothstep(.85,min(3.2,heroDepth),frontPos.z);
-          float dissolve=max(nearEye,1.-smoothstep(.55,.74,radius));
-          float pattern=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-          if(pattern<dissolve)discard;
-        }
-      `)
-    }
-  }
   const batches=new Map(),tmp=new T.Object3D(),tmpC=new T.Color(),up=new V(0,1,0);
   function begin(){for(const b of batches.values())b.n=0}
   function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
@@ -154,7 +110,6 @@ Dolina.kit = function (scene) {
       if(!b){b={n:0,cap:0};batches.set(entry,b)}
       if(b.n===b.cap){
         const prev=b.mesh;b.cap=Math.max(8,b.cap*2);
-        if(!entry.m.startsWith('actor.')&&!['glow','moon','shade','trace','lintvern','grass','flower','field'].includes(entry.m))reveal(materials[entry.m]);
         const mesh=new T.InstancedMesh(entry.g,materials[entry.m],b.cap);
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         mesh.setColorAt(0,tmpC.set(0xffffff));
@@ -166,8 +121,8 @@ Dolina.kit = function (scene) {
         }
         mesh.frustumCulled=false;
         if(!entry.far&&['wood','reed','tile','stone','slate','lime','glass','bark','cliff','pine','spray','leaf'].includes(entry.m))mesh.layers.enable(1);
-        mesh.castShadow=!entry.far&&!['glow','shade','lit','actor.lit','actor.trace','flame','glass','trace','grass','field','flower','distant'].includes(entry.m);
-        mesh.receiveShadow=!entry.far&&!['glow','shade','lit','actor.lit','actor.trace','flame','glass','trace'].includes(entry.m);
+        mesh.castShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace','grass','field','flower','distant'].includes(entry.m);
+        mesh.receiveShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace'].includes(entry.m);
         b.mesh=mesh;scene.add(mesh)
       }
       const i=b.n++,mesh=b.mesh;
@@ -199,8 +154,8 @@ Dolina.kit = function (scene) {
   }
   function dispose(){
     for(const [entry,{mesh}] of batches){entry.g.dispose();mesh.dispose()}
-    for(const m of new Set(Object.values(materials))){m.map?.dispose();m.dispose()}
+    for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
     for(const t of Object.values(maps))t.dispose()
   }
-  return {T,V,pi,sat,ease,rand,color,model,character,add,put,begin,end,dispose,shade,glow,materials,viewDepth,cutRadius,map,time,canvas,up,fade}
+  return {T,V,pi,sat,ease,rand,color,model,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
 };

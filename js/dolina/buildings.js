@@ -185,7 +185,8 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   share(styles,[1,2],['lime']);
   function house(x,z,i=0,w=1,enter=false){
     const y=L.ground(x,z);
-    houses.push({x,z:z-1.33*w,i,w,y,enter});smoke.push([x+.78*w,y+(i===3?4.65:3.81)*w,z-1.66*w]);
+    const house={x,z:z-1.33*w,i,w,y,enter,hidden:false};
+    houses.push(house);smoke.push([x+.78*w,y+(i===3?4.65:3.81)*w,z-1.66*w,house]);
     if(!G.cityPlots.some(h=>h[0]===x&&h[1]===z))solid.push([x,z-1.39*w,1.34*w,1.11*w]);
   }
   for(const [x,z,c,i] of G.cityPlots)house(x,z,i);
@@ -193,6 +194,18 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   house(145,47,1);house(153,46,0);house(157,56,1);
   house(82,17,3,1.37,true);house(172,32,1,1.22,true);house(61,92,0,1.17,true);house(194,19,3);
   house(47,55,3,.94,true);house(49,47,1,.91,true);house(41,47,3,.9,true);house(47,45,2,.97,true);
+  for(const [x,z,i] of Dolina.wilds.huts)house(x,z,i,1,true);
+  const snowCap=model(({b,pole})=>{
+    for(const dir of [-1,1]){
+      b('plain',0xe2edf7,0,.718,dir*.812,3.44,.14,2.25,dir*.732);
+      for(let j=0;j<15;j++){
+        const len=.102+.194*sin(31.45+j*2.7)**2;
+        pole('plain',0xceeaf4,(j-7)*.214,-.036-len/2,1.61*dir,.003,.041,len,5)
+      }
+    }
+    b('plain',0xf3f7fa,0,1.47,0,3.53,.145,.218)
+  });
+  const millHouse=houses.find(h=>h.x===61);
   const hay=model(o=>{
     for(const x of [-1.65,0,1.65])o.b('wood',oak,x,1,0,.116,2.04,.17);
     for(let i=0;i<8;i++)o.b('wood',oak,0,.25+i*.213,.05,3.55,.069,.082);
@@ -249,6 +262,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   const flame=model(o=>{for(let j=0;j<3;j++)o.part(o.plane,'flame',0xffffff,0,.668,0,.87,1.12,1,0,j*pi/3)});
 
   const fire=(x,z)=>{put(pit,x,z);fires.push([x,L.ground(x,z),z])};fire(17,55);fire(100,47);fire(116,56);fire(28.6,81);fire(42,31);
+  fire(84.51,20.72);
   const lantern=model(({b,pole,line})=>{
     pole('wood',beam,0,1.37,0,.089,.076,2.77,6);
     b('wood',oak,0,2.47,0,.26,.12,.87);
@@ -257,13 +271,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     for(const y of [1.84,2.25])b('plain',black,0,y,.39,.31,.051,.31);
     for(const side of [-1,1])line('plain',black,[.117*side,1.82,.51],[.117*side,2.24,.51],.016)
   });
-  const gates=[[29,49.5,0],[50,49.5,0],[45.1,66.1,pi/2],[45.1,40.5,-pi/2]];
-  const lamps=[];
+  const gates=[[88.81,15.22,0],[79.6,20.74,0],[29,49.5,0],[50,49.5,0],[45.1,66.1,pi/2],[45.1,40.5,-pi/2]];
   for(const [x,z,a] of gates){
     for(const side of [-1,1]){
       const u=x+1.79*side*sin(a),v=z+1.79*side*cos(a);
       put(lantern,u,v,1,1,a+(side>0?pi:0));
-      lamps.push([u-.39*side*sin(a),L.ground(u,v)+2.04,v-.39*side*cos(a)])
+      monuments.at(-1).lamp=[u-.39*side*sin(a),L.ground(u,v)+2.04,v-.39*side*cos(a)]
     }
   }
   const bridge=model(({b,pole})=>{
@@ -395,6 +408,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     if(mill)add(woodFloor,15,0,12.1,0,10.94,1,10.86);
     else add(cave?floor:woodFloor,15,0,9.7,0,27.7,1,15.92);
     const room=G.lore.room();
+    let furniture;
     if(room){
       // Frame the maze with a broken rock wall beyond the navigable grid.
       const random=rand(771+id.length);
@@ -434,20 +448,24 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       }
       for(const side of [-1,1])if((eye.x-15)*side<span-.33)panel(15+span*side,mid,-side*pi/2,17.56-north);
       if(!mill&&eye.z>2.9&&!G.lore.known(id)?.home&&id!=='kresnikInn')for(const x of [3,26]){
+        if(occluded(x,3.59,1.36,2.1,.52))continue;
         add(table,x,0,3.59);add(id==='elfLodge'?spike:coffer,x,.88,3.6,0,.72)
       }
       if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])if(!occluded(x,4.6,1,3.4))add(idol,x,0,4.6,0,1.38);
       const house=G.lore.known(id)?.home;
       const x=house?19.22:15,z=house?9.14:mill?8.41:4.19;
-      if(eye.z>(mill?8.38:house?9.1:4.1)){add(pit,x,0,z);firelight(x,0,z,t)}
-      if(mill)add(table,12.22,0,11.06);
+      const showHearth=eye.z>(mill?8.38:house?9.1:4.1)&&!occluded(x,z-.37,1.56,3.45,.95);
+      if(showHearth){add(pit,x,0,z);firelight(x,0,z,t)}
+      const showTable=mill&&!occluded(12.22,11.06,1.37,1.41,.57);
+      if(showTable)add(table,12.22,0,11.06);
+      furniture={showHearth,showTable}
     }
     const goal=room?.goal||{x:615,y:300};
     const exit=room?.start||{x:480,y:545};
     if(!G.lore.known(id)?.home&&id!=='matjazCave')add(coffer,room?.prop.x??goal.x/32,0,room?.prop.z??8.52,room?.prop.yaw||0,.79,.87,.79,G.state.chests[id]?0x5b5445:0xfff1bc);
     add(shade,room?.prop.x??goal.x/32,.012,room?.prop.z??8.52,0,1.43,.95,1);
     add(slabs,exit.x/32,-.05,exit.y/32,0,1.6,.11,.98,0xffd18c);
-    return {goal,exit}
+    return {goal,exit,...furniture}
   }
   function firelight(x,y,z,t){
     add(flame,x,y,z,t*.34,1,1+.077*sin(11*t)+.048*cos(t*19),1);
@@ -466,6 +484,10 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
   }
   obstacle(59.04,90.45,.38,1.22,2.31);
+  obstacle(162,108,.68,.56,1.53);
+  obstacle(197,91,1.25,.354,.53);
+  obstacle(100,10.6,.59,.56,.78);
+  obstacle(89,11.38,.49,.33,1.48);
   for(const o of boundaryTrees)obstacle(o.x/32,o.y/32,.18,.18,2.4);
   for(const [x,z,w,h] of solid)obstacle(x,z,w,h,2.4);
   for(const {x,z,w,i} of houses){
@@ -481,6 +503,17 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   }
   for(const o of monuments){
     const {x,z,w,shape,a}=o;
+    // Compute a world-space box once for signs, awnings, ruins and other fixed props.
+    const c=abs(cos(a)),s=abs(sin(a));
+    o.rx=o.rz=o.top=0;
+    for(const entry of shape){
+      if(!entry.g.boundingBox)entry.g.computeBoundingBox();
+      const bounds=entry.g.boundingBox;
+      const rw=max(abs(bounds.min.x),abs(bounds.max.x))*w;
+      const rd=max(abs(bounds.min.z),abs(bounds.max.z))*o.depth;
+      o.rx=max(o.rx,c*rw+s*rd);o.rz=max(o.rz,s*rw+c*rd);
+      o.top=max(o.top,bounds.max.y*o.h)
+    }
     if(shape===fence)obstacle(x,z,.92,.063,.76,a,true);
     if(shape===bridge)for(const i of [-1,1])obstacle(x,z+i*1.44,4,.162,1.1);
     if(shape===hay)obstacle(x,z,1.69*w,.54*w,2.13*w,a);
@@ -548,14 +581,11 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   function draw(see,occluded,t,quality,day,dusk,eye,cloud){
     glassLight.value=day*(1.-dusk*.82)*(1.-.44*cloud);
     const strength=1-glassLight.value,air=G.state.ride||G.lore.look;
-    for(const [x,y,z] of lamps)if(see(x,z,1)){
-      add(glow,x,y,z,Math.atan2(eye.x-x,eye.z-z),1.85,1.93,1);
-      if(strength>.26)add(glow,x,y-1.97,z,0,3.4,3.4,1,0xffbd76,-pi/2)
-    }
     const px=G.state.x/32,pz=G.state.y/32;
     for(const h of houses){
       const {x,z,y,w,i}=h;
-      if(!see(x,z,3))continue;
+      h.hidden=!see(x,z,3)||occluded(x,z,1.76*w,y+(i===3?4.6:3.81)*w,1.68*w,h.hidden);
+      if(h.hidden)continue;
       const threshold=(x===61?14:[4.52,7.63,12.8][quality])+(h.detailed?.77:0);
       if(strength>.19){
         const side=eye.z>z?1:-1,d2=(x-eye.x)**2+(z-eye.z)**2;
@@ -569,6 +599,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
         }
       }
       const far=G.state.ride||(x-px)**2+(z-pz)**2>threshold**2;
+      if(x>72&&x<94&&z<24)add(snowCap,x,y+(i===3?2.674:1.834)*w,z,0,w);
       h.detailed=!far;
       if(far){
         add(distantHomes[i],x,y-.055,z,0,w);
@@ -589,13 +620,22 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
     for(const o of monuments){
       if(!see(o.x,o.z,3))continue;
+      if(o.shape!==bridge&&o.shape!==pit){
+        o.hidden=occluded(o.x,o.z,o.rx,o.y+o.top,o.rz,o.hidden);
+        if(o.hidden)continue
+      }
+      if(o.lamp){
+        const [x,y,z]=o.lamp;
+        add(glow,x,y,z,Math.atan2(eye.x-x,eye.z-z),1.85,1.93,1);
+        if(strength>.26)add(glow,x,y-1.97,z,0,3.4,3.4,1,0xffbd76,-pi/2)
+      }
       const d2=(o.x-px)**2+(o.z-pz)**2,far=d2>[15,20,26][quality]**2;
       const stallId=stalls.indexOf(o.shape);
       const shape=stallId!==-1&&d2>[6,9,13][quality]**2?farStalls[stallId]:
         far&&o.shape===ruin?mound:far&&o.shape===idol?cairn:o.shape;
       add(shape,o.x,o.y,o.z,o.a,o.w,o.h,o.depth,o.tint)
     }
-    if(see(59,90,3)){
+    if(!millHouse.hidden&&see(59,90,3)&&!occluded(59.04,90.45,.41,2.31,1.22)){
       add(wheel,59.04,.956,90.45,0,1,1,1,0xffffff,t*.69);
       for(let j=0;j<7;j++){
         const f=(t*1.55+j*.371)%1;

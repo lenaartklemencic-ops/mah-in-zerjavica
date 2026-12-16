@@ -9,7 +9,8 @@ Dolina.start=function(G){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.065,230);
   scene.fog=new T.FogExp2(0xe4ddca,.032);
   const K=Dolina.kit(scene),land=Dolina.land(K,G,scene),plants=Dolina.grove(K,G,land);
-  const dragon=Dolina.lintvern(K),dogs=Dolina.hounds(K,G,land);
+  const dragon=Dolina.lintvern(K);
+  const frontier=Dolina.frontier(K,G,land);
   const buildings=Dolina.buildings(K,G,land,plants.grove),actor=Dolina.actors(K,G,land,buildings),scenery=Dolina.scenery(K,G,land);
   const {ease,sat,V,add,color}=K,light=new T.DirectionalLight(0xffe6c1,2.1);
   const hemi=new T.HemisphereLight(0xdce9ff,0xb49571,1.42),fire=new T.PointLight(0xff922e,0,7.6,1.7);
@@ -37,7 +38,7 @@ Dolina.start=function(G){
   let smoothPitch=pitch,aimHeight=0,rideWas=false,savedPitch=pitch,drag=null;
   let distance=zoom,menuWasOpen=true,lastScene='',clock=0,cloud=0;
   let mazeEntry=0,orbit=0;
-  let lastX=0,lastZ=0,indoor=false,maze=false,viewRange=44,first=true,lost=false,disposed=false;
+  let indoor=false,maze=false,viewRange=44,first=true,lost=false,disposed=false;
   const ac=new AbortController();
   function on(el,event,fn,opts={}){el.addEventListener(event,fn,{...opts,signal:ac.signal})}
   function detail(v){
@@ -127,12 +128,22 @@ Dolina.start=function(G){
     if(along < -pad-max(.45,altitude*.75) || dx*dx+dz*dz>((G.state.ride||G.lore.look?flightRange():viewRange)+pad+4)**2)return false;
     return abs(dx*forward.z-dz*forward.x)<pad*1.35+max(1.2,along*.57*camera.aspect+altitude*.69*camera.aspect)
   }
-  // Fade by omission only for geometry crossing the eye-to-hero segment.
-  function occluded(x,z,r,h){
-    const dx=camera.position.x-lastX,dz=camera.position.z-lastZ;
-    const q=((x-lastX)*dx+(z-lastZ)*dz)/max(.001,dx*dx+dz*dz);
-    if(q<-.08||q>1.4)return false;
-    return (lastX+dx*q-x)**2+(lastZ+dz*q-z)**2<r*r&&(indoor?0:land.ground(x,z))+h>look.y+q*(camera.position.y-look.y)-.45
+  // Test the footprint of a whole prop against the space between the eye and the rider.
+  // Leave the orbit fixed. A wider margin near the lens keeps the sides clear as well.
+  let reach=0,focusY=0,spread=0;
+  function occluded(x,z,rx,top,rz=rx,hidden=false){
+    if(!reach)return false;
+    const eye=camera.position,dx=x-eye.x,dz=z-eye.z;
+    const depth=dx*forward.x+dz*forward.z;
+    const ax=abs(forward.x),az=abs(forward.z);
+    const len=rx*ax+rz*az,pad=hidden?.21:0;
+    if(depth+len<-.1||depth>reach-.06+pad)return false;
+    const side=abs(dx*forward.z-dz*forward.x)-rx*az-rz*ax;
+    const near=max(0,depth-len),far=min(reach,depth+len);
+    const margin=min(.23+far*spread,.57+1.12*(1-near/reach));
+    if(side>margin+pad)return false;
+    const f=(eye.y>focusY?far:near)/reach;
+    return top+pad>eye.y+(focusY-eye.y)*f-.33-.37*f
   }
   function point(x,y,z){
     projected.set(x,y,z).project(camera);
@@ -212,7 +223,8 @@ Dolina.start=function(G){
     }
     const air=G.state.ride||G.lore.look;
     ctx.save();
-    for(const [u,h,v] of buildings.smoke){
+    for(const [u,h,v,house] of buildings.smoke){
+      if(house.hidden)continue;
       const dist=hypot(camera.position.x-u,camera.position.z-v,camera.position.y-h);
       if(dist>(air?flightRange():viewRange)||!see(u,v,4))continue;
       const count=dist>17?3:quality?6:5;
@@ -226,7 +238,8 @@ Dolina.start=function(G){
       }
     }
     ctx.restore();
-    const storm=G.weather==='storm',raining=storm||G.weather==='rain';
+    const snow=Dolina.wilds.snow(x,z);
+    const storm=G.weather==='storm',raining=snow<.46&&(storm||G.weather==='rain');
     if(raining&&!G.menu){
       if(!wet)rumbleAt=clock+(storm?2.3:7.5);
       if(clock>=rumbleAt){
@@ -237,7 +250,17 @@ Dolina.start=function(G){
     }
     wet=raining&&!G.menu;
     if(!G.state.settings.weatherFx)return;
-    if(raining){
+    if(snow>=.46){
+      ctx.save();ctx.fillStyle='#effaff';
+      const count=storm?280:G.weather==='rain'?205:quality?108:66;
+      for(let i=0;i<count;i++){
+        const [u,v,w]=motes[i],f=.34+.66*w;
+        const a=((u+clock*.037*f+.012*sin(clock+i)+1)%1)*screenW;
+        const b=((v+clock*(.08+.154*w))%1)*screenH;
+        ctx.globalAlpha=snow*(.33+.53*w);ctx.beginPath();ctx.arc(a,b,.42+1.54*w,0,pi*2);ctx.fill()
+      }
+      ctx.restore()
+    }else if(raining){
       const gust=(.119+.034*sin(clock*.81)),wind=clock*.129+.057*sin(clock*.8);
       for(let layer=0;layer<3;layer++){
         ctx.strokeStyle=['#d8e6eb3d','#dceaf461','#eefaff80'][layer];ctx.lineWidth=.63+.29*layer;ctx.beginPath();
@@ -361,7 +384,7 @@ Dolina.start=function(G){
       if(menu)body.classList.remove('bag-open');if(!menu){first=false;$('continueBtn').textContent='Nadaljuj pot'}
     }
     renderAt=now;frame++;clock+=min(.13,elapsed/1000);K.time.value=reduce?0:clock;
-    lastScene=g.scene;lastX=x;lastZ=z;indoor=g.scene!=='world';maze=!!G.lore.room();
+    lastScene=g.scene;indoor=g.scene!=='world';maze=!!G.lore.room();
     if(changed)mazeEntry=clock;
     size();placed.length=0;ctx.clearRect(0,0,screenW,screenH);
     // The arrows change only the orbit. Keep its offset on release, even while walking backwards.
@@ -381,8 +404,9 @@ Dolina.start=function(G){
     distance=zoom;
     const length=ride?max(12,distance+8.8):maze?max(5.8,distance):indoor?max(4.8,distance):distance;
     const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.004:0;
-    const altitude=ride?ride.height+max(0,y-1)*.83:y;
+    const altitude=ride?ride.height+max(0,y-1):y;
     aimHeight+=(altitude-aimHeight)*(snap?1:1-Math.exp(-dt*(ride?7.4:15)));
+    if(!indoor&&Dolina.wilds.snow(x,z)>.01)aimHeight=max(aimHeight,y+(ride?6:-.32));
     look.set(x,aimHeight+(ride?.57:indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*.22,z);
     camera.position.set(look.x+sin(yaw)*length*cos(elevation)+sin(clock*127)*shake,look.y+length*sin(elevation),look.z+cos(yaw)*length*cos(elevation));
     if(ride&&ride.phase!=='fly'){
@@ -406,12 +430,19 @@ Dolina.start=function(G){
       // Stay above the ground at low pitch while still letting the player look up.
       if(!vista&&!ride&&!panorama&&elevation<0)look.y-=sin(elevation)*length;
       camera.position.y=max(camera.position.y,land.height(camera.position.x,camera.position.z)+.68)
+      if(!vista&&x>51&&x<129&&z<46){
+        // Keep the eye above a ridge when the orbit crosses an uphill bend.
+        for(let i=1;i<9;i++){
+          const f=i/9,u=x+(camera.position.x-x)*f,v=z+(camera.position.z-z)*f;
+          camera.position.y=max(camera.position.y,look.y+(land.height(u,v)+.36-look.y)/f)
+        }
+      }
     }
-    const summonCut=ride?.phase==='mount'&&ride.t<1.72&&!reduce;
-    K.cutRadius.value=summonCut?2.45:1;
-    K.viewDepth.value=(ride&&!summonCut)||vista||panorama||maze?0:camera.position.distanceTo(look)-1.11;
     camera.lookAt(look);camera.updateMatrixWorld();camera.getWorldDirection(forward);
     forward.y=0;forward.normalize();
+    reach=panorama||vista?0:hypot(look.x-camera.position.x,look.z-camera.position.z);
+    focusY=ride?.phase==='mount'&&ride.t<1.78?y+1:min(look.y,aimHeight+1.04);
+    spread=Math.tan(camera.fov*pi/360)*camera.aspect;
 
     const hour=G.hour,arc=(hour-6)*pi/12,day=ease(-.22,.19,sin(arc));
     const cloudTarget=G.weather==='sunny'?0:G.weather==='cloudy'?.55:.86;
@@ -427,11 +458,16 @@ Dolina.start=function(G){
     scene.fog.color.set(0x253b59).lerp(color(0xd5e0e1).lerp(color(0xffd498),dusk*.66),day).lerp(color(0x8e9ba2),cloud*(.27+.39*day));
     const range=ride||vista?flightRange():viewRange;
     scene.fog.density=indoor?.013:((ride||vista?1.28:1.64)+cloud*.43)/range;
+    if(!indoor){
+      const haze=Dolina.wilds.bog(x,z)*(ride?.31:1);
+      scene.fog.density+=.031*haze;
+      if(haze)scene.fog.color.lerp(color(0x193845).lerp(color(0x96a799),day),haze*.76)
+    }
     scene.background=indoor?color(maze?0x272327:0x654533):scene.fog.color;
     land.update(camera,sun,day,cloud,indoor,range);
     const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
     if(!menu&&!G.map&&!bagOpen()){
-      if(!indoor&&(G.weather==='rain'||G.weather==='storm')&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38}
+      if(!indoor&&Dolina.wilds.snow(x,z)<.46&&(G.weather==='rain'||G.weather==='storm')&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38}
       if(!ride&&clock>crackleAt&&(nearestFire||indoor&&!maze)){
         GameAudio.play('hearth');crackleAt=clock+.34+rain()*.93
       }
@@ -451,7 +487,8 @@ Dolina.start=function(G){
     K.begin();const rooms=indoor?buildings.interior(g.scene,clock,camera.position,occluded):null;
     if(!indoor){
       tracked=G.questTarget();
-      scenery.world(see,clock,actor,dt);
+      scenery.world(see,clock,actor,dt,occluded);
+      frontier.draw(x,z,camera,see,occluded,clock,quality,day);
       plants.draw(x,z,quality,range,see,occluded,day,clock);buildings.draw(see,occluded,clock,ride?0:quality,day,dusk,camera.position,cloud);
       for(const group of [G.npcs,G.enemies])for(const o of group){
         if(o.dead)continue;
@@ -480,7 +517,11 @@ Dolina.start=function(G){
         for(const o of G.lore.places){
           const a=o.x/32,b=o.y/32,r=hypot(a-x,b-z);
           if(r>14)continue;
-          const h=land.ground(a,b)+({goat:2.33,green:2.22,oak:4,birch:3.26,loom:1.9}[o.shape]||1.46);
+          const h=land.ground(a,b)+({fenBoat:3.1,fenStone:2.56,aerie:1.95,seal:1.85,goat:2.33,green:2.22,oak:4,birch:3.26,loom:1.9}[o.shape]||1.46);
+          if(o.reward){
+            if(!g.discoveries[o.id]&&r<7.7)diamond(a,h,b,r<4.2?G.items[o.reward].name:'');
+            continue
+          }
           const mark=questMark(o,a,h,b,r);
           if(o.id===q.id&&mark)marked=true;
           if(r<3.2&&(mark||o.shape==='ledge'))caption(a,h+.45,b,o.name,'#ffe7bf',15)
@@ -498,7 +539,7 @@ Dolina.start=function(G){
         }
       }
     }else{
-      scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position);
+      scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position,occluded,rooms);
       if(!menu&&G.lore.known(g.scene)?.cellar)diamond(G.lore.stairs.x/32,1.52,G.lore.stairs.y/32,'Labirint v kleti');
       if(!menu&&g.scene==='kresnikInn')for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
       const king=g.scene==='matjazCave',home=G.lore.known(g.scene)?.home;
@@ -506,7 +547,6 @@ Dolina.start=function(G){
       if(!kingScene&&hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65&&(!maze||clock-mazeEntry<3.1||hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)<3))caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
     }
     if(!vista){
-      if(!ride&&!menu)dogs(clock,indoor);
       const rising=ride?.phase==='mount'&&!reduce;
       const saddle=ride&&(!rising||ride.t>.72)?dragon(g,aimHeight,clock):null;
       if(rising&&ride.t<1.78){

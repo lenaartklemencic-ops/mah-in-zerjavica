@@ -1,5 +1,5 @@
 Dolina.actors=function(K,G,L,B){
-  const {T,pi,character:model,add,put,shade}=K,{sin,cos,hypot,atan2,abs,min,max}=Math;
+  const {T,pi,model,add,put,shade}=K,{sin,cos,hypot,atan2,abs,min,max}=Math;
   const metal=0x9ca8a9,edge=0xd6c087,leather=0x543a2b,red=0x922523,skin=0xc58b67;
   const coat=model(({pole,s,b})=>{
     pole('plain',0xffffff,0,.92,0,.186,.244,.44,12);
@@ -399,7 +399,7 @@ Dolina.actors=function(K,G,L,B){
     joint.position.set(x,y,z);joint.rotation.set(rx,ry,rz,'YXZ');joint.updateMatrix();
     put(shape,jointWorld.multiplyMatrices(base.matrix,joint.matrix),tint)
   }
-  const bolts={ironSword:0x9aa9ad,steelSword:0xe9f5ff,blackSword:0x594650,mithrilSword:0x7fbac8,adamantSword:0x709a76,runeSword:0x77dcff,dragonSword:0xe96246,sword:0xe3b676};
+  const bolts={fenSword:0x50f5df,ironSword:0x9aa9ad,steelSword:0xe9f5ff,blackSword:0x594650,mithrilSword:0x7fbac8,adamantSword:0x709a76,runeSword:0x77dcff,dragonSword:0xe96246,sword:0xe3b676};
   // The trace follows the same shoulder and wrist transforms as the visible swing.
   // Reuse a single short ribbon and its position buffer for the whole session.
   const gleam=K.canvas(128,64,c=>{
@@ -607,7 +607,7 @@ Dolina.actors=function(K,G,L,B){
       if(i===-1&&hero&&!partner&&!seat&&g.shield&&!work&&!ranged&&!calling)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
       if(!partner&&!seat&&i===1&&(hero||gob||boss)){
         if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
-        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bow:wand,...armArgs);
+        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bow:wand,...armArgs,g.weapon==='fenBow'?0x9bfdcd:0xffffff);
         else if(!act&&!casting)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }

@@ -12,7 +12,9 @@ Zlatoroga**, **Velesova senca**, **Perunov ukradeni grom** in **Nevesta iz
 globine**. Vključuje napredovanje orožja, notranjosti, tri reže za shranjevanje,
 dinamično vreme in [sedem regionalnih skladb](assets/audio/CREDITS.md).
 
-V dnevniku je še [pet pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
+V dnevniku je še [šest pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
+
+Za »Orlovo gnezdo« poišči planšarico Zalo v Matjaževem na severu. Pot do gnezda se odcepi pred kraljevo jamo. V dnevniku pod »Pokrajine« izberi Tihi marost. Čolnarka Breda ti pove, kje sta v plitvinah skrita zaklada.
 
 ## Zagon
 
@@ -24,7 +26,7 @@ Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpr
 
 ## Kontrole
 
-Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot glede na Kresnika. Na poti ga spremljata francoski buldog Loui in angleški hrt Milo. Ob napadu skupaj napadejo označeno tarčo.
+Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot glede na Kresnika.
 
 - `W / S` — naprej in nazaj
 - `← / →` in `↑ / ↓` ali vlečenje z desnim gumbom miške — vrtenje kamere za 360° in naklon
@@ -36,9 +38,9 @@ Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot g
 - `2` — Kresnica, svetlobni urok s trisekundnim premorom
 - `J` — dnevnik in izbira cilja, tudi trgovine Pri Bogdani v Kresnikovem
 - `F` ali levi klik — napad. Drži za zaporedne zamahe.
-- `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
+- `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje. Bližnji sovražnik prekine delo. Po boju za nadaljevanje znova pritisni E.
 - `I` — nahrbtnik s filtri za opremo, hrano in surovine, veščine, dnevnik in izdelava
-- `E` pri osvetljenih stopnicah v hiši — spust v enega od 26 kletnih labirintov
+- `E` pri osvetljenih stopnicah v hiši — spust v enega od 30 kletnih labirintov
 - `M` ali klik na mali zemljevid — veliki zemljevid na pergamentu. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `Tab` — preklopi med bližnjimi cilji za interakcijo
