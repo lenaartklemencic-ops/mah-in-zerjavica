@@ -32,14 +32,16 @@ Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombi
 - `C` — počep ali vzravnava
 - Preslednica — skok
 - `1`, `H` ali klik na kruh — pojej primerno hrano iz nahrbtnika
-- `J` — dnevnik in izbira cilja
+- `2` — Kresnica, svetlobni urok s trisekundnim premorom
+- `J` — dnevnik in izbira cilja, tudi trgovine Pri Bogdani v Kresnikovem
 - `F` ali levi klik — napad. Drži za zaporedne zamahe.
 - `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
 - `I` — nahrbtnik, veščine, dnevnik in izdelava
+- `E` pri osvetljenih stopnicah v hiši — spust v enega od 26 kletnih labirintov
 - `M` ali klik na mali zemljevid — veliki zemljevid z oblaki. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `Tab` — preklopi med bližnjimi cilji za interakcijo
-- `Q` — pokliči Pozoja na prostem ali pristani. `W / S` usmerjata let naprej ali nazaj, `A / D` obračata zmaja. S preslednico se dvigneš, s `C` se spustiš.
+- `Q` — pokliči Lintverna na prostem ali pristani. `W / S` usmerjata let naprej ali nazaj, `A / D` obračata zmaja. S preslednico se dvigneš, s `C` se spustiš.
 
 Pod **Nastavitve** izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
 

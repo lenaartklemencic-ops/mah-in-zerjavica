@@ -29,7 +29,7 @@
 .three #job,.three #panorama{position:absolute;left:50%;transform:translateX(-50%);z-index:6;white-space:nowrap;bottom:6%;font:16px 'Alegreya Sans',serif}
 .three #job{font-size:15px;pointer-events:none;color:#ffd583}
 .three #panorama{cursor:pointer}
-.three:has(#panorama:not([hidden])) :is(#labels,#objectivePin,#minimapOpen,#vitals,.mobile-controls,.topbar,footer,#prompt,#job),
+.three:has(#panorama:not([hidden])) :is(#objectivePin,#minimapOpen,#vitals,.mobile-controls,.topbar,footer,#prompt,#job),
 .three.bag-open :is(#job,#prompt){visibility:hidden}
 .three.bag-open .hud,#tavern,.three .dialogue,.three #mapOverlay{
   color:#f8eaca;background:radial-gradient(ellipse at 24% -10%,#34372d,#182120 66%,#101514);
@@ -78,14 +78,18 @@
   #tavern .seats{font-size:14px}
   #tavern .meals button{padding:4px}
 }
-@media(pointer:coarse){
-  .three .touch-actions{grid-template-columns:repeat(3,43px);gap:3px}
-  .three .touch-actions button{height:43px;width:43px}
+@media(max-width:720px),(pointer:coarse){
+  .three .mobile-controls{bottom:51px!important}
+  .three .dpad{width:138px;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px)}
+  .three .touch-actions{display:grid;grid-template-columns:repeat(4,42px);gap:4px;align-content:end}
+  .three .touch-actions button{height:42px;width:42px}
   .three [data-tap="jump"]{grid-area:1/3}
   .three [data-tap="attack"]{grid-area:2/3}
   .three [data-tap="interact"]{grid-area:2/2}
   .three [data-tap="heal"]{grid-area:1/1}
   .three [data-tap="crouch"]{grid-area:1/2}
+  .three [data-tap="spell"]{grid-area:1/4}
+  .three [data-tap="dragon"]{grid-area:2/1}
 }
 @media(pointer:coarse) and (min-height:501px){
   .three #vitals{padding:0 6px}
@@ -104,38 +108,81 @@
 
 /* Direct access to food and a short, live, letterboxed flight transition. */
 .three #minimapOpen{width:181px;height:181px}
-.three #quickFood{display:flex;align-items:center;justify-content:center;position:absolute;left:320px;bottom:47px;width:50px;height:50px;z-index:5;padding:0;border:1px solid #e6b96c;border-radius:8px;background:radial-gradient(#473628,#121915);box-shadow:inset 0 0 0 3px #201c19,0 2px 6px #151811a8;color:#ffe4ae;cursor:pointer}
-.three #quickFood.empty svg{opacity:.4}
-#quickFood kbd,#quickFood b{position:absolute;background:#151b19;color:#ffe4b2;padding:1px 5px;line-height:1;border-radius:3px}
-#quickFood kbd{top:-3px;left:-4px;font:12px Georgia;border:1px solid #aa895a}
-#quickFood b{bottom:-2px;right:-3px;font:600 14px 'Alegreya Sans'}
-.three:is(.bag-open,.at-menu,.mounted) #quickFood,.three:has(#panorama:not([hidden]),#mapOverlay:not(.hidden),#dialogue:not(.hidden),#questReward:not(.hidden),#death:not(.hidden),#shopOverlay:not(.hidden)) #quickFood{display:none}
+.three :is(#quickFood,#quickSpell){display:flex;align-items:center;justify-content:center;position:absolute;left:320px;bottom:47px;width:50px;height:50px;z-index:5;padding:0;border:1px solid #e6b96c;border-radius:8px;background:radial-gradient(#473628,#121915);box-shadow:inset 0 0 0 3px #201c19,0 2px 6px #151811a8;color:#ffe4ae;cursor:pointer}
+.three :is(#quickFood,#quickSpell).empty svg{opacity:.4}
+:is(#quickFood,#quickSpell) kbd,:is(#quickFood,#quickSpell) b{position:absolute;background:#151b19;color:#ffe4b2;padding:1px 5px;line-height:1;border-radius:3px}
+:is(#quickFood,#quickSpell) kbd{top:-3px;left:-4px;font:12px Georgia;border:1px solid #aa895a}
+:is(#quickFood,#quickSpell) b{bottom:-2px;right:-3px;font:600 14px 'Alegreya Sans'}
+.three:is(.bag-open,.at-menu,.mounted) :is(#quickFood,#quickSpell),.three:has(#panorama:not([hidden]),#mapOverlay:not(.hidden),#dialogue:not(.hidden),#questReward:not(.hidden),#death:not(.hidden),#shopOverlay:not(.hidden)) :is(#quickFood,#quickSpell){display:none}
 #soar,#flightHUD{pointer-events:none;position:absolute;z-index:9;color:#ffeac4;text-align:center;text-shadow:0 2px 4px #15120e}
 #soar{inset:0;background:linear-gradient(#111916 0 6%,#1518158c 6%,transparent 32%,transparent 75%,#1518159c 94%,#111916 94%);box-shadow:inset 0 0 11vw #1a1712b3}
+#soar:not(.landing) div{animation:summonName 2.85s ease both}
+@keyframes summonName{0%,34%{opacity:0}55%,92%{opacity:1}100%{opacity:0}}
 #soar div{position:absolute;bottom:10%;width:100%;text-align:center}
+#quickSpell{margin-left:58px}
+.three #quickSpell{background:radial-gradient(#587633,#162213 78%);border-color:#cada79}
+#spellCount:empty{display:none}
+#quickSpell:has(#spellCount:not(:empty)) svg{opacity:.42}
+.three.in-shot :is(#vitals,#job,#objectivePin,#minimapOpen,#prompt,footer,.mobile-controls,.topbar){visibility:hidden}
+.three #stage:before,.three #stage:after{content:'';position:absolute;inset:0 0 auto;z-index:3;pointer-events:none;background:#0a0c0c;height:0;transition:height .25s ease}
+.three #stage:after{inset:auto 0 0}
+.three.in-shot #stage:before,.three.in-shot #stage:after{height:6%}
+.three .dialogue{cursor:pointer;pointer-events:auto}
+.three .dialogue-copy span{font-size:13px;color:#cfc1a6}
+.three:has(#shopOverlay:not(.hidden)) :is(#vitals,#objectivePin,#minimapOpen,#job,#prompt){visibility:hidden}
+.three .shop-overlay{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(920px,92vw);max-height:88vh;min-height:0;height:auto;border:1px solid #c09b60;outline:1px solid #765f40;outline-offset:-6px;padding:clamp(16px,3vw,34px);background:linear-gradient(130deg,#232e27fa,#111813fc);font:17px 'Alegreya Sans',serif;color:#fceacc}
+.three .shop-head strong{font:600 clamp(21px,2.4vw,31px) Jelsa,Georgia,serif}
+.three .shop-head small{font-size:11px;letter-spacing:.16em;margin-bottom:6px;color:#e5b967}
+.three #shopGold{color:#f3c87a;margin:13px 0}
+.three .shop-list{max-height:none;overflow:visible;gap:12px}
+.three .shop-item{padding:14px;grid-template-columns:52px 1fr;gap:12px;background:linear-gradient(120deg,#35403588,#172422);border-radius:4px;border:1px solid #bca97c55}
+.three .shop-item i{display:grid;place-items:center;width:52px;height:60px;background:#131c1c;border:1px solid #896e44;border-radius:4px}
+.three .shop-item svg{width:46px}
+.three .shop-item span{font-weight:600;color:#ffe1a4;font-size:19px}
+.three .shop-item small{font-size:15px;line-height:1.15;color:#d9d4bb}
+.three .shop-item small:last-of-type{font-size:13px;color:#aabfa3}
+.three .shop-item div:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;align-self:end}
+.three .shop-head button,.three .shop-item button{border-radius:3px;font:600 15px 'Alegreya Sans';padding:7px 11px;background:#253428;color:#fff4d6}
+.three .shop-item [data-buy]{color:#252117;background:#e6bc75}
+.three .shop-item [data-wear]{background:#29524e;border-color:#62998d}
+.three .shop-item button:disabled{opacity:.42;cursor:default}
+.three .shop-item button:not(:disabled):hover{filter:brightness(1.2)}
+@media(max-width:780px){
+  .three .shop-list{grid-template-columns:1fr}
+  .three .shop-item{gap:9px;padding:10px}
+  .three .shop-item button{padding:8px;font-size:14px}
+  .three .shop-head{gap:8px}
+}
+@media(pointer:coarse){
+  .three.in-shot .dialogue{bottom:8%;max-height:38vh;overflow:auto}
+}
+@media(max-width:356px){
+  .three .touch-actions{grid-template-columns:repeat(4,37px)}
+  .three .touch-actions button{width:37px}
+  .three .dpad{width:120px;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,42px)}
+}
 #soar small{display:block;font:600 14px 'Alegreya Sans';letter-spacing:.3em}
 #soar strong{font:600 clamp(35px,6vw,76px)/1.07 Jelsa,Georgia,serif}
 #soar span{display:block;color:#ffcb72}
 #soar span:before,#soar span:after{content:'';display:inline-block;width:90px;height:1px;margin:0 13px 5px;background:#d6b065}
-.three.mounted :is(#vitals,#job,#prompt,#objectivePin),.three.soaring :is(#labels,#minimapOpen,footer,.mobile-controls){visibility:hidden}
+.three.mounted :is(#vitals,#job,#prompt,#objectivePin),.three.soaring :is(#minimapOpen,footer,.mobile-controls){visibility:hidden}
 #flightHUD{bottom:42px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96vw;padding:8px 18px;font:16px 'Alegreya Sans';background:#101b1bcf;border-block:1px solid #cea85a}
 #flightHUD b{color:#ffdc91}
 .three.bag-open #flightHUD,.three.at-menu #flightHUD,.three:has(#mapOverlay:not(.hidden)) #flightHUD{visibility:hidden}
 .three .display-controls+label~p{font-size:clamp(14px,2.1vh,18px)}
-@media(max-height:550px){.three #quickFood{bottom:17px}}
+@media(max-height:550px){.three :is(#quickFood,#quickSpell){bottom:17px}}
 @media(max-width:720px),(pointer:coarse){
   .three #minimapOpen{width:115px!important;height:115px!important}
-  .three #quickFood{display:none}
-  .three [data-tap="dragon"]{grid-area:2/1}
+  .three :is(#quickFood,#quickSpell){display:none}
   #flightHUD{font-size:14px;bottom:12px}#flightHUD span{display:none}#flightHUD:after{content:"  ·  Q pristanek  ·  ⇧ / C višina"}
 }
 @media(max-height:500px){
-  .three #quickFood{display:none}
+  .three :is(#quickFood,#quickSpell){display:none}
   .three #minimapOpen{width:100px!important;height:100px!important}
 }
 
 @media(prefers-reduced-motion:no-preference){
-  #soar:not([hidden])::after{content:'';position:absolute;inset:0;background:#101613;animation:flightCut 1.9s linear both}
+  #soar:not([hidden])::after{content:'';position:absolute;inset:0;background:#101613;animation:flightCut 2.85s linear both}
   #soar.landing:not([hidden])::after{animation-duration:1.26s}
-  @keyframes flightCut{0%{opacity:1}14%,90%{opacity:0}100%{opacity:.68}}
+  @keyframes flightCut{0%{opacity:.52}12%,92%{opacity:0}100%{opacity:.32}}
 }

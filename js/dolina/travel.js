@@ -42,7 +42,7 @@ Dolina.travel=function(G,ops){
   }
   function summon(){
     const s=G.state,p=G.player;
-    if(s.scene!=='world'){notify('Pozoja pokliči pod odprtim nebom.');return}
+    if(s.scene!=='world'){notify('Lintverna pokliči pod odprtim nebom.');return}
     if(s.ride){
       if(s.ride.phase!=='fly')return;
       const to=landing(s);
@@ -60,7 +60,7 @@ Dolina.travel=function(G,ops){
     const s=G.state,a=s.ride;
     a.t+=dt;
     if(a.phase!=='fly'){
-      const toGround=a.phase==='land',t=min(1,a.t/(toGround?1.26:1.9)),k=ease(t);
+      const toGround=a.phase==='land',t=min(1,a.t/(toGround?1.26:2.85)),k=ease(t);
       a.turn*=Math.exp(-dt*5);
       if(toGround){
         s.x=a.from.x+(a.to.x-a.from.x)*k;s.y=a.from.y+(a.to.y-a.from.y)*k;
@@ -78,12 +78,12 @@ Dolina.travel=function(G,ops){
     }
     const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft));
     const thrust=Number(!!keys.w)-Number(!!keys.s);
-    a.turn+=(turn-a.turn)*(1-Math.exp(-dt*5.8));
-    s.dir+=dt*a.turn*1.14;
+    a.turn+=(turn-a.turn)*(1-Math.exp(-dt*9));
+    s.dir+=dt*a.turn*1.72;
     s.dir=Math.atan2(sin(s.dir),cos(s.dir));
-    a.climb+=(Number(!!keys[' '])-Number(!!keys.c)-a.climb)*(1-Math.exp(-5*dt));
-    a.height=clamp(10,31,a.height+dt*a.climb*7);
-    a.speed+=((thrust>0?14.4:thrust<0?-5:0)-a.speed)*(1-Math.exp(-dt*(thrust?3:4)));
+    a.climb+=(Number(!!keys[' '])-Number(!!keys.c)-a.climb)*(1-Math.exp(-11*dt));
+    a.height=clamp(10,31,a.height+dt*a.climb*(a.climb<0?16:11));
+    a.speed+=((thrust>0?14.4:thrust<0?-5:0)-a.speed)*(1-Math.exp(-dt*(thrust?4.7:6.5)));
     s.x=clamp(2*T,(G.WW-2)*T,s.x+cos(s.dir)*a.speed*T*dt);
     s.y=clamp(2*T,(G.WH-2)*T,s.y+sin(s.dir)*a.speed*T*dt);
     hud()
@@ -105,7 +105,7 @@ Dolina.travel=function(G,ops){
       const score=d-22*front-bonus-(q.id&&q.id===o.id?9:0);
       next.push({o,label,kind,score})
     }
-    for(const o of G.npcs)candidate(o,'npc','Pogovor · '+o.name,4);
+    for(const o of G.npcs)candidate(o,'npc',o.merchant?o.name:'Pogovor · '+o.name,o.merchant?16:4);
     for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,1);
     for(const o of G.lore.places)candidate(o,'place',o.name,5);
     for(const o of G.exploreSites)candidate(o,'site',o.name);
@@ -148,7 +148,32 @@ Dolina.travel=function(G,ops){
       if(abs(n.homeX-s.x)>29*T||abs(n.homeY-s.y)>29*T)continue;
       let a=walks.get(n);
       if(!a){a={phase:index*2.399,wait:(index%4)*.26,walk:0};walks.set(n,a)}
-      if(hypot(n.x-s.x,n.y-s.y)<55)continue;
+      const rx=n.x-s.x,ry=n.y-s.y,dist=hypot(rx,ry);
+      if(dist<95){
+        const sign=keys.s?-1:1,fx=cos(s.dir)*sign,fy=sin(s.dir)*sign;
+        const ahead=rx*fx+ry*fy,side=ry*fx-rx*fy;
+        // Move off the line of travel early. Keep the chosen side until clear.
+        if(dist<22||((keys.w||keys.s)&&ahead>0&&abs(side)<32)){
+          if(!a.side)a.side=side<0?-1:1;
+          const step=min(103*dt,max(1,34-abs(side)));
+          for(const k of [a.side,-a.side,0]){
+            const x=n.x+step*(k?-fy*k:fx),y=n.y+step*(k?fx*k:fy);
+            if(hypot(x-n.homeX,y-n.homeY)>(n.merchant?29:110)||ops.blocked(x,y,9)||G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<23**2))continue;
+            n.x=x;n.y=y;a.side=k;a.wait=.44;a.walk=0;break
+          }
+          continue
+        }
+        if(dist<56)continue
+      }
+      a.side=0;
+      if(n.merchant){
+        const back=hypot(n.x-n.homeX,n.y-n.homeY);
+        if(back>.5&&dist>69){
+          const k=min(1,dt*34/back),x=n.x+(n.homeX-n.x)*k,y=n.y+(n.homeY-n.y)*k;
+          if(!ops.blocked(x,y,8)){n.x=x;n.y=y}
+        }
+        continue
+      }
       a.wait-=dt;if(a.wait>0)continue;
       if(a.walk<=0){
         const home=hypot(n.x-n.homeX,n.y-n.homeY)>65;
@@ -159,7 +184,7 @@ Dolina.travel=function(G,ops){
       if(hypot(x-s.x,y-s.y)<47||hypot(x-n.homeX,y-n.homeY)>89||ops.wall(x/T,y/T,.28)||
         G.waterTile(Math.floor(x/T),Math.floor(y/T))||
         G.portals.some(o=>hypot(x-o.x,y-o.y)<38)||
-        G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<32**2)||
+        G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<(o.merchant?43:32)**2)||
         resources(x,y).some(o=>!s.harvested[o.id]&&(o.type==='tree'||o.type==='rock')&&hypot(x-o.x,y-o.y)<24)){
         a.walk=0;a.wait=.22;continue
       }

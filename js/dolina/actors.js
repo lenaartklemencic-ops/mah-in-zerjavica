@@ -62,6 +62,7 @@ Dolina.actors=function(K,G,L,B){
     pole('plain',0xffffff,0,.888,0,.228,.255,.646,8);
     for(const i of [-1,1])pole('plain',0xece7df,i*.243,.963,0,.071,.091,.339,6,0,0,i*.16)
   });
+  const distantGown=model(({pole})=>pole('plain',0xffffff,0,.473,0,.279,.199,.658,7));
   const farLeg=model(({pole})=>pole('plain',0x342e27,0,-.339,0,.071,.1,.671,5));
   const farFace=[false,true].map(gob=>model(({pole,line})=>{
     pole('plain',gob?0x8c9f55:skin,0,1.37,0,.123,.155,.31,7);
@@ -311,6 +312,51 @@ Dolina.actors=function(K,G,L,B){
     o.s('metal',edge,-.067,-.412,.138,.13,.174,.174);
     for(let j=0;j<8;j++)o.b('metal',edge,-.066,-.412+.168*cos(j*pi/4),.138+.168*sin(j*pi/4),.019,.15,.028,j*pi/4)
   });
+  const forester=model(({pole,line,rock})=>{
+    pole('plain',0x2d5239,0,1.501,0,.259,.26,.048,13,-.1,0,.15);
+    line('plain',0x46714a,[0,1.5,0],[.025,1.69,-.26],.197,.02,10);
+    line('plain',0xf3b754,[.152,1.525,0],[.258,1.83,-.18],.018,.006);
+    rock('plain',0xc54226,.213,1.719,-.11,.079,.261,.075,-.54,0,-.35);
+    line('plain',leather,[-.17,.69,-.29],[.21,1.26,-.33],.09,.124,9);
+    for(let i=0;i<4;i++){
+      const x=.146+i*.047;
+      line('plain',edge,[x,1.205,-.33],[x+.136,1.48,-.357],.011);
+      line('plain',i%2?edge:0xe26230,[x+.11,1.41,-.35],[x+.163,1.51,-.36],.024,.012)
+    }
+  });
+  const sageHat=model(({pole,line,rock})=>{
+    pole('plain',0x263552,0,1.53,0,.34,.355,.053,16,-.065);
+    pole('plain',0x50659c,0,1.69,-.022,.236,.127,.342,13,-.16);
+    line('plain',0x42527f,[0,1.82,-.05],[-.07,2.067,-.152],.145,.052,11);
+    line('plain',0x405681,[-.07,2.043,-.139],[-.22,2.094,-.189],.061,.004);
+    pole('metal',metal,0,1.59,0,.224,.22,.034,14);
+    rock('lit',0x9addee,0,1.621,.221,.1,.132,.038);
+    for(const i of [-1,1])line('plain',0xd1d2c3,[i*.14,1.475,-.052],[i*.168,1.131,-.127],.06,.075)
+  });
+  const robe=model(({pole})=>{
+    pole('plain',0x31486f,0,.492,0,.332,.187,.649,14);
+    for(const h of [.178,.22])pole('metal',0xc3cae0,0,h,0,.339,.332,.021,14)
+  });
+  const bow=model(({line})=>{
+    for(const i of [-1,1]){
+      const elbow=[0,-.49+i*.369,.053],tip=[0,-.49+i*.645,-.132];
+      line('wood',0xb78445,[0,-.49,.112],elbow,.035,.025);
+      line('wood',0xc09158,elbow,tip,.025,.013);
+      line('metal',edge,tip,[0,-.49+i*.68,-.08],.016,.005);
+      line('plain',0xffe6bb,tip,[0,-.49,-.164],.005)
+    }
+  });
+  const wand=model(({line,rock})=>{
+    line('wood',0x865337,[0,-.49,-.087],[0,-.49,.75],.03,.017);
+    for(const i of [-1,1])line('metal',edge,[0,-.49,.695],[i*.078,-.49,.836],.022,.008);
+    rock('lit',0x84f5fe,0,-.49,.826,.115,.122,.179)
+  });
+  const shawl=model(({pole,b})=>{
+    pole('plain',0xffffff,0,1.18,0,.265,.182,.128,9);
+    b('plain',0xffffff,-.105,1.025,.199,.114,.31,.033,0,0,-.11)
+  });
+  const farCap=model(({pole})=>pole('plain',0xffffff,0,1.58,0,.209,.118,.123,7,0,0,.12));
+  const dyes=[0xa94532,0xc17b35,0x345f69,0x579367,0x633f5f,0x4764a3,0x80502c];
   const sword=model(o=>{
     o.pole('plain',leather,0,-.495,.108,.027,.027,.283,7,pi/2);
     o.b('metal',edge,0,-.495,.255,.231,.034,.045);
@@ -395,9 +441,10 @@ Dolina.actors=function(K,G,L,B){
     let a=moving.get(o);
     if(!a){a={x,z,rot:hero&&G.menu?pi-.21:o.facing??(o.homeX?sin(x*2+z)*1.95:0),walk:0,v:0};moving.set(o,a)}
     const dx=x-a.x,dz=z-a.z,v=hypot(dx,dz);
-    const dir=hero?(G.menu?pi-.21:pi/2-g.dir):o.facing??(v>.001?atan2(dx,dz):enemy&&d<3?atan2(g.x-o.x,g.y-o.y):a.rot);
+    const partner=G.dialogue?.partner;
+    const dir=hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-g.dir):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
-    a.rot=hero?dir:a.rot+delta*min(1,dt*16);
+    a.rot=hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
     a.x=x;a.z=z;
     const stance=hero&&!G.menu?p.stance:0;
     const backwards=hero&&dx*cos(g.dir)+dz*sin(g.dir)<0;
@@ -405,10 +452,14 @@ Dolina.actors=function(K,G,L,B){
     a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
-    const f=troll?1.54:boss?1.73:o.dwarf?.79:gob?.74:hero?1.056:.957;
+    const seed=o.styleSeed??0,shadeColor=dyes[seed%dyes.length];
+    const f=troll?1.115:boss?1.19:o.dwarf?.78:gob?.697:hero?1.056:enemy?(o.passive?.89:.78):o.id==='jurij'?.98:.851+(seed%7)*.026;
+    const ranged=hero&&G.items[g.weapon]?.ranged,robeOn=hero&&g.armor==='sage',hood=hero&&g.armor==='ranger';
+    const calling=hero&&g.ride?.phase==='mount'&&!seat;
+    const casting=hero&&(calling||p.cast>0);
     const phase=hero&&p.attack?1-p.attack/.23:hero&&p.follow?1:0;
     const recovery=hero&&!p.attack?K.ease(0,.14,p.follow):1;
-    const action=hero&&!G.menu&&!p.action&&phase>0;
+    const action=hero&&!G.menu&&!p.action&&phase>0&&!ranged&&!casting;
     const carry=action?p.combo*(1-K.ease(0,.22,phase)):0;
     const wind=action?(carry+(1-carry)*K.ease(0,.25,phase))*recovery:0;
     const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):0;
@@ -417,25 +468,31 @@ Dolina.actors=function(K,G,L,B){
     const liftOff=hero?p.jumpHeight||0:0;
     const sway=sin(a.walk-.37)*a.v;
     const jump=liftOff+.024*(1-cos(a.walk*2-.25))*a.v+.009*sin(2.9*t+x)+kick*.045;
-    const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:.916);
-    if(!seat)add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
+    const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:enemy?.91:.82+.051*(seed%5));
+    if(!seat&&(!hero||!p.ascent))add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
     const lean=(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*.105;
     const recoil=kick*(simple?.035:.14)/max(.001,d);
     base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
-      y+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
+      y+(hero?p.ascent||0:0)+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
     base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
-    if(!hero&&!o.elite&&!boss&&!troll&&!bodies[type]&&d>(G.detail===0?5.1:8.1)){
+    const cutoff=g.ride||G.lore.look?0:[2.43,3.8,5.75][G.detail]+(a.full?.29:0);
+    a.full=hero||d<cutoff||o===partner||troll||boss||o.elite||bodies[type];
+    if(!a.full){
       part(distant,0,0,0,0,0,0,o.body||(gob?0x983925:0xa77154));
       part(farFace[gob?1:0],0,0,0);
+      if(!enemy&&!gob){
+        if(seed%6<3)part(farCap,0,0,0,0,0,0,shadeColor);
+        if(seed%3===1)part(distantGown,0,0,0,0,0,0,o.body||shadeColor)
+      }
       for(const i of [-1,1])part(farLeg,i*.107,.667,0,i*swing*.48);
       return 1.66*f
     }
     if(bodies[type]){
-      if(type==='slime')base.scale.y=1+.13*sin(t*4);
-      if(type==='chicken')base.scale.setScalar(.78);base.updateMatrix();
+      if(type==='slime')base.scale.y=f*(1+.13*sin(t*4));
+      if(type==='chicken')base.scale.setScalar(.66);base.updateMatrix();
       part(bodies[type],0,0,0,0,0,0,hit?0xff7357:0xffffff);
       if(type!=='slime')for(const i of [-1,1])for(const j of (type==='chicken'?[0]:[-1,1])){
         part(paw,i*.12,type==='chicken'?.51:.534,j*.287,i*(j||1)*swing*.52)
@@ -443,8 +500,8 @@ Dolina.actors=function(K,G,L,B){
       return type==='chicken'?.77:type==='slime'?.66:type==='deer'?1.56:1.04
     }
     const lady=['mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
-    const body=hit?0xff7353:hero?(g.armor?0x816146:0x829199):o.body||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
-    const flesh=troll?0x7a805f:gob?0x7e8f4b:skin;
+    const body=hit?0xff7353:hero?(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
+    const flesh=troll?0x7a805f:gob?0x7e8f4b:hero?skin:[0xbe835e,0xd39872,0xd5a17e,0xb87c55,0xd2a07c][seed%5];
     const act=hero&&p.action;
     const strike=act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
     const work=act&&act.type!=='pick',u=work?act.t/act.total:0;
@@ -464,28 +521,31 @@ Dolina.actors=function(K,G,L,B){
     part(coat,0,0,0,0,0,0,body);part(belt,0,0,0);
     if(lady){
       part(dress,0,0,0,swing*.06,0,0,body);part(townDress,0,0,0,swing*.06);
-      if(!o.elf&&o.id!=='morana')part(headScarf,0,0,0)
+      if(!o.elf&&o.id!=='morana'&&seed%3===0)part(headScarf,0,0,0)
     }
-    part(head,0,0,0,0,hero?-sway*.064:0,hero?-.018*sway:0,flesh);
-    if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,g.armor?0xc99978:0xffffff)}
+    part(head,0,0,0,o===partner?.052*sin(t*6.4):0,hero?-sway*.064:0,hero?-.018*sway:0,flesh);
+    if(robeOn||hood){part(hair,0,0,0,0,0,0,hood?0x643a28:0xcdccc6);part(robeOn?sageHat:forester,0,0,0);if(robeOn&&!seat)part(robe,0,0,0);part(eyes,0,0,0)}
+    else if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,g.armor?0xc99978:0xffffff)}
     else{
       part(hair,0,0,0,0,0,0,o.hair||0x382925);
       if(o.elf)part(ears,0,0,0,0,0,0,flesh);
       if(gob)part(imp,0,0,0);
       else{
-        const id=o.id||'x',style=(id.charCodeAt(0)+id.length+id.charCodeAt(id.length-1))%5;
-        if(!lady&&(style!==1||o.dwarf||boss||troll))part(beard,0,0,0,0,0,0,o.hair||0x56493a);
+        const style=seed%6;
+        if(!lady&&o.id!=='jurij'&&(style>2||o.dwarf||boss||troll))part(beard,0,0,0,0,0,0,o.hair||0x56493a);
         if(!boss&&!troll){
           part(eyes,0,0,0);
-          part(lady?apron:jerkin,0,0,0);
-          if(!lady&&!o.elf&&style<3)part(caps[style],0,0,0)
+          if(style%3!==2)part(lady?apron:jerkin,0,0,0);
+          if(o.styleSeed!=null&&style!==1)part(shawl,0,0,0,0,0,0,shadeColor);
+          if(lady&&style%3!==0)part(caps[style%3],0,0,0);
+          if(!lady&&!o.elf&&style<3&&o.id!=='jurij')part(caps[style],0,0,0)
         }
       }
     }
     if(boss||troll)part(horns,0,0,0);
     if(hero||boss||o.elf||o.id==='mira'){
       const ripple=seat?.94:.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
-      part(hero?regalia:mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero?0xffffff:body);
+      part(hero&&!robeOn&&!hood?regalia:mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero&&!hood&&!robeOn?0xffffff:body);
       if(hero)part(clasps,0,0,0)
     }
     for(const i of [-1,1]){
@@ -512,6 +572,14 @@ Dolina.actors=function(K,G,L,B){
         armArgs[3]=rest*(1-settle)+settle*(-arc-(i===1?.23:.43));
         armArgs[4]=settle*(i===1?-.1:(chop?.53:.21));
         armArgs[5]=settle*(i===1?.06:-.14)+(chop?.4:.165)*(prep-contact)*settle;
+      }else if(casting&&i===1){
+        armArgs[3]=calling?-2.54*K.ease(0,.35,g.ride.t):-1.57*K.ease(0,.17,p.cast);
+        armArgs[4]=.08;armArgs[5]=.26
+      }else if(ranged&&!act&&!seat){
+        armArgs[3]=i===1?-.38-(phase>0?1.16:.02):rest;
+        if(ranged==='arrow'&&phase>0&&i===-1){armArgs[3]=-1.15;armArgs[4]=.85}
+      }else if(o===partner&&i===1){
+        armArgs[3]=-.67-.3*sin(t*3.1)
       }else if(action&&i===1){
         const rot=slash(phase,p.swingSide);
         armArgs[3]+=(rot.x-rest)*recovery;
@@ -527,15 +595,16 @@ Dolina.actors=function(K,G,L,B){
       }else if(action){
         armArgs[3]-=.64*wind;armArgs[4]-=.42*twist;armArgs[5]-=.19*wind
       }
-      part(arm,...armArgs,hero?metal:body);
+      part(arm,...armArgs,hero&&!robeOn&&!hood?metal:body);
       if(!hero&&!troll&&!boss)part(gob?claws:cuffs,...armArgs);
       if(hero){
         part(wrist,...armArgs);
       }
-      if(i===-1&&hero&&!seat&&g.shield&&!work)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
-      if(!seat&&i===1&&(hero||gob||boss)){
+      if(i===-1&&hero&&!partner&&!seat&&g.shield&&!work&&!ranged&&!calling)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
+      if(!partner&&!seat&&i===1&&(hero||gob||boss)){
         if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
-        else if(!act)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
+        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bow:wand,...armArgs);
+        else if(!act&&!casting)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }
     return f*(1.7-drop)

@@ -56,6 +56,8 @@ Dolina.kit = function (scene) {
   materials.glow=new T.MeshBasicMaterial({color:0xff9a34,map:fade,transparent:true,opacity:.47,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
   // Combine parts of a model once, then instance visible copies across the valley.
   const box=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,10,7),plane=new T.PlaneGeometry(),poly=new T.IcosahedronGeometry(.5,1);
+  // Match mesh density to the size of the detail, including buttons and rivets.
+  const bead=new T.SphereGeometry(.5,6,4),pebble=new T.IcosahedronGeometry(.5,0);
   function model(build) {
     const lists=new Map(),tmp=new T.Object3D();
     function part(shape,m,col,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0,u=1,v=1){
@@ -71,11 +73,15 @@ Dolina.kit = function (scene) {
       if(u!==1||v!==1)for(let i=0;i<n;i++)uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);
       if(!lists.has(m))lists.set(m,[]);lists.get(m).push(g);
     }
-    const b=(...a)=>part(box,...a),s=(...a)=>part(ball,...a),rock=(...a)=>part(poly,...a);
+    const b=(...a)=>part(box,...a);
+    const s=(...a)=>part(Math.max(a[5],a[6],a[7])<.255?bead:ball,...a);
+    const rock=(...a)=>part(Math.max(a[5],a[6],a[7])<.51?pebble:poly,...a);
     function pole(m,c,x,y,z,r,top,h,n=9,rx=0,ry=0,rz=0){part(new T.CylinderGeometry(top,r,h,n),m,c,x,y,z,1,1,1,rx,ry,rz)}
     function line(m,c,a,b,r,t=r,n=6){
       const start=new V(...a),end=new V(...b),mid=start.clone().lerp(end,.5),dir=end.sub(start);
-      pole(m,c,mid.x,mid.y,mid.z,r,t,dir.length(),n,new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.normalize()))
+      const fine=Math.max(r,t)<.075;
+      const shape=new T.CylinderGeometry(t,r,dir.length(),fine?Math.min(n,5):n,1,fine);
+      part(shape,m,c,mid.x,mid.y,mid.z,1,1,1,new T.Quaternion().setFromUnitVectors(up,dir.normalize()))
     }
     build({b,s,rock,pole,line,part,plane});
     return [...lists].map(([m,gs])=>{
@@ -86,6 +92,32 @@ Dolina.kit = function (scene) {
   }
   const shade=model(({part,plane})=>part(plane,'shade',0xffffff,0,.025,0,1,1,1,-pi/2));
   const glow=model(({part,plane})=>part(plane,'glow',0xffffff,0,0,0));
+  // Cut a feathered window through foreground fragments only. A roof or a tree
+  // stays in place at the sides of the screen as the player turns past it.
+  const viewDepth={value:0},cutRadius={value:1};
+  const patched=new WeakSet();
+  function reveal(m){
+    if(patched.has(m))return;
+    patched.add(m);
+    const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+'-foreground';
+    m.onBeforeCompile=function(s,r){
+      compile.call(this,s,r);s.uniforms.heroDepth=viewDepth;s.uniforms.cutRadius=cutRadius;
+      s.vertexShader='varying vec3 frontPos;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        frontPos=vec3(gl_Position.xy,-mvPosition.z);
+      `);
+      s.fragmentShader='varying vec3 frontPos; uniform float heroDepth,cutRadius;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
+        #include <clipping_planes_fragment>
+        if(heroDepth>0. && frontPos.z<heroDepth){
+          float radius=length(frontPos.xy)/max(.01,frontPos.z*cutRadius);
+          float dissolve=1.-smoothstep(.43,.64,radius);
+          float pattern=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+          if(pattern<dissolve)discard;
+        }
+      `)
+    }
+  }
   const batches=new Map(),tmp=new T.Object3D(),tmpC=new T.Color(),up=new V(0,1,0);
   function begin(){for(const b of batches.values())b.n=0}
   function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
@@ -98,6 +130,7 @@ Dolina.kit = function (scene) {
       if(!b){b={n:0,cap:0};batches.set(entry,b)}
       if(b.n===b.cap){
         const prev=b.mesh;b.cap=Math.max(8,b.cap*2);
+        if(!['glow','shade','trace','lintvern','grass','flower','field'].includes(entry.m))reveal(materials[entry.m]);
         const mesh=new T.InstancedMesh(entry.g,materials[entry.m],b.cap);
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         mesh.setColorAt(0,tmpC.set(0xffffff));
@@ -130,5 +163,5 @@ Dolina.kit = function (scene) {
     for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
     for(const t of Object.values(maps))t.dispose()
   }
-  return {T,V,pi,sat,ease,rand,color,model,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
+  return {T,V,pi,sat,ease,rand,color,model,add,put,begin,end,dispose,shade,glow,materials,viewDepth,cutRadius,map,time,canvas,up,fade}
 };

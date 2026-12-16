@@ -104,7 +104,7 @@ Dolina.lore=function(G,ops){
       if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
       return (s.scene==='matjazCave'?'Poišči spečega kralja':'Poišči zaklad')+' · M za prehojeno pot'
     }
-    if(known(s.scene)?.home)return 'Pogrej se ob ognju ali se vrni skozi vrata';
+    if(known(s.scene)?.cellar)return 'E pri stopnicah · Razišči labirint v kleti';
     return q.label
   }
   function journal(){
@@ -112,7 +112,7 @@ Dolina.lore=function(G,ops){
     const row=(id,title,sub,done,chosen,disabled=false)=>'<button data-track="'+id+'" class="story-row'+(chosen?' chosen':'')+'" '+(disabled||done?'disabled':'')+'><i>'+(done?'✓':chosen?'◆':disabled?'◇':'✦')+'</i><span>'+title+'<small>'+sub+'</small></span></button>';
     $('questIndex').innerHTML='<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
       '<h3>Pripovedke doline</h3>'+steps.map(q=>row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
-      '<h3>Počitek in razgledi</h3>'+[known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
+      '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
     if(!s.track&&s.quest<25)$('objectives').innerHTML=$('objectives').innerHTML.replace(/\bMiro\b/g,'Miroslavo').replace(/\bMiri\b/g,'Miroslavi');
     if(s.track||s.quest===25){
       const f=focus(ops.main());
@@ -136,7 +136,14 @@ Dolina.lore=function(G,ops){
   function closeLook(){api.look=null;$('panorama').hidden=true}
   $('panorama').onclick=closeLook;
   const mazes={shadowMaze:{cells:G.mazeCells,start:mazeCenter(...MAZE.start),goal:mazeCenter(...MAZE.goal)}};
-  ['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica'].forEach((id,j)=>{
+  // A cellar is a child scene. Its exit returns to the stairs and preserves the street coordinates.
+  const stairs=point('steps','Stopnice v labirint',13,12.6,'steps');
+  const cellars=portals.filter(o=>o.home||o.id==='miraHouse').map(o=>{
+    o.cellar='klet-'+o.id;
+    index.set(o.cellar,{id:o.cellar,name:'Klet · '+o.name,parent:o.id});
+    return o.cellar
+  });
+  ['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica',...cellars].forEach((id,j)=>{
     const cells=ops.maze(123+j*37),todo=[[0,6,0]];
     const seen=new Set(['0,6']);
     for(let i=0;i<todo.length;i++){
@@ -149,16 +156,32 @@ Dolina.lore=function(G,ops){
     const [u,v,length]=todo.at(-1);
     mazes[id]={cells,start:mazeCenter(0,6),goal:mazeCenter(u,v),length}
   });
+  // Place the physical reward against a closed wall, leaving the centreline traversable.
+  for(const m of Object.values(mazes)){
+    const {x,y}=m.goal,w=m.cells[Math.floor((y-MAZE.y)/MAZE.ch)][Math.floor((x-MAZE.x)/MAZE.cw)].w;
+    m.heading=m.cells[6][0].w[0]?0:-Math.PI/2;
+    const k=w.findIndex(Boolean),dx=[0,1,0,-1][k],dz=[-1,0,1,0][k];
+    m.prop={x:x/T+.675*dx,z:y/T+.675*dz,yaw:Math.atan2(-dx,-dz),side:!!dx}
+  }
   const room=()=>mazes[G.state.scene];
   function furniture(x,z,r){
     const id=G.state.scene,home=known(id)?.home;
     const rect=(u,v,w,h)=>abs(u-x)<w+r&&abs(v-z)<h+r;
+    const prop=room()?.prop;
+    if(prop)return rect(prop.x,prop.z,prop.side?.28:.43,prop.side?.43:.28);
+    if(known(id)?.cellar&&(rect(12.2,12.6,.074,1.07)||rect(13.8,12.6,.074,1.07)))return true;
+    if(z<3.19+r||x<1.69+r||x>28.31-r)return true;
+    const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
+    if(!home&&(rect(15,3.8,1.42,.8)||rect(615/T,8.52,.52,.36)))return true;
     if(id==='kresnikInn'){
-      return rect(12,9.34,2.28,.47)||rect(6,6,2.29,.43)||hypot(x-18,z-11.67)<1.02+r||rect(15,3.74,1.43,.56)
+      return bar(12,9.45)||bar(6,6)||rect(12,8.47,.38,.38)||hypot(x-18,z-11.67)<1.02+r||
+        [0,1,2,3].some(j=>hypot(x-18-1.32*Math.sin(j*Math.PI/2),z-11.67-1.32*Math.cos(j*Math.PI/2))<.38+r)
     }
     const bed=known(id)?.style%2?6:23;
-    return (home||id==='miraHouse')&&rect(bed,6,1.13,1.75)||rect(9,8.5,2.33,.45)||
-      (home?rect(19.22,8.4,1.34,.47):rect(15,3.74,1.43,.56))
+    return (home||id==='miraHouse')&&rect(bed,6,1.17,1.86)||bar(9,8.5)||
+      (home?rect(19.22,8.48,1.39,.51):rect(3,3.59,1.2,.64)||rect(26,3.59,1.2,.64))||
+      (id==='riverMill'&&rect(6,4.9,1.58,.48))||
+      (['kresnikTemple','dwarfHall','kresnikHall'].includes(id)&&[7,15,23].some(u=>rect(u,4.6,.68,.68)))
   }
   function restore(){
     cached=null;closeLook();
@@ -173,12 +196,12 @@ Dolina.lore=function(G,ops){
     const s=G.state,m=room();
     if(m){
       const [x,y]=[s.x,s.y];
-      if(hypot(x-m.start.x,y-m.start.y)<31)return {kind:'exit',label:'Vrni se na plano'};
+      if(hypot(x-m.start.x,y-m.start.y)<31)return {kind:'exit',label:known(s.scene)?.parent?'Nazaj v hišo':'Vrni se na plano'};
       if(hypot(x-m.goal.x,y-m.goal.y)<31)return {kind:'chest',label:s.scene==='matjazCave'?'Prisluhni Kralju Matjažu':s.chests[s.scene]?'Prazna skrinja':'Odpri skrinjo'};
       return null
     }
     if(s.scene!=='world'&&base?.kind==='chest'&&known(s.scene)?.home)base={kind:'hearth',label:'Pogrej se ob ognju'};
-    const pool=s.scene==='world'?places:s.scene==='kresnikInn'?inn:[];
+    const pool=s.scene==='world'?places:s.scene==='kresnikInn'?inn:known(s.scene)?.cellar?[stairs]:[];
     let best=base?.o?hypot(s.x-base.o.x,s.y-base.o.y):base?0:56;
     for(const o of pool){
       const d=hypot(s.x-o.x,s.y-o.y);
@@ -189,6 +212,17 @@ Dolina.lore=function(G,ops){
   function use(t){
     if(!t)return false;
     const s=G.state;
+    const building=known(s.scene);
+    if((t.o===stairs&&building?.cellar)||(t.kind==='exit'&&building?.parent)){
+      clearControls();
+      if(building.cellar){
+        s.scene=building.cellar;Object.assign(s,room().start);s.dir=room().heading
+      }else{
+        s.scene=building.parent;s.x=stairs.x;s.y=stairs.y+34;s.dir=Math.PI/2
+      }
+      G.player.air=G.player.jumpHeight=0;G.player.safeGround=null;
+      updateUI();save();notify(known(s.scene).name);return true
+    }
     if(t.kind==='hearth'){s.hp=Math.min(s.maxHp,s.hp+12);notify('Toplota ognja · '+s.hp+' / '+s.maxHp);updateUI();save();return true}
     if(t.kind==='chest'&&s.scene==='matjazCave'){
       const q=current('matjazCave');
@@ -233,6 +267,6 @@ Dolina.lore=function(G,ops){
     }
     resources.length=0;resources.push(...keep)
   }
-  const api={places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
+  const api={stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
   return api
 };

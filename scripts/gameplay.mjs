@@ -108,7 +108,24 @@ try{
     check(!p.action&&enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'attack interrupts work');
     s.harvested[tree.id]=s.harvested[ore.id]=1;nearest();
     check(view.wall(47,55.25,.25),'balcony rail is solid');
+    // The sweep must stop at a fence on foot, then clear it on the same heading.
     Object.assign(enemy,old);
+    Object.assign(s,{x:18.54*32,y:53.13*32,dir:-Math.PI/2});
+    key('w',true);tick(29);check(s.y>52*32,'rail on foot');
+    tap(' ');tick(70);key('w',false);check(s.y<51.6*32&&!test.solidAt(s.x,s.y),'vault');
+    Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});
+    Object.assign(enemy,{x:s.x,y:s.y-90,hp:100});
+    s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1,'magic cooldown');
+    tick(50);check(enemy.hp===89,'magic damage');
+    tap('f');tick(60);check(enemy.hp===85,'wand damage');
+    s.weapon='yewBow';tap('f');tick(60);check(enemy.hp===82,'arrow damage');
+    s.weapon='sword';enemy.x=s.x;enemy.y=s.y-45;
+    key('w',true);tick(41);key('w',false);
+    check(s.y-enemy.y>=24&&s.y-enemy.y<27,'solid monster');
+    enemy.x=s.x;enemy.y=s.y;test.update(.01);
+    check(Math.hypot(s.x-enemy.x,s.y-enemy.y)>=23.9,'spawn overlap');
+    test.attackHit();check(enemy.hp===81,'contact hit');
+    Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.reset();
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
     check(document.getElementById('prompt').textContent.startsWith('E'),'interaction prompt');
@@ -122,13 +139,13 @@ try{
     check(view.stats().pitch>pitch,'tilt');
     const before=g.npcs.map(n=>[n.x,n.y]);for(let i=0;i<100;i++)test.update(.025);
     check(g.npcs.some((n,i)=>Math.hypot(n.x-before[i][0],n.y-before[i][1])>12),'walkers');
-    tap('q');check(s.ride?.phase==='mount','summon');draw();tick(200);
+    tap('q');check(s.ride?.phase==='mount','summon');draw();tick(290);
     check(s.ride?.phase==='fly','flight');draw();
     const elite=g.enemies.find(n=>n.elite&&!n.dead),savedElite={...elite},beforeFlight=s.hp;
     Object.assign(elite,{x:s.x,y:s.y,special:.001});
     p.invuln=0;
     test.update(.01);
-    check(s.hp===beforeFlight&&elite.special===.001,'ground effects must not hit Pozoj');
+    check(s.hp===beforeFlight&&elite.special===.001,'ground effects must not hit Lintvern');
     Object.assign(elite,savedElite);
     key('w',true);key(' ',true);key('d',true);tick(67);draw();
     check(s.ride.height>15&&s.dir>dir&&Math.hypot(s.x-x,s.y-y)>122,'steering and climb');
@@ -256,12 +273,23 @@ try{
       ok(node.hp===hp-1&&!G.player.action,'work impact '+type);node.hp=hp
     }
     ok(S().skills.woodcut===savedSkills.woodcut&&S().skills.mining===savedSkills.mining,'early XP');
+    let mazesChecked=0;
     for(const portal of G.portals){
       use(portal);ok(S().scene===portal.id,'enter '+portal.id);
       if(!portal.home||portal.id==='dom1')draw();
-      const room=G.lore.room(),maze=portal.id==='shadowMaze',goal=room?.goal||{x:615,y:300};
+      const outside=[S().returnX,S().returnY];
+      if(portal.cellar){
+        ok(t.solidAt((portal.style%2?6:23)*32,6*32),'bed');
+        ok(t.solidAt(7.4*32,9.39*32),'stool');
+        warp(13*32,13.2*32);t.interact();
+        ok(S().scene===portal.cellar,'stairs '+portal.id)
+      }
+      const room=G.lore.room(),maze=portal.id==='shadowMaze';
+      const goal=room?.goal||{x:615,y:300};
       const exit=room?.start||{x:480,y:523};
       if(room){
+        mazesChecked++;
+        ok(t.solidAt(room.prop.x*32,room.prop.z*32),'reward collision');
         if(!maze)ok(room.length>20,'trivial maze');
         const todo=[[0,6]],seen=new Set(['0,6']);
         for(let i=0;i<todo.length;i++){
@@ -276,15 +304,36 @@ try{
         }
         ok(todo.length===77,'unreachable cell')
       }
-      warp(goal.x,goal.y);ok(G.target?.kind===(portal.home?'hearth':'chest')&&!t.solidAt(goal.x,goal.y),'chest '+portal.id);
+      warp(goal.x,goal.y);ok(G.target?.kind===(portal.home&&!room?'hearth':'chest')&&!t.solidAt(goal.x,goal.y),'chest '+portal.id);
       if(maze){t.interact();finish();ok(S().inventory.sunShield&&S().inventory.goldScimitar,'maze treasure')}
       warp(exit.x,exit.y);ok(G.target?.kind==='exit','exit '+portal.id);
-      t.interact();ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
+      t.interact();
+      if(portal.cellar){
+        ok(S().scene===portal.id&&S().returnX===outside[0]&&S().returnY===outside[1],'parent return '+portal.id);
+        warp(615,300);
+        ok(G.target?.kind===(portal.home?'hearth':'chest')&&!t.solidAt(615,300),'home interaction');
+        warp(480,523);t.interact()
+      }
+      ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
     }
     for(const site of G.exploreSites)approach(site);
+    ok(mazesChecked===33,'expected all seven caves and 26 cellars');
     for(const k of Object.keys(t.shops)){
       use(G.npcs.find(o=>o.id===k));
       ok(!$('shopOverlay').classList.contains('hidden'),'shop '+k);
+      if(k==='ajda'){
+        const coins=S().inventory.coin;S().inventory.coin=400;
+        for(const [id,price] of Object.entries(t.shops[k].stock)){
+          const before=S().inventory.coin;
+          document.querySelector('[data-buy="'+id+'"]').click();
+          ok(S().inventory.coin===before-price&&S().inventory[id]===1,'buy '+id);
+          const wear=()=>document.querySelector('[data-wear="'+id+'"]').click();
+          wear();draw();ok([S().weapon,S().armor].includes(id),'equip '+id);
+          wear();document.querySelector('[data-sell="'+id+'"]').click();
+          ok(!S().inventory[id]&&![S().weapon,S().armor].includes(id),'sell '+id)
+        }
+        S().inventory.coin=coins
+      }
       $('closeShop').click()
     }
     talk('mira',1);talk('grub',2);talk('nib',3);
@@ -334,7 +383,7 @@ try{
     move('close');
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
   });
-  console.log('PASS 7 mazes, 5 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 33 mazes, 5 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);
@@ -351,7 +400,7 @@ try{
     button.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}));
     test.updatePlayer(.03);
     button.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',bubbles:true}));
-    return [rect('#minimapOpen').width>=100&&rect('#minimapOpen').top>=rect('.top-actions').bottom,rect('#vitals').top>=rect('.mobile-controls').bottom,test.game.state.y<start&&!test.game.keys.w]
+    return [rect('#minimapOpen').width>=100&&rect('#minimapOpen').top>=rect('.top-actions').bottom,rect('#vitals').top>=rect('.mobile-controls').bottom&&rect('.touch-actions').right<=innerWidth&&rect('.dpad').right<=rect('.touch-actions').left,test.game.state.y<start&&!test.game.keys.w]
   });
   assert.deepEqual(position,[true,true,true]);
   await mobile.close();console.log('PASS touch movement, portrait controls');

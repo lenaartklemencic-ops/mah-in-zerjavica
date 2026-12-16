@@ -115,8 +115,8 @@ Dolina.atlas=function(G,canvas){
     if(m){underground(s,m,t);return}
     const q=G.questTarget(),world=s.scene==='world',u=6/32;
     c.drawImage(paper.canvas,0,0);clouds(s,t);
-    for(const o of [...G.lore.ledges,G.lore.known('kresnikInn')]){
-      if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
+    for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda')]){
+      if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.merchant?'✧':o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
     }
     const a=Date.now()/1000;
     pin(q.x*u,q.y*u,false,a);pin((world?s.x:s.returnX)*u,(world?s.y:s.returnY)*u,true,a);
