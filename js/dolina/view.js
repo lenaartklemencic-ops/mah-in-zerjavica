@@ -9,7 +9,8 @@ Dolina.start=function(G){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.065,230);
   scene.fog=new T.FogExp2(0xe4ddca,.032);
   const K=Dolina.kit(scene),land=Dolina.land(K,G,scene),plants=Dolina.grove(K,G,land);
-  const buildings=Dolina.buildings(K,G,land),actor=Dolina.actors(K,G,land,buildings),scenery=Dolina.scenery(K,G,land);
+  const dragon=Dolina.pozoj(K);
+  const buildings=Dolina.buildings(K,G,land,plants.grove),actor=Dolina.actors(K,G,land,buildings),scenery=Dolina.scenery(K,G,land);
   const {ease,sat,V,add,color}=K,light=new T.DirectionalLight(0xffe6c1,2.1);
   const hemi=new T.HemisphereLight(0xdce9ff,0xb49571,1.42),fire=new T.PointLight(0xff922e,0,7.6,1.7);
   const sun=new V(),projected=new V(),forward=new V(),look=new V();
@@ -24,19 +25,20 @@ Dolina.start=function(G){
   let choice=localStorage.getItem('mah-graphics')||'auto';
   const tiers=['eco','medium','high'];
   if(!tiers.includes(choice))choice='auto';
-  let quality=choice==='auto'?(tiny?1:2):tiers.indexOf(choice);
+  let quality=choice==='auto'?1:tiers.indexOf(choice);
   let frame=0,avg=23,scoreTime=0,renderAt=-1e6,levelAt=0,scale=1,screenW=0,screenH=0,res=0;
   function option(name,defaultValue,low,high){
     const value=Number(localStorage.getItem('mah-'+name));
     return value>=low&&value<=high?value:defaultValue
   }
   let angle=0,pitch=option('pitch',14,5,50)*pi/180,zoom=option('zoom',5.95,3,10);
+  let smoothPitch=pitch,aimHeight=0,rideWas=false,savedPitch=pitch,drag=null;
   let distance=zoom,menuWasOpen=true,lastScene='',clock=0,cloud=0;
   let lastX=0,lastZ=0,indoor=false,maze=false,viewRange=44,first=true,lost=false,disposed=false;
   const ac=new AbortController();
   function on(el,event,fn,opts={}){el.addEventListener(event,fn,{...opts,signal:ac.signal})}
   function detail(v){
-    quality=v;scale=1;screenW=0;
+    G.detail=quality=v;scale=1;screenW=0;
     light.castShadow=renderer.shadowMap.enabled=v>0;
     shadow.mapSize.setScalar(v===2?2048:1024);
     if(shadow.map){shadow.map.dispose();shadow.map=null}
@@ -59,11 +61,11 @@ Dolina.start=function(G){
     if(choice!=='auto'||elapsed>2000||elapsed<1||now-levelAt<2400)return;
     avg=avg*.93+min(160,elapsed)*.07;scoreTime+=elapsed;
     if(scoreTime<2600)return;scoreTime=0;
-    if(avg>60&&quality>0)detail(0);
-    else if(avg>34&&scale>.78)scale=.76;
-    else if(avg>36&&quality>0)detail(quality-1);
+    if(avg>52&&quality>0)detail(0);
+    else if(avg>26&&scale>.82)scale=.81;
+    else if(avg>31&&quality>0)detail(quality-1);
     else if(avg<20&&scale<1)scale=1;
-    else if(avg<18&&quality<2&&now-levelAt>18000)detail(quality+1)
+    else if(avg<17.5&&quality<2&&!tiny&&now-levelAt>30000)detail(quality+1)
   }
   function settings(parent){
     const row=document.createElement('div');row.className='display-controls';
@@ -76,7 +78,7 @@ Dolina.start=function(G){
     slope.oninput=()=>{pitch=+slope.value*pi/180;localStorage.setItem('mah-pitch',slope.value)};
     range.oninput=()=>{zoom=+range.value;localStorage.setItem('mah-zoom',range.value)};
     const sel=row.querySelector('select');sel.value=choice;
-    sel.onchange=()=>{choice=sel.value;localStorage.setItem('mah-graphics',choice);detail(choice==='auto'?(tiny?1:2):tiers.indexOf(choice))}
+    sel.onchange=()=>{choice=sel.value;localStorage.setItem('mah-graphics',choice);detail(choice==='auto'?1:tiers.indexOf(choice))}
   }
   const bagOpen=()=>body.classList.contains('bag-open');
   function toggleBag(){
@@ -91,14 +93,27 @@ Dolina.start=function(G){
     zoom=max(3,min(10,zoom+e.deltaY*.005));
     localStorage.setItem('mah-zoom',String(zoom))
   },{passive:false});
+  function tilt(delta){pitch=max(pi/36,min(pi/3.6,pitch+delta))}
+  function storePitch(){
+    if(savedPitch!==pitch){localStorage.setItem('mah-pitch',String(pitch*180/pi));savedPitch=pitch}
+  }
+  on(canvas,'pointerdown',e=>{
+    if(e.button===2&&!G.menu&&!G.map&&!bagOpen()){
+      drag=e.clientY;if(e.isTrusted)canvas.setPointerCapture(e.pointerId)
+    }
+  });
+  on(canvas,'pointermove',e=>{if(drag!==null){tilt((e.clientY-drag)*.004);drag=e.clientY}});
+  on(canvas,'lostpointercapture',()=>{drag=null;storePitch()});
+  on(window,'keyup',e=>{if(['ArrowUp','ArrowDown'].includes(e.key))storePitch()});
   on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true});
   on(canvas,'webglcontextrestored',()=>{lost=false});
   $('continueBtn').textContent=sessionStorage.getItem('mah-save-current')?'Nadaljuj pot':'Začni pot';
   body.classList.add('three','at-menu');
   function reset(){plants.reset();flashes.length=0;lastScene='';first=true}
+  const flightRange=()=>[61,73,82][quality];
   function see(x,z,pad){
     const dx=x-camera.position.x,dz=z-camera.position.z,along=dx*forward.x+dz*forward.z;
-    if(along < -pad-max(3,(camera.position.y-look.y)*.55) || dx*dx+dz*dz>(viewRange+pad)**2)return false;
+    if(along < -pad-max(3,(camera.position.y-look.y)*.55) || dx*dx+dz*dz>((G.state.ride?flightRange():viewRange)+pad)**2)return false;
     return abs(dx*forward.z-dz*forward.x)<pad+max(2,along*.63*camera.aspect+max(1,camera.position.y)*.65)
   }
   // Fade by omission only for geometry crossing the eye-to-hero segment.
@@ -115,17 +130,28 @@ Dolina.start=function(G){
     return true
   }
   const placed=[];
+  function visibleLabel(x,y,z){
+    if(indoor)return true;
+    const e=camera.position,dx=x-e.x,dz=z-e.z,dy=y-e.y;
+    const n=Math.ceil(hypot(dx,dz)*3);
+    if(n>60||plants.hides(x,y,z,e))return false;
+    for(let i=1;i<n;i++){
+      const t=i/n,a=e.x+dx*t,b=e.z+dz*t,h=e.y+dy*t;
+      if(land.height(a,b)>h||buildings.wall(a,b,0,h))return false
+    }
+    return true
+  }
   function caption(x,y,z,str,ink='#fff2ca',sz=15){
-    if(!point(x,y,z))return;
+    if(!point(x,y,z)||!visibleLabel(x,y,z))return;
     const {x:u,y:v}=projected;
     ctx.font='600 '+sz+'px "Alegreya Sans", Georgia, serif';ctx.textAlign='center';
-    const half=Math.min(screenW*.43,ctx.measureText(str).width/2);
+    const half=ctx.measureText(str).width/2;
     if(u<half+5||u>screenW-half-5||v<sz+8||placed.some(([a,b,r])=>abs(a-u)<r+half+7&&abs(b-v)<sz+5))return;
     placed.push([u,v,half]);ctx.lineWidth=3.1;ctx.strokeStyle='rgba(20,18,12,.76)';ctx.lineJoin='round';
     ctx.strokeText(str,u,v);ctx.fillStyle=ink;ctx.fillText(str,u,v)
   }
   function diamond(x,y,z,label){
-    if(!point(x,y,z))return;
+    if(!point(x,y,z)||!visibleLabel(x,y,z))return;
     const {x:u,y:v}=projected;
     ctx.save();ctx.translate(u,v+sin(clock*3)*2);ctx.rotate(pi/4);
     ctx.strokeStyle='#ffdc86';ctx.fillStyle='#372916';ctx.lineWidth=1.5;ctx.fillRect(-6,-6,12,12);
@@ -136,7 +162,7 @@ Dolina.start=function(G){
   function questMark(o,x,y,z,d){
     const active=tracked?.id===o.id;
     if(!G.lore.current(o.id)&&!active)return false;
-    if(d>14||!point(x,y,z))return false;
+    if(d>8.6||!point(x,y,z)||!visibleLabel(x,y-.27,z))return false;
     const {x:u,y:v}=projected;
     ctx.save();ctx.translate(u,v+(reduce?0:3*sin(clock*2.7+x)));
     const k=d<5?1:.79;ctx.scale(k,k);
@@ -147,6 +173,10 @@ Dolina.start=function(G){
   }
   let rumbleAt=0,wet=false,lightning=-5;
   const rain=K.rand(715),motes=Array.from({length:470},()=>[rain(),rain(),rain()]);
+  const flyGlow=document.createElement('canvas');flyGlow.width=flyGlow.height=48;
+  const fc=flyGlow.getContext('2d'),fg=fc.createRadialGradient(24,24,0,24,24,24);
+  for(const [at,c] of [[0,'#ffffe2'],[.11,'#ffee83'],[.24,'#ffce4d88'],[.52,'#d7c54539'],[1,'#cacf4500']])fg.addColorStop(at,c);
+  fc.fillStyle=fg;fc.fillRect(0,0,48,48);
   function atmosphere(x,z,day){
     for(const [u,h,v] of buildings.fires){
       if(hypot(x-u,z-v)>13)continue;
@@ -198,12 +228,15 @@ Dolina.start=function(G){
       }
       if(storm&&!reduce&&clock-lightning<.48){ctx.fillStyle='rgba(201,223,248,'+.115*(1-(clock-lightning)/.48)+')';ctx.fillRect(0,0,screenW,screenH)}
     }else{
+      ctx.save();ctx.globalCompositeOperation='lighter';
       for(let i=0;i<57;i++){
         const [u,v,w]=motes[i];
         if(!point(Math.floor(x/5)*5+u*18-6+sin(clock*.5+i),.86+w*2.8+cos(i+clock)*.28,Math.floor(z/5)*5+v*18-6))continue;
-        ctx.fillStyle='rgba(255,227,144,'+(.22+.46*(1-day)+.17*sin(i+clock*3))+')';
-        ctx.fillRect(projected.x,projected.y,1+w*1.4,1+w*1.4)
+        const r=(.66+.34*sin(i*7+clock*(1.9+w)))*(.57+.43*w);
+        const size=(7+10*r)*(1.36-.61*day);
+        ctx.globalAlpha=r*(1-.64*day);ctx.drawImage(flyGlow,projected.x-size*.5,projected.y-size*.5,size,size)
       }
+      ctx.restore()
     }
   }
   // Brief screen-space sparks anchored to the point of contact, including the last hit.
@@ -251,16 +284,30 @@ Dolina.start=function(G){
     size();placed.length=0;ctx.clearRect(0,0,screenW,screenH);
     // The camera is directly behind the same heading used for walking and hits.
     const desired=-pi/2-g.dir,delta=desired-angle;
-    angle+=Math.atan2(sin(delta),cos(delta))*(changed||menu||reduce?1:1-Math.exp(-7.3*dt));
+    const ride=g.ride,snap=changed||menu||reduce||!!ride!==rideWas;
+    rideWas=!!ride;
+    angle+=Math.atan2(sin(delta),cos(delta))*(snap?1:1-Math.exp(-7.8*dt));
+    if(!menu&&!G.map&&!bagOpen()&&!G.dialogue)tilt((Number(!!G.keys.arrowdown)-Number(!!G.keys.arrowup))*dt*.68);
+    smoothPitch+=(pitch-smoothPitch)*(snap?1:1-Math.exp(-10*dt));
     const y=indoor?0:land.ground(x,z);
     const panorama=menu&&first&&!indoor&&abs(x-17)<1.9&&abs(z-57)<2;
     const yaw=angle;
-    const elevation=maze?max(1.02,pitch):indoor?max(.5,pitch):pitch;
+    const flightPitch=min(1.29,.168+.86*smoothPitch+.476*ease(13,31,aimHeight));
+    const elevation=ride?.phase==='fly'?flightPitch:maze?.89+.39*smoothPitch:indoor?.398+.44*smoothPitch:smoothPitch;
     distance+=(zoom-distance)*(1-Math.exp(-dt*10));
-    const length=maze?max(5.8,distance):indoor?max(4.8,distance):distance;
+    const length=ride?max(10.65,distance+6.6):maze?max(5.8,distance):indoor?max(4.8,distance):distance;
     const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.004:0;
-    look.set(x,y+(indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*.22,z);
+    const altitude=ride?ride.height+max(0,y-1)*.65:y;
+    aimHeight+=(altitude-aimHeight)*(snap?1:1-Math.exp(-dt*(ride?3.5:12)));
+    look.set(x,aimHeight+(ride?.57:indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*.22,z);
     camera.position.set(look.x+sin(yaw)*length*cos(elevation)+sin(clock*127)*shake,look.y+length*sin(elevation),look.z+cos(yaw)*length*cos(elevation));
+    if(ride&&ride.phase!=='fly'&&!reduce){
+      // A short chapter interlude, rendered live with the actual ridge, weather and rider.
+      const k=ease(0,ride.phase==='mount'?1.9:1.26,ride.t),arc=yaw+(ride.phase==='mount'?1.61*(1-k):k*1.35);
+      const blend=ride.phase==='mount'?k:1-k;
+      const radius=10+(length*cos(flightPitch)-10)*blend;
+      camera.position.set(x+sin(arc)*radius,look.y+1.27+(length*sin(flightPitch)-1.27)*blend,z+cos(arc)*radius);
+    }
     if(panorama){
       camera.position.set(14.5+sin(clock*.083)*.34,2.16,60.9);
       look.set(16.16,1.96,53.79);
@@ -292,11 +339,13 @@ Dolina.start=function(G){
     hemi.intensity=indoor?1.94:.84+day*.8+cloud*.39;
     if(indoor){light.color.set(0xffc383);hemi.color.set(0xb0c3d6)}
     scene.fog.color.set(0x253b59).lerp(color(0xd5e0e1).lerp(color(0xffd498),dusk*.66),day).lerp(color(0x8e9ba2),cloud*.66);
-    scene.fog.density=indoor?.013:(1.24+cloud*.62)/viewRange;
+    const range=ride?flightRange():viewRange;
+    scene.fog.density=indoor?.013:((ride?1.18:1.24)+cloud*.62)/range;
     scene.background=indoor?color(0x101516):scene.fog.color;
-    land.update(camera,sun,day,cloud,indoor,viewRange);
+    land.update(camera,sun,day,cloud,indoor,range);
     const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
-    if(nearestFire){
+    if(ride)fire.intensity=0;
+    else if(nearestFire){
       fire.position.set(nearestFire[0],nearestFire[1]+.88,nearestFire[2]);fire.intensity=4.94+1.2*cos(clock*15)
     }else if(indoor&&!maze){
       const home=G.lore.known(g.scene)?.home;
@@ -306,9 +355,9 @@ Dolina.start=function(G){
     K.begin();const rooms=indoor?buildings.interior(g.scene,clock,camera.position,occluded):null;
     if(!indoor){
       tracked=G.questTarget();
-      scenery.world(see,clock,actor,dt);
-      plants.draw(x,z,quality,viewRange,see,occluded);buildings.draw(see,occluded,clock,quality,day,dusk,camera.position);
-      for(const group of [G.npcs,G.enemies])for(const o of group){
+      if(!ride)scenery.world(see,clock,actor,dt);
+      plants.draw(x,z,quality,range,see,occluded);buildings.draw(see,occluded,clock,ride?0:quality,day,dusk,camera.position);
+      if(!ride)for(const group of [G.npcs,G.enemies])for(const o of group){
         if(o.dead)continue;
         const u=o.x/32,v=o.y/32,d=hypot(u-x,v-z);
         if(d>[12,16,21][quality]||!see(u,v,1.1))continue;
@@ -316,15 +365,16 @@ Dolina.start=function(G){
         if(menu)continue;
         if(!enemy&&!vista&&!G.dialogue){
           const mark=questMark(o,u,h+.31,v,d);
-          if(d<5&&(mark||['bor','rok','usnjar'].includes(o.id)))caption(u,h+(mark?.68:.16),v,o.name,'#ffe8b7',15)
+          if(!mark&&G.target?.o===o&&d<1.78&&G.travelChoices>1)diamond(u,h+.35,v);
+          if(d<3.25&&(mark||['bor','rok','usnjar'].includes(o.id)))caption(u,h+(mark?.68:.16),v,o.name,'#ffe8b7',15)
         }
-        else if(enemy&&!o.passive&&d<6&&point(u,h+.13,v)){
+        else if(enemy&&!o.passive&&d<5&&point(u,h+.13,v)&&visibleLabel(u,h,v)){
           const {x:a,y:b}=projected;ctx.fillStyle='#1f1815';ctx.fillRect(a-24,b,48,5);
           ctx.fillStyle='#c4553f';ctx.fillRect(a-23,b+1,46*sat(o.hp/o.max),3);
           if(o.elite)caption(u,h+.26,v,o.name,'#ffb886')
         }
       }
-      if(!menu&&!vista){
+      if(!menu&&!vista&&!ride){
         const q=tracked,u=q.x/32,v=q.y/32,d=hypot(x-u,z-v);
         let marked=false;
         for(const o of G.lore.places){
@@ -333,23 +383,29 @@ Dolina.start=function(G){
           const h=land.ground(a,b)+({goat:2.33,green:2.22,oak:4,birch:3.26,loom:1.9}[o.shape]||1.46);
           const mark=questMark(o,a,h,b,r);
           if(o.id===q.id&&mark)marked=true;
-          if(r<5&&(mark||o.shape==='ledge'))caption(a,h+.45,b,o.name,'#ffe7bf',15)
+          if(r<3.2&&(mark||o.shape==='ledge'))caption(a,h+.45,b,o.name,'#ffe7bf',15)
         }
-        if(d<26&&!marked&&(!q.id||!G.npcs.includes(G.lore.known(q.id))||d>14))diamond(u,land.ground(u,v)+(d<4.4?2.36:2.08),v);
+        if(d<7.5&&!marked&&(!q.id||!G.npcs.includes(G.lore.known(q.id))||d>14))diamond(u,land.ground(u,v)+(d<4.4?2.36:2.08),v);
+        const pick=G.target;
+        if(pick?.kind==='resource'){
+          const {x,y,type}=pick.o;
+          const h=type==='tree'?1.25:type==='rock'?1:.61;
+          if(hypot(q.x-x,q.y-y)>4)diamond(x/32,land.ground(x/32,y/32)+h,y/32)
+        }
         for(const portal of G.portals){
           const a=portal.x/32,b=portal.y/32;
-          if(hypot(a-x,b-z)<3.15)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
+          if(G.target?.o===portal&&hypot(a-x,b-z)<1.76)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
         }
       }
     }else{
       scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position);
       if(!menu&&g.scene==='kresnikInn')for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
       const king=g.scene==='matjazCave',home=G.lore.known(g.scene)?.home;
-      if(!menu&&!kingScene&&(!g.chests[g.scene]||king||home))diamond(rooms.goal.x/32,king?2.12:1.12,rooms.goal.y/32,king?'Kralj Matjaž':home?'Ognjišče':'Skrinja');
-      if(!kingScene&&hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65)caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
+      if(!menu&&!kingScene&&(!maze||hypot(rooms.goal.x/32-x,rooms.goal.y/32-z)<3)&&(!g.chests[g.scene]||king||home))diamond(rooms.goal.x/32,king?2.12:1.12,rooms.goal.y/32,king?'Kralj Matjaž':home?'Ognjišče':'Skrinja');
+      if(!kingScene&&hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65&&(!maze||hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)<3))caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
     }
-    if(!vista&&!kingScene)actor(g,true,false,clock,dt,indoor);
-    for(const o of G.loot){
+    if(!vista&&!kingScene)actor(g,true,false,clock,dt,indoor,ride?dragon(g,aimHeight,clock):null);
+    if(!ride)for(const o of G.loot){
       if(o.taken||o.scene!==g.scene||hypot(o.x-g.x,o.y-g.y)>360)continue;
       const u=o.x/32,v=o.y/32,h=indoor?0:land.ground(u,v);
       add(buildings.coffer,u,h+.12+sin(clock*3+o.bob)*.052,v,clock,.34);
@@ -360,9 +416,9 @@ Dolina.start=function(G){
     renderer.shadowMap.needsUpdate=quality>0&&(!shadow.map||changed||now-shadowAt>=(quality===2?32:48));
     if(renderer.shadowMap.needsUpdate)shadowAt=now;
     renderer.info.reset();
-    land.reflectWater(renderer,camera,quality,x,z,now);
+    land.reflectWater(renderer,camera,ride?0:quality,x,z,now);
     optics.draw(scene,camera,quality,sun,day,dusk,cloud,indoor);
-    if(!indoor)atmosphere(x,z,day);
+    if(!indoor&&!ride)atmosphere(x,z,day);
     sparks();
     for(const o of G.particles){
       if(!point(o.x/32,y+.54,o.y/32))continue;
@@ -380,7 +436,7 @@ Dolina.start=function(G){
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat(g.xp/(45*g.level*g.level))*100+'%'
     }
   }
-  function stats(){return {quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
+  function stats(){return {pitch:Math.round(smoothPitch*180/pi*10)/10,quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
   return {settings,draw,reset,stats,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,bagOpen,toggleBag,dispose}

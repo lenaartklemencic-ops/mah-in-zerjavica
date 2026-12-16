@@ -1,0 +1,171 @@
+// Simulation in original world pixels. Only animation and altitude use scene units.
+Dolina.travel=function(G,ops){
+  const {T,keys}=G,{sin,cos,hypot,abs,min,max,PI}=Math;
+  const {blocked,notify,save,clear,resources}=ops;
+  const clamp=(a,b,x)=>min(b,max(a,x));
+  const ease=(t)=>t*t*(3-2*t);
+  const title=document.getElementById('soar'),flightHUD=document.getElementById('flightHUD');
+  let chosen=null,options=[],pinned=false,held=null;
+  function reset(){
+    suspend();
+    const s=G.state;
+    if(s.ride){
+      if(s.scene!=='world')delete s.ride;
+      else Object.assign(s.ride,{phase:'fly',height:clamp(10,31,s.ride.height||14),turn:0,speed:0,climb:0})
+    }
+    hud()
+  }
+  let lastPhase;
+  function hud(){
+    const a=G.state.ride,cover=a&&a.phase!=='fly';
+    if(a?.phase!==lastPhase){
+      lastPhase=a?.phase;
+      document.body.classList.toggle('mounted',!!a);
+      document.body.classList.toggle('soaring',!!cover);
+      title.hidden=!cover;flightHUD.hidden=!a||cover;
+      title.classList.toggle('landing',a?.phase==='land');
+      if(cover)title.querySelector('small').textContent=a.phase==='mount'?'KLIC NAD DOLINO':'VRNITEV NA TLA'
+    }
+    if(a&&!cover){
+      const meters=Math.round(a.height)+' m';
+      if(flightHUD.firstElementChild.textContent!==meters)flightHUD.firstElementChild.textContent=meters
+    }
+  }
+  function landing(s){
+    // Search outwards from just below the saddle. No landing in water, on roofs or inside a fight.
+    for(let i=0;i<11;i++)for(let j=0;j<(i?16:1);j++){
+      const a=s.dir+PI*j/8,x=s.x+i*16*cos(a),y=s.y+i*16*sin(a);
+      if(G.waterTile(Math.floor(x/T),Math.floor(y/T))||blocked(x,y,13))continue;
+      if(G.enemies.some(e=>!e.dead&&!e.passive&&hypot(e.x-x,e.y-y)<65))continue;
+      if(![0,1.57,3.14,4.71].some(b=>blocked(x+21*cos(b),y+21*sin(b))))return {x,y}
+    }
+  }
+  function summon(){
+    const s=G.state,p=G.player;
+    if(s.scene!=='world'){notify('Pozoja pokliči pod odprtim nebom.');return}
+    if(s.ride){
+      if(s.ride.phase!=='fly')return;
+      const to=landing(s);
+      if(!to){notify('Tu ni varno. Poleti nad prosto jaso in znova pritisni Q.');return}
+      Object.assign(s.ride,{phase:'land',t:0,to,from:{x:s.x,y:s.y},start:s.ride.height})
+    }else{
+      if(p.action||p.attack||p.air){notify('Najprej dokončaj gib.');return}
+      Object.assign(p,{crouched:false,stance:0,turn:0,follow:0});ops.syncStance();
+      s.ride={phase:'mount',speed:0,turn:0,height:10,t:0,climb:0};
+      document.getElementById('prompt').classList.remove('show')
+    }
+    suspend();clear();hud();save();GameAudio.play('quest')
+  }
+  function fly(dt){
+    const s=G.state,a=s.ride;
+    a.t+=dt;
+    if(a.phase!=='fly'){
+      const toGround=a.phase==='land',t=min(1,a.t/(toGround?1.26:1.9)),k=ease(t);
+      a.turn*=Math.exp(-dt*5);
+      if(toGround){
+        s.x=a.from.x+(a.to.x-a.from.x)*k;s.y=a.from.y+(a.to.y-a.from.y)*k;
+        a.height=a.start+(10-a.start)*k
+      }else a.height=10+4*k;
+      if(t===1){
+        if(toGround){
+          const to=landing(s);
+          if(to){Object.assign(s,to);delete s.ride;G.player.invuln=1.6;GameAudio.play('step')}
+          else{a.phase='fly';notify('Pristajališče je zasedeno.')}
+        }else a.phase='fly';
+        a.speed=0;a.turn=0;hud();save()
+      }
+      return
+    }
+    const turn=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft));
+    const thrust=Number(!!keys.w)-Number(!!keys.s);
+    a.turn+=(turn-a.turn)*(1-Math.exp(-dt*5.8));
+    s.dir+=dt*a.turn*1.14;
+    s.dir=Math.atan2(sin(s.dir),cos(s.dir));
+    a.climb+=(Number(!!keys[' '])-Number(!!keys.c)-a.climb)*(1-Math.exp(-5*dt));
+    a.height=clamp(10,31,a.height+dt*a.climb*7);
+    a.speed+=((thrust>0?14.4:thrust<0?-5:0)-a.speed)*(1-Math.exp(-dt*(thrust?3:4)));
+    s.x=clamp(2*T,(G.WW-2)*T,s.x+cos(s.dir)*a.speed*T*dt);
+    s.y=clamp(2*T,(G.WH-2)*T,s.y+sin(s.dir)*a.speed*T*dt);
+    hud()
+  }
+  // Weighted aim is stable until a different candidate is clearly preferable.
+  // Tab explicitly pins a nearby object, even if it is behind another.
+  function focus(base){
+    const s=G.state;
+    if(s.scene!=='world'||s.ride){options=[];chosen=held=null;pinned=false;return s.ride?null:base}
+    const dx=cos(s.dir),dy=sin(s.dir),q=G.questTarget(),next=[];
+    function candidate(o,kind,label,bonus=0,maxDist=55){
+      if(!o||abs(o.x-s.x)>maxDist||abs(o.y-s.y)>maxDist)return;
+      const x=o.x-s.x,y=o.y-s.y,d=hypot(x,y);
+      if(d>=maxDist)return;
+      // Sample the reach line. Targets such as a door or altar have a solid base themselves.
+      const end=kind==='npc'||kind==='resource'||kind==='loot'?6:21;
+      for(let j=7;j<d-end;j+=4)if(ops.wall((s.x+x*j/d)/T,(s.y+y*j/d)/T,.036))return;
+      const front=(x*dx+y*dy)/max(1,d);
+      const score=d-22*front-bonus-(q.id&&q.id===o.id?9:0);
+      next.push({o,label,kind,score})
+    }
+    for(const o of G.npcs)candidate(o,'npc','Pogovor · '+o.name,4);
+    for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,1);
+    for(const o of G.lore.places)candidate(o,'place',o.name,5);
+    for(const o of G.exploreSites)candidate(o,'site',o.name);
+    for(const o of resources(s.x,s.y))if(!s.harvested[o.id])
+      candidate(o,'resource',({rock:'Koplji rudo',tree:'Posekaj drevo',mushroom:'Poberi gobo',flower:'Naberi mesečnico',berry:'Naberi jagode'})[o.type]);
+    for(const o of G.loot)if(!o.taken&&o.scene==='world')candidate(o,'loot','Poberi · '+G.items[o.item].name,12,44);
+    candidate(G.standard,'standard','Uporabi Zborni kol',4);
+    candidate(G.perunShrine,'perun','Dotakni se Perunovega oltarja',4);
+    candidate(G.riverAltar,'river','Položi daritev v reko',4);
+    next.sort((a,b)=>a.score-b.score);
+    options=next;
+    const lock=held||G.player.action?.o||(pinned&&chosen);
+    const keep=lock&&next.find(v=>v.o===lock);
+    if(!keep)pinned=false;
+    const previous=next.find(v=>v.o===chosen);
+    const best=keep||(previous&&previous.score<next[0].score+4?previous:next[0]);
+    chosen=best?.o;
+    return best||null
+  }
+  function cycle(){
+    if(options.length<2)return;
+    chosen=options[(options.findIndex(v=>v.o===chosen)+1)%options.length].o;
+    pinned=true;held=null;keys.e=false
+  }
+  function suspend(){chosen=held=null;options=[];pinned=false;keys.e=false}
+  function hold(target){held=target?.kind==='resource'?target.o:null;keys.e=!!held}
+  function release(){held=null;keys.e=false}
+  // Keep the job locked to the same node until release or depletion.
+  function gather(target){
+    if(!held||!keys.e||G.state.harvested[held.id]||held!==target?.o){release();return false}
+    return ['rock','tree'].includes(held.type)
+  }
+  const walks=new WeakMap();
+  function stroll(dt,time){
+    const s=G.state;
+    if(s.scene!=='world'||G.dialogue||s.ride)return;
+    let index=0;
+    for(const n of G.npcs){
+      index++;
+      if(abs(n.homeX-s.x)>29*T||abs(n.homeY-s.y)>29*T)continue;
+      let a=walks.get(n);
+      if(!a){a={phase:index*2.399,wait:(index%4)*.26,walk:0};walks.set(n,a)}
+      if(hypot(n.x-s.x,n.y-s.y)<55)continue;
+      a.wait-=dt;if(a.wait>0)continue;
+      if(a.walk<=0){
+        const home=hypot(n.x-n.homeX,n.y-n.homeY)>65;
+        a.phase+=2.39996;const angle=home?Math.atan2(n.homeY-n.y,n.homeX-n.x):a.phase;
+        a.dx=cos(angle);a.dy=sin(angle);a.walk=1.44+.69*sin(index+time*.37)
+      }
+      const step=dt*(n.troll?18:25+index%7),x=n.x+step*a.dx,y=n.y+step*a.dy;
+      if(hypot(x-s.x,y-s.y)<47||hypot(x-n.homeX,y-n.homeY)>89||ops.wall(x/T,y/T,.28)||
+        G.waterTile(Math.floor(x/T),Math.floor(y/T))||
+        G.portals.some(o=>hypot(x-o.x,y-o.y)<38)||
+        G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<32**2)||
+        resources(x,y).some(o=>!s.harvested[o.id]&&(o.type==='tree'||o.type==='rock')&&hypot(x-o.x,y-o.y)<24)){
+        a.walk=0;a.wait=.22;continue
+      }
+      n.x=x;n.y=y;a.walk-=dt;
+      if(a.walk<=0)a.wait=.65+.35*(1+sin(index+a.phase))
+    }
+  }
+  return {reset,summon,fly,stroll,focus,suspend,hold,release,gather,cycle,get count(){return options.length}}
+};

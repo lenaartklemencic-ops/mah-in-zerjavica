@@ -99,7 +99,7 @@ Dolina.lore=function(G,ops){
   }
   function hint(q){
     const s=G.state;
-    if(s.scene==='kresnikInn')return 'F ob pultu za okrepčilo ali ob mizi za remi';
+    if(s.scene==='kresnikInn')return 'E ob pultu za okrepčilo ali ob mizi za remi';
     if(room()){
       if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
       return (s.scene==='matjazCave'?'Poišči spečega kralja':'Poišči zaklad')+' · M za prehojeno pot'
@@ -130,7 +130,7 @@ Dolina.lore=function(G,ops){
   };
   function panorama(o){
     clearControls();api.look=o;$('panorama').hidden=false;
-    $('panorama').textContent=o.name+'   ·   Nazaj  [F]';
+    $('panorama').textContent=o.name+'   ·   Nazaj  [E]';
     if(G.state.track===o.id){G.state.track=null;updateUI();save()}
   }
   function closeLook(){api.look=null;$('panorama').hidden=true}

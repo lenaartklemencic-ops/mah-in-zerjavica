@@ -58,12 +58,18 @@ Dolina.actors=function(K,G,L,B){
   const wrist=model(({pole})=>{
     for(const j of [0,1,2])pole('metal',j===1?0x727d7b:edge,0,-.35+.072*(j-1),.05-.027*(j-1),.072,.079,j===1?.146:.016,10,-.35)
   });
-  const distant=model(({pole,rock})=>{
-    pole('plain',0xffffff,0,.88,0,.23,.268,.654,7);
-    pole('plain',0x4c3a2f,0,.29,0,.139,.191,.58,6);
-    pole('plain',0xe8c5a5,0,1.37,0,.123,.155,.31,7);
-    pole('plain',0x543828,0,1.51,0,.162,.116,.111,7)
+  const distant=model(({pole})=>{
+    pole('plain',0xffffff,0,.888,0,.228,.255,.646,8);
+    for(const i of [-1,1])pole('plain',0xece7df,i*.243,.963,0,.071,.091,.339,6,0,0,i*.16)
   });
+  const farLeg=model(({pole})=>pole('plain',0x342e27,0,-.339,0,.071,.1,.671,5));
+  const farFace=[false,true].map(gob=>model(({pole,line})=>{
+    pole('plain',gob?0x8c9f55:skin,0,1.37,0,.123,.155,.31,7);
+    pole('plain',0x543828,0,1.51,0,.174,.121,.133,7);
+    pole('plain',gob?leather:0xe1ceaa,0,1.187,0,.235,.134,.099,8);
+    pole('plain',leather,0,.795,0,.243,.243,.081,8);
+    if(gob)for(const i of [-1,1])line('plain',0x869b58,[i*.1,1.364,0],[i*.316,1.513,0],.083,0)
+  }));
   const neckguard=model(({pole,line,part,s,b})=>{
     // Tapered nape plates and a narrow brass rim follow the helmet.
     for(let i=0;i<3;i++){
@@ -127,6 +133,77 @@ Dolina.actors=function(K,G,L,B){
   const hair=model(({s})=>{s('plain',0xffffff,0,1.487,.005,.315,.191,.326);s('plain',0xeeeeee,0,1.377,-.078,.306,.292,.205)});
   const beard=model(({s,pole})=>{s('plain',0xdddddd,0,1.254,.088,.244,.154,.162);pole('plain',0xffffff,0,1.177,.15,.035,.109,.183,8,.13)});
   const ears=model(({pole})=>{for(let k of [-1,1])pole('plain',0xffffff,k*.194,1.394,0,.069,0,.22,6,0,0,-k*.96)});
+  // Reuse a single mesh per clothing layer, with all decorative stitches baked in.
+  const gem=new T.SphereGeometry(.5,7,4);
+  const apron=model(({line,b,pole})=>{
+    const linen=0xeed8ac;
+    pole('plain',linen,0,1.176,0,.209,.154,.097,12);
+    b('plain',linen,0,.466,.219,.236,.57,.031,-.155);
+    for(const i of [-1,1]){
+      b('plain',0xa82e26,i*.093,.465,.235,.015,.565,.014,-.155);
+      for(let j=0;j<3;j++)b('plain',0xb64c2e,i*.05,.268+j*.053,.268,.03,.03,.012,-.155,0,.785);
+      line('plain',0xffe6a3,[i*.13,1.357,.004],[i*.168,1.302,.023],.014,.009);
+      line('plain',0x56372b,[i*.128,1.326,-.051],[i*.17,1.128,.128],.044,.03);
+      line('plain',0xb93727,[i*.17,1.128,.128],[i*.17,1.092,.147],.032,.04)
+    }
+  });
+  const jerkin=model(({line,b,pole})=>{
+    pole('plain',0xeee0bf,0,1.172,0,.201,.14,.106,12);
+    for(const i of [-1,1]){
+      line('plain',0xd7b68a,[i*.138,1.166,.149],[i*.029,1.052,.239],.019,.011);
+      line('plain',0x382119,[i*.029,1.052,.239],[i*.032,.83,.207],.013,.018)
+    }
+    for(let i=0;i<4;i++)b('plain',0xd9a85d,0,.87+i*.049,.224+i*.006,.078,.012,.021,0,0,i%2?.21:-.21);
+    line('plain',leather,[-.214,1.14,.127],[-.118,1.054,.211],.038);
+    line('plain',leather,[-.118,1.054,.211],[.18,.81,.132],.037);
+    b('plain',edge,-.108,1.044,.236,.072,.054,.021,0,0,-.69)
+  });
+  const caps=[0x963824,0x34615c,0x573f34].map((c,i)=>model(({pole,line,part})=>{
+    pole('plain',c,0,1.492,0,.179,.146,.119,11,0,0,.085);
+    pole('plain',i===2?0x503225:0x37221c,0,1.453,0,i===2?.254:.182,.18,.039,12);
+    pole('plain',0xd3a963,0,1.478,0,.181,.177,.014,12);
+    part(gem,'plain',c,-.022,1.568,-.024,.391,.163,.379,.078,0,.26);
+    if(i!==1){
+      line('plain',0xefd498,[.144,1.466,.091],[.204,1.704,-.012],.012,.003);
+      part(gem,'plain',0xf3dbb2,.187,1.624,.038,.057,.207,.04,-.4,0,-.32)
+    }
+  }));
+  const eyes=model(({part,b})=>{
+    for(const i of [-1,1]){
+      part(gem,'plain',0xf1d6b7,i*.058,1.384,.159,.05,.024,.021);
+      part(gem,'plain',0x291e19,i*.057,1.384,.167,.022,.024,.013);
+      b('plain',0x4b2b1c,i*.056,1.41,.156,.066,.015,.016,0,0,-.085*i)
+    }
+  });
+  const imp=model(({b,line,part,pole})=>{
+    part(gem,'plain',0x869958,0,1.306,.147,.257,.153,.177);
+    part(gem,'plain',0x99a75d,0,1.371,.197,.09,.13,.089,-.49);
+    b('plain',0x38211e,0,1.294,.232,.157,.018,.018);
+    pole('plain',0x5b3928,0,1.201,0,.265,.153,.157,10);
+    line('plain',0x472517,[.21,1.15,.151],[-.154,.821,.166],.055);
+    line('plain',0x865538,[.145,1.165,.194],[-.098,.849,.22],.041);
+    for(const i of [-1,1]){
+      line('plain',0x7d924e,[i*.101,1.37,0],[i*.337,1.526,-.059],.085,.003,6);
+      line('plain',0x985e43,[i*.141,1.383,.05],[i*.291,1.493,-.027],.037,.001,4);
+      part(gem,'plain',0x2d2818,i*.072,1.389,.147,.107,.079,.049,0,0,i*.34);
+      part(gem,'plain',0xffcc48,i*.072,1.393,.162,.083,.047,.04,0,0,i*.34);
+      b('plain',0x30160e,i*.064,1.391,.182,.014,.038,.009);
+      line('plain',0x486136,[i*.02,1.413,.173],[i*.138,1.467,.101],.032,.02);
+      line('plain',0xffe7b6,[i*.075,1.27,.2],[i*.091,1.343,.246],.024,.002);
+      part(gem,'plain',0x684235,i*.241,1.128,0,.275,.228,.332);
+      for(let j=-1;j<2;j++)part(gem,'plain',0xd6ac60,i*(.243+j*.076),1.132,.155-.025*Math.abs(j),.031,.031,.023)
+    }
+    part(new T.TorusGeometry(.046,.009,4,10),'plain',0xf7ba4f,-.218,1.373,.017)
+  });
+  const cuffs=model(({pole,part})=>{
+    pole('plain',0xe4c89e,0,-.259,0,.086,.093,.069);
+    pole('plain',0xa03d2c,0,-.25,0,.094,.094,.013);
+    part(gem,'plain',skin,0,-.493,.1,.132,.179,.149)
+  });
+  const claws=model(({part,pole})=>{
+    part(gem,'plain',0x819452,0,-.488,.101,.144,.182,.157);
+    pole('plain',0xd7a45d,0,-.27,.021,.083,.079,.031)
+  });
   const thigh=model(({pole,s})=>{
     pole('plain',0x332e2b,0,-.165,0,.073,.106,.346);
     s('plain',0x493227,0,-.32,0,.148,.154,.151)
@@ -312,7 +389,7 @@ Dolina.actors=function(K,G,L,B){
     traceMat.opacity=.82*K.ease(.29,.45,u)*(1-K.ease(.68,.95,u));
     part(ribbon,0,0,0)
   }
-  function draw(o,hero,enemy,t,dt,indoor){
+  function draw(o,hero,enemy,t,dt,indoor,seat){
     const x=o.x/32,z=o.y/32,y=indoor?0:L.ground(x,z),g=G.state,type=o.type;
     const d=hypot(g.x/32-x,g.y/32-z),p=G.player;
     let a=moving.get(o);
@@ -324,8 +401,8 @@ Dolina.actors=function(K,G,L,B){
     a.x=x;a.z=z;
     const stance=hero&&!G.menu?p.stance:0;
     const backwards=hero&&dx*cos(g.dir)+dz*sin(g.dir)<0;
-    a.walk+=(backwards?-1:1)*min(1,v)*3.23*(1+stance*.35);
-    a.v+=(min(1,v/max(.001,dt*1.38))-a.v)*min(1,dt*14);
+    a.walk+=(backwards?-1:1)*min(.44,v)*(hero?2.54:3.34)*(1+stance*.35);
+    a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
     const f=troll?1.54:boss?1.73:o.dwarf?.79:gob?.74:hero?1.056:.957;
@@ -338,10 +415,11 @@ Dolina.actors=function(K,G,L,B){
     const lunge=action?sin(K.ease(.14,.92,phase)*pi):0;
     const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
     const liftOff=hero?p.jumpHeight||0:0;
-    const jump=liftOff+abs(swing)*.031+.008*sin(3*t+x)+kick*.045;
+    const sway=sin(a.walk-.37)*a.v;
+    const jump=liftOff+.024*(1-cos(a.walk*2-.25))*a.v+.009*sin(2.9*t+x)+kick*.045;
     const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:.916);
-    add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
-    const lean=liftOff*.14+stance*.34+lunge*.19-.24*kick;
+    if(!seat)add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
+    const lean=(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*.105;
@@ -349,8 +427,11 @@ Dolina.actors=function(K,G,L,B){
     base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
       y+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
     base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
-    if(!hero&&!o.elite&&!boss&&!troll&&!bodies[type]&&d>10.5){
-      part(distant,0,0,0,0,0,0,o.body||0xa77154);return 1.66*f
+    if(!hero&&!o.elite&&!boss&&!troll&&!bodies[type]&&d>(G.detail===0?5.1:8.1)){
+      part(distant,0,0,0,0,0,0,o.body||(gob?0x983925:0xa77154));
+      part(farFace[gob?1:0],0,0,0);
+      for(const i of [-1,1])part(farLeg,i*.107,.667,0,i*swing*.48);
+      return 1.66*f
     }
     if(bodies[type]){
       if(type==='slime')base.scale.y=1+.13*sin(t*4);
@@ -373,37 +454,60 @@ Dolina.actors=function(K,G,L,B){
       base.rotation.y+=((chop?.69:.29)*prep-(chop?1.01:.38)*contact)*settle;
       base.rotation.x+=(contact*(chop?.234:.435)-prep*.1)*settle
     }else if(act)base.rotation.x+=strike*.29;
-    base.updateMatrix();part(coat,0,0,0,0,0,0,body);part(belt,0,0,0);
+    if(seat){
+      base.position.set(0,.028,-.19);base.rotation.set(.224,0,0,'YXZ')
+    }else{
+      base.rotation.y+=sway*(hero?.119:.087);base.rotation.z+=.042*sway;
+      base.position.x+=cos(a.rot)*sway*.051;base.position.z-=sin(a.rot)*sway*.051
+    }
+    base.updateMatrix();if(seat)base.matrix.premultiply(seat.matrix);
+    part(coat,0,0,0,0,0,0,body);part(belt,0,0,0);
     if(lady){
-      part(dress,0,0,0,0,0,0,body);part(townDress,0,0,0);
+      part(dress,0,0,0,swing*.06,0,0,body);part(townDress,0,0,0,swing*.06);
       if(!o.elf&&o.id!=='morana')part(headScarf,0,0,0)
     }
-    part(head,0,0,0,0,0,0,flesh);
+    part(head,0,0,0,0,hero?-sway*.064:0,hero?-.018*sway:0,flesh);
     if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,g.armor?0xc99978:0xffffff)}
     else{
       part(hair,0,0,0,0,0,0,o.hair||0x382925);
-      if(gob||o.elf)part(ears,0,0,0,0,0,0,flesh);
-      if(!lady&&!gob)part(beard,0,0,0,0,0,0,o.hair||0x56493a)
+      if(o.elf)part(ears,0,0,0,0,0,0,flesh);
+      if(gob)part(imp,0,0,0);
+      else{
+        const id=o.id||'x',style=(id.charCodeAt(0)+id.length+id.charCodeAt(id.length-1))%5;
+        if(!lady&&(style!==1||o.dwarf||boss||troll))part(beard,0,0,0,0,0,0,o.hair||0x56493a);
+        if(!boss&&!troll){
+          part(eyes,0,0,0);
+          part(lady?apron:jerkin,0,0,0);
+          if(!lady&&!o.elf&&style<3)part(caps[style],0,0,0)
+        }
+      }
     }
     if(boss||troll)part(horns,0,0,0);
     if(hero||boss||o.elf||o.id==='mira'){
-      const ripple=.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
+      const ripple=seat?.94:.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
       part(hero?regalia:mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero?0xffffff:body);
       if(hero)part(clasps,0,0,0)
     }
     for(const i of [-1,1]){
-      if(!lady){
+      if(seat){
+        part(thigh,i*.213,.707,0,-.91,0,i*.68);
+        part(boot,i*.491,.746,.255,.27,0,i*.25);
+        part(greave,i*.491,.746,.255,.27,0,i*.25)
+      }else if(lady){
+        part(boot,i*.091,.699,.135*i*swing,.165*i*swing)
+      }else{
         const lift=max(0,i*cos(a.walk))*a.v+liftOff*(i===1?1.19:.61);
-        const hip=(i*swing*.59-lift*.49-.051)*(1-.55*stance)-.87*stance-lean;
+        const hip=(i*swing*.65-lift*.49-.051)*(1-.55*stance)-.87*stance-lean;
         const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance,shin=hip+knee;
         const u=.707-.32*cos(hip)+.32*cos(shin),v=-.32*sin(hip)+.32*sin(shin);
         part(thigh,i*.101,.707,0,hip);
         part(boot,i*.101,u,v,shin);
         if(hero)part(greave,i*.101,u,v,shin)
       }
-      const rest=-i*swing*.48-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
+      const rest=-i*.57*sin(a.walk-.32)*a.v-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
       const armArgs=[i*.246,1.12,0,rest,hero&&i===-1?.34:0,i*(hero?.152:.108)];
-      if(work){
+      if(seat){armArgs[3]=-1.04;armArgs[4]=-.12*i;armArgs[5]=.084*i}
+      else if(work){
         const lift=prep*(chop?1.24:1.98),arc=lift-contact*(chop?1.36:2.08);
         armArgs[3]=rest*(1-settle)+settle*(-arc-(i===1?.23:.43));
         armArgs[4]=settle*(i===1?-.1:(chop?.53:.21));
@@ -424,11 +528,12 @@ Dolina.actors=function(K,G,L,B){
         armArgs[3]-=.64*wind;armArgs[4]-=.42*twist;armArgs[5]-=.19*wind
       }
       part(arm,...armArgs,hero?metal:body);
+      if(!hero&&!troll&&!boss)part(gob?claws:cuffs,...armArgs);
       if(hero){
         part(wrist,...armArgs);
       }
-      if(i===-1&&hero&&g.shield&&!work)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
-      if(i===1&&(hero||gob||boss)){
+      if(i===-1&&hero&&!seat&&g.shield&&!work)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
+      if(!seat&&i===1&&(hero||gob||boss)){
         if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
         else if(!act)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
       }

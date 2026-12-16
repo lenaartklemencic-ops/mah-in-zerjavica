@@ -1,7 +1,6 @@
 Dolina.land = function (K,G,scene) {
   const {T,V,rand,sat,ease,pi,model,add,materials,map,time,canvas,color,shade}=K;
   const {WW,WH,riverCenter}=G, {sin,cos,hypot,floor,abs,max,min}=Math;
-  const seed=rand(47);
   const gates=[[riverCenter(49.5)+.5,49.5],[riverCenter(74.5)+.5,74.5]];
   const nearBridge=(x,z)=>gates.some(([cx,cz])=>abs(z-cz)<1.55 && abs(x-cx)<4.4);
   function shore(x,z){
@@ -30,9 +29,10 @@ Dolina.land = function (K,G,scene) {
   }
   function terrain(){
     // The blend masks and relief are shared by adjacent patches. No tile seams.
+    const trail=map('trail');
     const mat=new T.MeshLambertMaterial({map:map('meadow'),vertexColors:true});
     mat.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,{dirt:{value:map('trail')},stone:{value:map('paving')},rocks:{value:map('cliff')}});
+      Object.assign(s.uniforms,{dirt:{value:trail},stone:{value:map('paving')},rocks:{value:map('cliff')}});
       s.vertexShader='attribute vec3 masks; varying vec3 vMasks;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMasks=masks;');
       s.fragmentShader='uniform sampler2D dirt,stone,rocks; varying vec3 vMasks;\n'+s.fragmentShader.replace('#include <map_fragment>',`
         vec3 meadow=texture2D(map,vMapUv).rgb;
@@ -62,7 +62,17 @@ Dolina.land = function (K,G,scene) {
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('masks',new T.Float32BufferAttribute(masks,3));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;holder.add(mesh)
+      const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;holder.add(mesh);
+      // Airborne mesh reuses every second row/column and the same GPU attributes.
+      // All patches switch together so borders always have matching heights.
+      const air=new T.BufferGeometry(),indices=[],stride=2*sizeX+1;
+      for(const [name,a] of Object.entries(geo.attributes))air.setAttribute(name,a);
+      for(let j=0;j<sizeZ;j++)for(let i=0;i<sizeX;i++){
+        const a=2*(j*stride+i),b=a+stride*2;
+        indices.push(a,b,a+2,b,b+2,a+2)
+      }
+      air.setIndex(indices);air.boundingSphere=geo.boundingSphere;
+      mesh.landscape=geo;mesh.airscape=air;
     }
     return holder
   }
@@ -91,50 +101,69 @@ Dolina.land = function (K,G,scene) {
       c+=vec3(1.,1.,.88)*smoothstep(.99983,.99989,cosS)*(1.-cloud);
       c+=step(.9991,hash(floor(n.xy*580.)))*(1.-day)*smoothstep(.1,.45,alt)*.8;
       c=mix(c,c*vec3(1.13,.91,.86)+vec3(.045,.018,.02),dusk*day*(1.-cloud));
-      gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
+      gl_FragColor=sRGBTransferEOTF(vec4(mix(haze,c,smoothstep(.0,.115,alt)),1.));
       #include <colorspace_fragment>
     }`
   }));sky.renderOrder=-10;scene.add(sky);
+  // Bake three continuous, eroded alpine skylines once, with separate parallax.
+  // Elevation, snow cover and rock aspect are packed into a single texture per ridge.
   const mountains=[];
   for(let layer=0;layer<3;layer++){
-    const count=layer===0?608:416,rows=layer===0?9:6,geo=new T.PlaneGeometry(1,1,count,rows),p=geo.attributes.position,cs=[];
-    const radii=[139,112,89],r=radii[layer],ridges=[];
-    for(let i=0;i<count;i++){
-      const a=i/count*pi*2;
-      // Broad cirques break into steep aretes, small scree and a lower forested ridge.
-      const ridge=1-abs(sin(a*6.5+layer*2.13+.42*sin(a*13)));
-      const tooth=1-abs(sin(a*23.5+1.8*layer+sin(a*39)*.47));
-      const y=[19,13,6][layer]+[17.5,9.5,5][layer]*ridge+[8.5,5,2.1][layer]*tooth+
-        sin(a*91)*1.12+sin(a*159)*.61+seed()*1.34+[7.5,4.8,2.2][layer]*cos(a*5+layer)+4*sin(a*3+layer);
-      ridges.push(y)
+    const width=3072,rows=252,heights=new Float32Array(width),lightness=new Float32Array(width);
+    const dice=rand(5143+layer*104);
+    const field=Array.from({length:10},(_,i)=>Float32Array.from({length:4<<i},()=>dice()*2-1));
+    function noise(u,i){
+      const samples=field[i],x=u*samples.length,k=floor(x),f=x-k,mask=samples.length-1;
+      return samples[k&mask]*(1-f)+samples[(k+1)&mask]*f
     }
-    const base=color([0x8192a3,0x526d78,0x354e45][layer]);
-    for(let row=0;row<=rows;row++)for(let i=0;i<=count;i++){
-      const t=row/rows,k=i%count,a=i/count*2*pi+(.027*sin(i/count*46*pi+layer)+.049*cos(i/count*14*pi))*t+.014*sin(7*t+layer);
-      const rr=r-row*1.29+sin(a*27+layer)*3.1+sin(a*89)*1.21;
-      const h=max(1.7,ridges[k])*(1-t)-12*t+sin(7*t+27*a)*t*2+sin(t*12+a*69)*sin(t*pi)*1.6;
-      p.setXYZ(row*(count+1)+i,sin(a)*rr,h,-cos(a)*rr);
-      geo.attributes.uv.setXY(row*(count+1)+i,i/count*53,t*3);
-      const slope=(ridges[(k+3)%count]-ridges[(k+count-3)%count])*.096;
-      const tint=base.clone().lerp(color(0xfffaf3),layer<2?ease(29,34,h-slope*4.4+seed()*4.1+3*sin(a*49+t))* (layer?.48:.93):0);
-      tint.multiplyScalar(max(.42,.84+slope*.72+seed()*.19)).toArray(cs,cs.length)
+    const relief=(u)=>.34*noise(u,0)+.29*noise(u,1)-.37*abs(noise(u,2))+.18*noise(u,3)+.09*noise(u,4)
+        +.067*noise(u,5)+.043*noise(u,6)+.02*noise(u,7)+.014*noise(u,8)+.012*noise(u,9);
+    for(let i=0;i<width;i++){
+      const u=i/width,lobe=.5+.5*cos(6*pi*u+.83*layer);
+      heights[i]=max(9,([129,88,60][layer]+[106,75,38][layer]*relief(u)+[44,24,17][layer]*lobe))
     }
-    geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));
-    const m=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:map('cliff'),fog:false}));
-    m.material.onBeforeCompile=s=>{
-      s.uniforms.hazeColor={value:scene.fog.color};
-      s.uniforms.hazeAmount={value:[.348,.328,.553][layer]};
-      s.fragmentShader='uniform vec3 hazeColor; uniform float hazeAmount;\n'+s.fragmentShader.replace('#include <map_fragment>', `
-      vec3 grain=texture2D(map,vMapUv*vec2(1.7,.67)).rgb;
-      float fissure=texture2D(map,vMapUv*vec2(4.44,1.37)).r;
-      diffuseColor.rgb *= .69+grain*1.56+fissure*.71;
-      diffuseColor.rgb *= mix(.83,1.12,smoothstep(.041,.15,fissure+grain.r*.3));
-      `).replace('#include <opaque_fragment>', `
-        float valley=smoothstep(.09,1.77,vMapUv.y);
-        outgoingLight = mix(outgoingLight,hazeColor,mix(hazeAmount,.94,valley));
-        #include <opaque_fragment>
-      `)
-    };
+    const h=i=>heights[(i+width)%width];
+    for(let i=0;i<width;i++)lightness[i]=.21*(h(i+1)-h(i-1))+.088*(h(i+5)-h(i-5))+.031*(h(i+18)-h(i-18));
+    const tex=canvas(width,rows,c=>{
+      const image=c.createImageData(width,rows),data=image.data;
+      // Column-dependent runout makes the ridges fan out as they descend.
+      for(let x=0;x<width;x++){
+        const flow=noise(x/width,3)*.65+noise(x/width,0)*.62,top=heights[x];
+        for(let y=0;y<top;y++){
+          const v=y/top,u=1+(x+(top-y)*flow+5*noise((x+y*.22)/width,5))/width;
+          const i=floor(u*width)%width;
+          const slope=.58*lightness[i]+.36*lightness[(i+2)%width]+noise(u-y*.00013,7)+.42*noise(u,9);
+          const cut=abs(h(i-2)+h(i+2)-2*h(i)),grain=dice()-.5;
+          const snow=layer===0?ease(111,153,y+grain*21-slope*6+noise(u,6)*22-cut*2+v*18):0;
+          const rock=clampShade(.43+.15*slope+grain*.19+.09*noise(u,6));
+          const p=4*((rows-y-1)*width+x);
+          data[p]=rock*255;data[p+1]=snow*255;data[p+2]=y;data[p+3]=255*min(1,top-y)
+        }
+      }
+      c.putImageData(image,0,0)
+    });
+    function clampShade(v){return max(.05,min(.95,v))}
+    tex.colorSpace='';tex.wrapS=T.RepeatWrapping;
+    const r=[158,129,106][layer],geometry=new T.CylinderGeometry(r,r,r*.49,96,1,true);
+    geometry.translate(0,r*.175,0);
+    const uniforms={ridge:{value:tex},haze:{value:scene.fog.color},day:skyUniforms.day,cloud:skyUniforms.cloud,
+      low:{value:color([0x465b70,0x405569,0x28463e][layer])},high:{value:color([0xb4a69a,0x758380,0x53695a][layer])},
+      depth:{value:[.26,.32,.4][layer]}};
+    const m=new T.Mesh(geometry,new T.ShaderMaterial({side:T.BackSide,uniforms,
+      vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 v;uniform sampler2D ridge; uniform vec3 low,high,haze;
+        uniform float day,cloud,depth;
+        void main(){
+          vec4 info=texture2D(ridge,v);
+          if(info.a<.42) discard;
+          vec3 rock=mix(low,high,info.r);
+          vec3 snow=mix(vec3(.43,.54,.69),vec3(1.,.945,.84),info.r);
+          vec3 mountain=mix(rock,snow,info.g)*mix(vec3(.064,.12,.199),vec3(1.),day);
+          float air=mix(1.,depth,smoothstep(.14,.43,info.b))+.16*cloud;
+          gl_FragColor=vec4(mix(mountain,haze,min(air,1.)),1.);
+          #include <colorspace_fragment>
+        }`
+    }));
     scene.add(m);mountains.push(m)
   }
   // Reflect the sky, distant ridges, trees and buildings in a small linear buffer.
@@ -227,10 +256,13 @@ Dolina.land = function (K,G,scene) {
     const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(sun);
     u.haze.value.copy(scene.fog.color).convertLinearToSRGB();sky.position.copy(cam.position);
     mountains.forEach((m,i)=>{
-      m.visible=true;m.position.set(cam.position.x*(.91+i*.023),-2,cam.position.z*(.91+i*.023));
-      m.material.color.set(0x415072).lerp(color(0xfdf4e6),day).multiplyScalar(.52+.49*day).lerp(color(0x9ca6b7),cloud*.36);
+      // Bring the foothills below the airborne horizon while keeping snow lines stable.
+      const lift=max(0,cam.position.y-3),spread=lift*[.76,1.29,1.61][i];
+      m.visible=true;m.scale.y=1+spread/(.49*[158,129,106][i]);
+      m.position.set(cam.position.x*(.977-i*.024),cam.position.y*.86-spread*.86,cam.position.z*(.977-i*.024))
     });
     for(const mesh of field.children){
+      mesh.geometry=G.state.ride?mesh.airscape:mesh.landscape;
       const c=mesh.geometry.boundingSphere.center;
       mesh.visible=(c.x-cam.position.x)**2+(c.z-cam.position.z)**2<(dist+13)**2
     }
@@ -435,62 +467,90 @@ Dolina.grove = function(K,G,L){
   for(const [x,z] of [[10,50],[8,55],[9,53],[10,56],[8.6,58],[11,61],[24.6,56],[25,57],[25.7,53],[27,52],[26,47],[18.8,46],[8,43],[8.5,46],[22,44.5],[16,45.9],[27,60],[29,43],[26,59]]){
     grove.push({type:'tree',x:x*32,y:z*32,id:'glade'+x+'_'+z})
   }
-  let trees=[],scatter=[],oldCount=-1,lastX=-99,lastZ=-99,lastD=0;
-  function refresh(x,z,dist){
-    lastX=x;lastZ=z;lastD=dist;oldCount=G.resources.length;
-    trees=[];
-    for(const o of G.resources.concat(grove)){
-      const u=o.x/32,v=o.y/32,dx=u-x,dz=v-z;if(dx*dx+dz*dz>(dist+6)**2)continue;
-      const dice=rand((u*14341+v*17897)|0);
-      trees.push({o,u,v,h:L.ground(u,v),yaw:dice()*pi,size:.76+dice()*.63,conifer:dice()<(v<32?.85:.46),tone:trunkTints[floor(dice()*6)]})
-    }
-    scatter=[];
-    for(let j=max(1,floor(z)-19);j<=min(WH-1,floor(z)+19);j++)for(let i=max(1,floor(x)-19);i<=min(WW-1,floor(x)+19);i++){
+  let trees=[],oldCount=-1,lastX=-99,lastZ=-99,lastD=0,all=[];
+  // Cache 4 x 4 patches and retain a bounded neighbourhood on long walks.
+  const patches=new Map();
+  function patchAt(bx,bz,budget){
+    const id=(bz*100+bx)*7+budget;
+    if(patches.has(id))return patches.get(id);
+    const values=[];
+    for(let j=max(1,bz*4);j<min(WH,bz*4+4);j++)for(let i=max(1,bx*4);i<min(WW,bx*4+4);i++){
       const dice=rand(i*72547+j*89657);
-      for(let f=0;f<6;f++){
+      for(let f=0;f<budget;f++){
         const u=i+dice(),v=j+dice(),a=dice()*6.28,scale=.48+dice()*.85,type=dice();
-        const d=L.shore(u,v),path=L.road(u,v);
-        if(d<.62||G.cityPlots.some(([hx,hz])=>abs(hx-u)<1.56&&v>hz-2.7&&v<hz+.52))continue;
         if(u>33&&u<49&&v>43&&v<64&&type>.08)continue;
-        const stones=path>.21||type<.019;
+        if(L.shore(u,v)<.62)continue;
+        const path=L.road(u,v);
         if(path>.21&&type>.075)continue;
-        const kind=stones?-1:v>66&&v<76&&u>26&&u<48?2:type<.085?1:0;
+        if(u>29&&u<52&&v>39&&v<67&&G.cityPlots.some(([hx,hz])=>abs(hx-u)<1.56&&v>hz-2.7&&v<hz+.52))continue;
+        const kind=path>.21||type<.019?-1:v>66&&v<76&&u>26&&u<48?2:type<.085?1:0;
         const patch=sin(.96*u+.51*v)+.61*sin(1.7*v-.2*u);
-        const wild=kind===0&&patch>.75&&type>.94&&path<.02;
-        scatter.push([u,L.ground(u,v)-.045,v,a,scale*(.86+.23*patch),wild?4:kind,f])
+        values.push(u,L.ground(u,v)-.045,v,a,scale*(.86+.23*patch),kind===0&&patch>.75&&type>.94?4:kind)
       }
     }
+    if(patches.size>=262)patches.delete(patches.keys().next().value);
+    const packed=new Float32Array(values);patches.set(id,packed);return packed
+  }
+  function refresh(x,z,dist){
+    lastX=x;lastZ=z;lastD=dist;
+    if(oldCount!==G.resources.length){
+      oldCount=G.resources.length;
+      all=G.resources.concat(grove).map(o=>{
+        const u=o.x/32,v=o.y/32,dice=rand((u*14341+v*17897)|0);
+        return {o,u,v,h:L.ground(u,v),yaw:dice()*pi,size:.76+dice()*.63,conifer:dice()<(v<32?.85:.46),tone:trunkTints[floor(dice()*6)]}
+      })
+    }
+    trees=all.filter(t=>(t.u-x)**2+(t.v-z)**2<(dist+6)**2)
   }
   const {WH,WW}=G;
   function draw(x,z,quality,dist,see,occluded){
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
+    const air=G.state.ride;
     for(const {o,u,v,h,yaw,size,conifer,tone} of trees){
       if(G.state.harvested[o.id]||!see(u,v,3))continue;
       const d=(u-x)**2+(v-z)**2;
       if(o.type==='tree'){
         if(occluded(u,v,1.42*size,5.5*size))continue;
         if(G.lore.look&&d>400&&size>1.18)continue;
-        const near=d<(quality===0?13:quality===1?20:29)**2;
-        const close=d<[7,10,14][quality]**2;
+        const near=!air&&d<(quality===0?13:quality===1?20:29)**2;
+        const close=!air&&d<[6,9,13][quality]**2;
         const crown=conifer?(close?fir:near?midFir:farFir):(close?oak:farOak);
         const treeTint=conifer?(near?0xd4e2d5:0x899981):(close?tone:0xabb880);
         add(crown,u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,treeTint,0,o.bump*.055||0);
         if(close&&quality&&size>1.08)add(shrub,u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
-      }else if(d<[12,16,20][quality]**2){
+      }else if(!air&&d<[10,14,18][quality]**2){
         add(o.type==='rock'?ore:picks[o.type],u,h,v,yaw,size, size,size,0xffffff,0,o.bump*.14);
         if(d<120)add(shade,u,h,v,0,1.38,1.38,1)
       }
     }
-    const cut=[8,11,15][quality],budget=[2,4,6][quality];
-    for(const [u,h,v,a,s,k,f] of scatter){
-      if(f>=budget||!see(u,v,1))continue;
-      const d=(x-u)**2+(z-v)**2;if(d>cut*cut)continue;
-      const amp=min(1,(cut-Math.sqrt(d))*.75);
-      if(k<0)add(stone,u,h+.025,v,a,.38*s,.33*s*amp,.34*s);
-      else if(k===4&&d<81&&quality)add(fern,u,h,v,a,s,s*amp,s)
-      else add(flora[k===4?0:k===0&&d>36?3:k],u,h,v,a,s,s*amp,s,d<16?0xd6cf99:0xc3c493)
+    if(air)return;
+    const cut=[8,11,14][quality],budget=[2,4,5][quality];
+    for(let j=floor((z-cut)/4);j<=floor((z+cut)/4);j++)for(let i=floor((x-cut)/4);i<=floor((x+cut)/4);i++){
+      if(!see(i*4+2,j*4+2,3.8))continue;
+      const v=patchAt(i,j,budget);
+      for(let k=0;k<v.length;k+=6){
+        const u=v[k],vz=v[k+2],d=(x-u)**2+(z-vz)**2;
+        if(d>cut*cut||!see(u,vz,1))continue;
+        const a=v[k+3],s=v[k+4],type=v[k+5],h=v[k+1],amp=min(1,(cut-Math.sqrt(d))*.75);
+        if(type<0)add(stone,u,h+.025,vz,a,.38*s,.33*s*amp,.34*s);
+        else if(type===4&&d<81&&quality)add(fern,u,h,vz,a,s,s*amp,s);
+        else add(flora[type===4?0:type===0&&d>36?3:type],u,h,vz,a,s,s*amp,s,d<16?0xd6cf99:0xc3c493)
+      }
     }
   }
-  return {draw,reset(){oldCount=-1},grove}
+  function hides(x,y,z,eye){
+    const vx=x-eye.x,vz=z-eye.z,k=vx*vx+vz*vz;
+    for(const t of trees){
+      if(G.state.harvested[t.o.id]||!['tree','rock'].includes(t.o.type))continue;
+      const f=((t.u-eye.x)*vx+(t.v-eye.z)*vz)/k;
+      if(f<=0||f>.956)continue;
+      const h=eye.y+f*(y-eye.y)-t.h,rock=t.o.type==='rock';
+      if(h>(rock?1:5.3)*t.size)continue;
+      const r=t.size*(rock?.52:h>1.92?.84:.19);
+      if((eye.x+f*vx-t.u)**2+(eye.z+f*vz-t.v)**2<r*r)return true
+    }
+    return false
+  }
+  return {draw,hides,reset(){oldCount=-1},grove}
 };

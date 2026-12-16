@@ -26,18 +26,20 @@ Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpr
 
 Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombiniraš.
 
-- `W / S` ali `↑ / ↓` — naprej in nazaj
+- `W / S` — naprej in nazaj
+- `↑ / ↓` ali navpičen poteg z desnim gumbom miške — naklon kamere
 - `A / D` ali `← / →` — obrat levo in desno
 - `C` — počep ali vzravnava
 - Preslednica — skok
-- `H` — pojej primerno hrano iz nahrbtnika
+- `1`, `H` ali klik na kruh — pojej primerno hrano iz nahrbtnika
 - `J` — dnevnik in izbira cilja
-- `E` ali levi klik — napad. Drži za zaporedne zamahe.
-- `F` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
+- `F` ali levi klik — napad. Drži za zaporedne zamahe.
+- `E` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
 - `I` — nahrbtnik, veščine, dnevnik in izdelava
 - `M` ali klik na mali zemljevid — veliki zemljevid z oblaki. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
-- `1` — uporabi zdravilno gobo
+- `Tab` — preklopi med bližnjimi cilji za interakcijo
+- `Q` — pokliči Pozoja na prostem ali pristani. `W / S` usmerjata let naprej ali nazaj, `A / D` obračata zmaja. S preslednico se dvigneš, s `C` se spustiš.
 
 Pod **Nastavitve** izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
 

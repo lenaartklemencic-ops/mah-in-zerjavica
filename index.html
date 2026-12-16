@@ -30,6 +30,11 @@
   <section class="layout">
     <div class="stage" id="stage">
       <canvas id="game" width="960" height="600" aria-label="Igralni svet doline Jelše"></canvas>
+      <div id="soar" hidden><div><small></small><strong>Pozoj</strong><span>✦</span></div></div>
+      <div id="flightHUD" hidden><b></b> <span>Pozoj　·　W S let　 A D obrat　 Presledek ↑　 C ↓　 Q pristanek</span></div>
+      <button id="quickFood" class="only3" aria-label="Pojej hrano" title="1 · Hitro zdravljenje">
+        <kbd>1</kbd><svg viewBox="0 0 42 38" width="32" height="32" aria-hidden="true"><path fill="#9e5429" stroke="#f8c677" stroke-width="1.5" d="M4 29C-3 15 24-1 35 6S35 25 24 31Q12 37 4 29Z"/><path fill="#dda14f" d="M4 24C3 13 27 1 34 8S27 23 19 27Q10 32 4 24Z"/><path fill="none" stroke="#ffe0a2" stroke-linecap="round" stroke-width="3" d="M9 17q6 0 7 6m-1-11q6 0 8 6m-1-10q6 1 7 6"/></svg><b id="foodCount">1</b>
+      </button>
       <button id="panorama" hidden></button><div id="job" hidden></div>
       <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><b><u id="life"></u></b><b><u id="growth"></u></b></div></div>
       <div class="vignette"></div><div class="weather"></div>
@@ -39,13 +44,13 @@
       </button>
       <div id="toast" class="toast" aria-live="polite"></div><div id="prompt" class="prompt"></div>
       <div id="objectivePin" class="objective-pin"><span>◆</span><div><small id="storyName">TRENUTNI CILJ</small><strong id="pinText">Poišči vaško starešino Miroslavo</strong></div></div>
-      <div id="dialogue" class="dialogue hidden" role="dialog" aria-modal="true"><div id="portrait" class="portrait">M</div><div class="dialogue-copy"><strong id="speaker"></strong><p id="dialogueText"></p><span><kbd>F</kbd> nadaljuj</span></div></div>
+      <div id="dialogue" class="dialogue hidden" role="dialog" aria-modal="true"><div id="portrait" class="portrait">M</div><div class="dialogue-copy"><strong id="speaker"></strong><p id="dialogueText"></p><span><kbd>E</kbd> nadaljuj</span></div></div>
       <div id="mapOverlay" class="map-overlay hidden"><div class="map-head"><div><small>POHODNIKOV ZEMLJEVID</small><strong>Dolina Jelše</strong></div><button id="closeMap">Zapri <kbd>M</kbd></button></div><canvas id="map" width="920" height="540" aria-label="Starinski zemljevid sveta"></canvas><div class="map-legend"><span><b>➤</b> Kresnik</span><span><b>◆</b> cilj</span><span><b>⚑</b> gostilna</span><span><b>▲</b> razgled</span></div></div>
       <div id="titleCard" class="title-card"><span>II. poglavje</span><strong>Tri barve prepira</strong><p>Dolina je večja, kot si jo pomnil.</p></div>
       <div id="shopOverlay" class="shop-overlay hidden"><div class="shop-head"><div><small>TRGOVINA DOLINE</small><strong id="shopTitle">Trgovina</strong></div><button id="closeShop">Zapri</button></div><p id="shopGold">Bakreni: 0</p><div id="shopList" class="shop-list"></div></div>
       <div id="death" class="death hidden"><h2>Megla te je vzela</h2><p>Dolina ti ponudi še eno jutro.</p><button id="wakeBtn">Zbudi se ob ognju</button></div>
       <div id="questReward" class="quest-reward hidden"><small id="rewardKicker">NALOGA OPRAVLJENA</small><h2 id="rewardTitle">Tri barve prepira</h2><div class="reward-seal">✦</div><p id="rewardText"></p><button id="rewardBtn">Nadaljuj pot</button></div>
-      <div class="mobile-controls" aria-label="Kontrole za dotik"><div class="dpad"><button data-key="w">▲</button><button data-key="a" aria-label="Zasuk levo">↶</button><button data-key="s">▼</button><button data-key="d" aria-label="Zasuk desno">↷</button></div><div class="touch-actions"><button class="only3" data-tap="heal" aria-label="Hrana">H</button><button class="only3" data-tap="jump" aria-label="Skok">⇧</button><button class="only3" data-tap="crouch" aria-label="Počep" aria-pressed="false">C</button><button data-tap="interact" aria-label="Interakcija">F</button><button data-tap="attack" aria-label="Napad">⚔</button></div></div>
+      <div class="mobile-controls" aria-label="Kontrole za dotik"><div class="dpad"><button data-key="w">▲</button><button data-key="a" aria-label="Zasuk levo">↶</button><button data-key="s">▼</button><button data-key="d" aria-label="Zasuk desno">↷</button></div><div class="touch-actions"><button class="only3" data-tap="heal" aria-label="Hrana">1</button><button class="only3" data-tap="jump" aria-label="Skok">⇧</button><button class="only3" data-tap="crouch" aria-label="Počep" aria-pressed="false">C</button><button data-tap="interact" aria-label="Interakcija">E</button><button class="only3" data-tap="dragon" aria-label="Pozoj">Q</button><button data-tap="attack" aria-label="Napad">⚔</button></div></div>
     </div>
     <aside class="hud"><button class="only3" id="bagClose">Zapri ×</button>
       <section class="hero-card"><div class="hero-row"><div class="hero-avatar">K</div><div><strong>Kresnik</strong><span>potepuh doline · <b id="level">1</b>. raven</span></div><div id="coins" class="coins">● 0</div></div><label>Življenje <output id="hpText">100 / 100</output></label><div class="meter health"><i id="hpBar"></i></div><label>Izkušnje <output id="xpText">0 / 40</output></label><div class="meter xp"><i id="xpBar"></i></div></section>
@@ -57,7 +62,7 @@
       <section id="crafting" class="tab-panel codex"><div class="quest-head"><span>ROČNA IZDELAVA</span><strong>Delovna miza</strong></div><div id="recipeList"></div></section>
       <section id="lore" class="tab-panel codex"><div class="quest-head"><span>ZBRANO IZROČILO</span><strong>Mah in žerjavica</strong></div><div id="kresnikStory"></div><p><b>Kresnik</b> varuje svetlobo, vendar njegov ogenj ne pozna mere.</p><p><b>Veles</b> hrani spomin zemlje, dolgove in vse, kar je bilo pokopano.</p><p><b>Kralj Matjaž</b> spi za kamnito mizo v votli gori.</p><p><b>Zlatorog</b> ni plen. Njegova kri prebuja triglavske rože.</p></section>
       <section class="music-card"><span>◌ ZVOK DOLINE</span><strong id="trackName">Veter nad Jelšami</strong></section>
-      <section class="controls"><strong>Kontrole</strong><p><kbd>WASD</kbd> premik · <kbd>F</kbd> dejanje · <kbd>E</kbd> ali levi klik za napad<br><kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni · <kbd>1</kbd> pojej gobo</p></section>
+      <section class="controls"><strong>Kontrole</strong><p><kbd>WASD</kbd> premik · <kbd>E</kbd> dejanje · <kbd>F</kbd> ali levi klik za napad<br><kbd>M</kbd> zemljevid · <kbd>Esc</kbd> meni · <kbd>1</kbd> hrana · <kbd>Q</kbd> zmaj</p></section>
     </aside>
   </section>
   <footer><span id="location">Jelševa jasa</span><span id="compass">Cilj: —</span><span id="worldClock">Jutro · 06:00</span></footer>
@@ -69,6 +74,8 @@
 <script src="js/dolina/buildings.js"></script>
 <script src="js/dolina/actors.js"></script>
 <script src="js/dolina/light.js"></script>
+<script src="js/dolina/travel.js"></script>
+<script src="js/dolina/pozoj.js"></script>
 <script src="js/dolina/view.js"></script>
 <dialog id="tavern"></dialog>
 <script src="js/dolina/inn.js"></script>

@@ -21,7 +21,7 @@ const setup=async(page,webgl=true)=>{
     }
   },webgl);
   await page.route('**/js/game.js',route=>route.fulfill({contentType:'application/javascript',body:
-    src.replace('load();buildWorld();', 'window.test={game,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
+    src.replace('load();buildWorld();', 'window.test={game,indexResource,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
   }));
   await page.goto(url);
   await page.waitForSelector('#mainMenu:not(.hidden)',{timeout:45000});
@@ -85,30 +85,73 @@ try{
     Object.assign(enemy,{x:x+39*Math.cos(dir),y:y+39*Math.sin(dir),hp:20,maxHp:20,hit:0});
     point('pointerdown',2);check(!p.attack,'right click');
     tap(' ');tick(31);check(p.jumpHeight>.91&&!p.attack,'jump');draw();tick(39);check(!p.jumpHeight,'landing');
-    s.hp=80;tap('h');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
-    for(const k of ['e','mouse']){
+    s.hp=80;tap('1');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
+    for(const k of ['f','mouse']){
       const hp=enemy.hp;
       if(k==='mouse'){point('pointerdown');point('pointerup')}else tap(k);
       check(p.attack>0,'attack '+k);tick(7);check(enemy.hp===hp,'windup');tick(6);draw();
       check(enemy.hp===hp-1&&p.attackHit&&enemy.hit>0,'impact '+k);
       tick(15);check(!p.attack&&enemy.hp===hp-1,'single hit '+k)
     }
-    key('e',true);tick(15);const side=p.swingSide;tick(24);draw();key('e',false);
+    key('f',true);tick(15);const side=p.swingSide;tick(24);draw();key('f',false);
     check(p.swingSide===-side&&enemy.hp===16,'repeat on hold');tick(40);
+    // Two work nodes and an enemy in the same reach cone. Work only changes
+    // target on explicit input. Combat must take over before a work impact.
+    const tree={x:x+2,y:y-34,id:'qaTree',type:'tree',hp:4,max:4};
+    const ore={x:x+28,y:y-27,id:'qaOre',type:'rock',hp:4,max:4};
+    test.indexResource(tree);test.indexResource(ore);nearest();
+    check(g.target?.o===tree&&g.travelChoices===2,'forward work target');
+    tap('Tab');check(g.target?.o===ore,'cycle onto ore');
+    key('e',true);tick(13);nearest();
+    check(p.action?.o===ore&&p.action.type==='mine','locked work');
+    const beforeHit=enemy.hp;tap('f');tick(43);key('e',false);
+    check(!p.action&&enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'attack interrupts work');
+    s.harvested[tree.id]=s.harvested[ore.id]=1;nearest();
+    check(view.wall(47,55.25,.25),'balcony rail is solid');
     Object.assign(enemy,old);
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
-    check(document.getElementById('prompt').textContent.startsWith('F'),'interaction prompt');
-    tap('f');check(g.dialogue,'talk');point('pointerdown');tap('e');tap(' ');
+    check(document.getElementById('prompt').textContent.startsWith('E'),'interaction prompt');
+    tap('e');check(g.dialogue,'talk');point('pointerdown');tap('f');tap(' ');
     check(!p.attack&&!g.keys.primary,'block attacks in dialogue');
     // End the test conversation without advancing quests.
     document.getElementById('dialogue').classList.add('hidden');
     test.endDialogue();
     Object.assign(s,{x,y,dir});nearest();
+    const pitch=view.stats().pitch;key('arrowdown',true);draw();key('arrowdown',false);
+    check(view.stats().pitch>pitch,'tilt');
+    const before=g.npcs.map(n=>[n.x,n.y]);for(let i=0;i<100;i++)test.update(.025);
+    check(g.npcs.some((n,i)=>Math.hypot(n.x-before[i][0],n.y-before[i][1])>12),'walkers');
+    tap('q');check(s.ride?.phase==='mount','summon');draw();tick(200);
+    check(s.ride?.phase==='fly','flight');draw();
+    key('w',true);key(' ',true);key('d',true);tick(67);draw();
+    check(s.ride.height>15&&s.dir>dir&&Math.hypot(s.x-x,s.y-y)>122,'steering and climb');
+    key(' ',false);key('c',true);key('w',false);key('d',false);tick(80);key('c',false);
+    check(s.ride.height<16,'descend');
+    const end={x:s.x,y:s.y};
+    s.x=131*32;s.y=76*32;tap('q');
+    check(s.ride?.phase==='fly','cannot land in the middle of the lake');
+    Object.assign(s,end);tap('q');tick(134);
+    check(!s.ride&&!test.solidAt(s.x,s.y),'safe landing');
+    Object.assign(s,{x,y,dir});nearest();
+    // The same nearby merchant must disappear behind a cottage, even if its roof
+    // is omitted from the camera-to-hero line to prevent clipping.
+    const merchant=g.npcs.find(n=>n.id==='rok'),orig={...merchant};
+    const labels=document.querySelector('#labels').getContext('2d'),text=labels.fillText;
+    let visible=false;
+    labels.fillText=function(label,...args){if(label===merchant.name)visible=true;return text.call(this,label,...args)};
+    function faceMerchant(px,py){
+      visible=false;s.x=px*32;s.y=py*32;s.dir=Math.PI/2;
+      merchant.x=s.x+31;merchant.y=s.y+37;view.reset();draw();
+      return visible
+    }
+    check(faceMerchant(17,58),'nearby merchant label');
+    check(!faceMerchant(13,48),'occluded merchant name');
+    labels.fillText=text;Object.assign(merchant,orig);Object.assign(s,{x,y,dir});view.reset();nearest();
     return true
   });
   assert(inputChecks);
-  console.log('PASS follow camera, reverse, crouch, click, E, Space, hold, damage timing, F, dialogue guard');
+  console.log('PASS follow camera, reverse, crouch, click, F, Space, hold, damage timing, E, dialogue guard, NPC patrols, tilt, Tab, mixed targets, interrupted work, balcony, label occlusion, flight and landing');
   await p.keyboard.press('Escape');
   await p.click('#settingsBtn');
   assert(await p.locator('#cameraPitch').isVisible());

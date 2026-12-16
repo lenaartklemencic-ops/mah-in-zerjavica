@@ -1,4 +1,4 @@
-Dolina.buildings=function(K,G,L){
+Dolina.buildings=function(K,G,L,boundaryTrees){
   const {T,model,pi,add,shade,glow,rand}=K,{sin,cos,hypot,abs,max,min}=Math;
   const oak=0xb28a69, beam=0x77533c,cream=0xffe6bd,black=0x231913,gold=0xd6ac53;
   const monuments=[],houses=[],fires=[],smoke=[],solid=[],rng=rand(702);
@@ -104,6 +104,10 @@ Dolina.buildings=function(K,G,L){
       pole('metal',0x403831,0,y,0,radius,radius,.038,12)
     }
     b('wood',oak,0,.672,0,.397,.036,.089)
+  });
+  const smallStack=model(({pole})=>{
+    for(let i=0;i<5;i++)pole('plain',i%2?0x8c6645:0xba9664,(i-2)*.24,.15,0,.142,.135,.66,6,pi/2);
+    for(let i=0;i<4;i++)pole('plain',0xa47c52,(i-1.5)*.24,.365,0,.13,.127,.65,6,pi/2)
   });
   const logStack=model(({pole,b})=>{
     for(let j=0;j<3;j++)for(let i=0;i<7-j;i++){
@@ -296,7 +300,7 @@ Dolina.buildings=function(K,G,L){
   });
   const stalls=[stall(0x456783),stall(0x993627)];
   const tent=model(({b,pole})=>{for(let i of [-1,1])b('plain',0xffebc3,i*.68,.82,0,.09,2.2,2.63,0,0,i*.68);pole('wood',beam,0,1,1.24,.055,.05,2)});
-  for(const [x,z,red] of [[96,42,1],[103,40,1],[115,55,0],[122,53,0],[40,53,1],[46,57,0],[51,52,1]]){
+  for(const [x,z,red] of [[96,42,1],[103,40,1],[115,55,0],[122,53,0],[40,53,1],[45.8,58.4,0],[51,52,1]]){
     if(x<90){put(stalls[red],x,z,.88,.93);continue}
     put(tent,x,z-.69,.88,.97);monuments.at(-1).tint=red?0xb54733:0x39628f;
     if(x>90){put(banner,x+1.22,z);monuments.at(-1).tint=red?0xc04531:0x4c79be}
@@ -375,12 +379,70 @@ Dolina.buildings=function(K,G,L){
     add(flame,x,y,z,t*.34,1,1+.077*sin(11*t)+.048*cos(t*19),1);
     add(glow,x,y+.55,z,0,2.3,2.3,1)
   }
+  // Geometry and navigation share the same placements, including the front ledge.
+  const barriers=new Map();
+  function obstacle(x,z,w,h,top,a=0){
+    const c=cos(a),s=sin(a),rx=abs(w*c)+abs(h*s)+.6,rz=abs(h*c)+abs(w*s)+.6;
+    const rect={x,z,w,h,c,s,top:L.ground(x,z)+top};
+    for(let i=Math.floor((x-rx)/4);i<=Math.floor((x+rx)/4);i++)for(let j=Math.floor((z-rz)/4);j<=Math.floor((z+rz)/4);j++){
+      const id=j*100+i;
+      if(!barriers.has(id))barriers.set(id,[]);
+      barriers.get(id).push(rect)
+    }
+  }
+  for(const o of boundaryTrees)obstacle(o.x/32,o.y/32,.18,.18,2.4);
+  for(const [x,z,w,h] of solid)obstacle(x,z,w,h,2.4);
+  for(const {x,z,w,i} of houses){
+    obstacle(x,z,1.39*w,1.275*w,(i===3?4.1:3.26)*w);
+    if(i===3){
+      // Keep the gallery posts and the projecting front rail clear of a jumping hero.
+      obstacle(x,z+1.51*w,1.4*w,.217*w,2.29*w);
+      continue
+    }
+    for(const k of [-1,1])obstacle(x+k*.88*w,z+1.41*w,.33*w,.113*w,.88*w);
+    obstacle(x+1.317*w,z+1.59*w,.21*w,.21*w,.63*w);
+    obstacle(x-1.6*w,z+.278*w,.33*w,.651*w,.58*w)
+  }
+  for(const o of monuments){
+    const {x,z,w,shape,a}=o;
+    if(shape===fence)obstacle(x,z,.92,.063,.76,a);
+    if(shape===bridge)for(const i of [-1,1])obstacle(x,z+i*1.44,4,.162,1.1);
+    if(shape===hay)obstacle(x,z,1.69*w,.54*w,2.13*w,a);
+    if(shape===tent)obstacle(x,z,.947*w,1.189*w,1.9*w);
+    if(stalls.includes(shape))obstacle(x,z,1.14*w,.563*w,2.16*w);
+    if(shape===idol||shape===post||shape===well||shape===pit||shape===banner)obstacle(x,z,(shape===post||shape===banner?.115:shape===well?.56:.35)*w,(shape===post||shape===banner?.115:shape===well?.56:.35)*w,shape===pit?.28:2.2)
+  }
+  for(const v of G.lore.ledges)obstacle(v.x/32,v.y/32+1.21,1.57,.084,1.14);
+  for(const o of G.lore.places)if(o.shape==='oak'||o.shape==='snake'||o.shape==='loom')obstacle(o.x/32,o.y/32,.45,.387,1.22);
+  function wall(x,z,r,y=-Infinity){
+    const near=barriers.get(Math.floor(z/4)*100+Math.floor(x/4));
+    if(!near)return false;
+    for(const b of near){
+      if(y>b.top)continue;
+      const dx=x-b.x,dz=z-b.z;
+      if(abs(dx*b.c-dz*b.s)<b.w+r&&abs(dx*b.s+dz*b.c)<b.h+r)return true
+    }
+    return false
+  }
+  const distantHomes=[0,1,2,3].map(i=>model(({b})=>{
+    const e=i===3?2.68:1.84;
+    b('plain',i===3?0x897961:0xc2b592,0,e/2,0,2.73,e,2.46);
+    for(const side of [-1,1]){
+      b('plain',[0x795335,0x444649,0x874631,0x424042][i],0,e+.586,side*.77,3.37,.193,2.17,side*.737);
+      b('plain',0x584331,0,.718,side*1.251,.622,1.43,.08);
+      for(const j of [-1,1])b('glass',0xffdc98,j*.894,1.04,side*1.265,.41,.569,.05);
+      b('plain',0x574431,side*1.324,e+.37,0,.091,1.029,1.012,.785)
+    }
+    b('plain',0x655b4e,.78,e+.93,-.33,.396,2.12,.421)
+  }));
   function draw(see,occluded,t,quality,day,dusk,eye){
     glassLight.value=day*(1.-dusk*.82);
     const px=G.state.x/32,pz=G.state.y/32;
     for(const h of houses){
       const {x,z,y,w,i}=h;
       if(!see(x,z,3)||occluded(x,z,1.97*w,3.58*w))continue;
+      const far=G.state.ride||(x-px)**2+(z-pz)**2>[9,13,18][quality]**2;
+      if(far){add(distantHomes[i],x,y-.055,z,0,w);continue}
       add(styles[i],x,y-.055,z,0,w);
       add(shade,x,y+.024,z,0,5.23*w,4.88*w,1);
       const d=(x-px)**2+(z-pz)**2;
@@ -390,7 +452,7 @@ Dolina.buildings=function(K,G,L){
       }
       if(d<169&&i!==3){
         add(barrel,x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
-        if(quality!==0)add(logStack,x-1.6*w,y-.087,z+.278*w,-pi/2,w)
+        if(quality||d<25)add(quality?logStack:smallStack,x-1.6*w,y-.087,z+.278*w,-pi/2,w)
       }
     }
     for(const o of monuments){
@@ -400,6 +462,5 @@ Dolina.buildings=function(K,G,L){
     if(see(59,90,3))add(wheel,59.24,L.ground(61,92)+1.08,90.68,0,1,1,1,0xffffff,t*.51);
     for(const [x,y,z] of fires)if(see(x,z,1))firelight(x,y,z,t)
   }
-  function wall(x,z,r){return solid.some(([u,v,w,h])=>abs(x-u)<w+r&&abs(z-v)<h+r)}
   return {draw,wall,interior,fires,smoke,coffer,footprints:houses.map(h=>[h.x,h.z])}
 };

@@ -101,3 +101,41 @@
 .three .map-legend b{font:17px Georgia;color:#f2c774}
 .three #mapOverlay #map{border:none;outline:0;box-shadow:none}
 .three #mapOverlay .map-head strong{font-family:Jelsa,Georgia,serif}
+
+/* Direct access to food and a short, live, letterboxed flight transition. */
+.three #minimapOpen{width:181px;height:181px}
+.three #quickFood{display:flex;align-items:center;justify-content:center;position:absolute;left:320px;bottom:47px;width:50px;height:50px;z-index:5;padding:0;border:1px solid #e6b96c;border-radius:8px;background:radial-gradient(#473628,#121915);box-shadow:inset 0 0 0 3px #201c19,0 2px 6px #151811a8;color:#ffe4ae;cursor:pointer}
+.three #quickFood.empty svg{opacity:.4}
+#quickFood kbd,#quickFood b{position:absolute;background:#151b19;color:#ffe4b2;padding:1px 5px;line-height:1;border-radius:3px}
+#quickFood kbd{top:-3px;left:-4px;font:12px Georgia;border:1px solid #aa895a}
+#quickFood b{bottom:-2px;right:-3px;font:600 14px 'Alegreya Sans'}
+.three:is(.bag-open,.at-menu,.mounted) #quickFood,.three:has(#panorama:not([hidden]),#mapOverlay:not(.hidden),#dialogue:not(.hidden),#questReward:not(.hidden),#death:not(.hidden),#shopOverlay:not(.hidden)) #quickFood{display:none}
+#soar,#flightHUD{pointer-events:none;position:absolute;z-index:9;color:#ffeac4;text-align:center;text-shadow:0 2px 4px #15120e}
+#soar{inset:0;background:linear-gradient(#111916 0 6%,#1518158c 6%,transparent 32%,transparent 75%,#1518159c 94%,#111916 94%);box-shadow:inset 0 0 11vw #1a1712b3}
+#soar div{position:absolute;bottom:10%;width:100%;text-align:center}
+#soar small{display:block;font:600 14px 'Alegreya Sans';letter-spacing:.3em}
+#soar strong{font:600 clamp(35px,6vw,76px)/1.07 Jelsa,Georgia,serif}
+#soar span{display:block;color:#ffcb72}
+#soar span:before,#soar span:after{content:'';display:inline-block;width:90px;height:1px;margin:0 13px 5px;background:#d6b065}
+.three.mounted :is(#vitals,#job,#prompt,#objectivePin),.three.soaring :is(#labels,#minimapOpen,footer,.mobile-controls){visibility:hidden}
+#flightHUD{bottom:42px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96vw;padding:8px 18px;font:16px 'Alegreya Sans';background:#101b1bcf;border-block:1px solid #cea85a}
+#flightHUD b{color:#ffdc91}
+.three.bag-open #flightHUD,.three.at-menu #flightHUD,.three:has(#mapOverlay:not(.hidden)) #flightHUD{visibility:hidden}
+.three .display-controls+label~p{font-size:clamp(14px,2.1vh,18px)}
+@media(max-height:550px){.three #quickFood{bottom:17px}}
+@media(max-width:720px),(pointer:coarse){
+  .three #minimapOpen{width:115px!important;height:115px!important}
+  .three #quickFood{display:none}
+  .three [data-tap="dragon"]{grid-area:2/1}
+  #flightHUD{font-size:14px;bottom:12px}#flightHUD span{display:none}#flightHUD:after{content:"  ·  Q pristanek  ·  ⇧ / C višina"}
+}
+@media(max-height:500px){
+  .three #quickFood{display:none}
+  .three #minimapOpen{width:100px!important;height:100px!important}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  #soar:not([hidden])::after{content:'';position:absolute;inset:0;background:#101613;animation:flightCut 1.9s linear both}
+  #soar.landing:not([hidden])::after{animation-duration:1.26s}
+  @keyframes flightCut{0%{opacity:1}14%,90%{opacity:0}100%{opacity:.68}}
+}
