@@ -10,7 +10,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.MA
 const url=process.env.MAH_URL||'http://127.0.0.1:8123/index.html';
 const src=readFileSync(new URL('../js/game.js',import.meta.url),'utf8');
 const errors=[];
-const setup=async(page,webgl=true)=>{
+const setup=async(page,webgl=true,entry=url)=>{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error'&&!(e.text().includes('WebGL')&&!webgl))errors.push(e.text().slice(-300))});
   await page.addInitScript(active=>{
@@ -23,7 +23,7 @@ const setup=async(page,webgl=true)=>{
   await page.route('**/js/game.js',route=>route.fulfill({contentType:'application/javascript',body:
     src.replace('load();buildWorld();', 'window.test={game,indexResource,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
   }));
-  await page.goto(url);
+  await page.goto(entry);
   await page.waitForSelector('#mainMenu:not(.hidden)',{timeout:45000});
 };
 try{
@@ -124,6 +124,12 @@ try{
     check(g.npcs.some((n,i)=>Math.hypot(n.x-before[i][0],n.y-before[i][1])>12),'walkers');
     tap('q');check(s.ride?.phase==='mount','summon');draw();tick(200);
     check(s.ride?.phase==='fly','flight');draw();
+    const elite=g.enemies.find(n=>n.elite&&!n.dead),savedElite={...elite},beforeFlight=s.hp;
+    Object.assign(elite,{x:s.x,y:s.y,special:.001});
+    p.invuln=0;
+    test.update(.01);
+    check(s.hp===beforeFlight&&elite.special===.001,'ground effects must not hit Pozoj');
+    Object.assign(elite,savedElite);
     key('w',true);key(' ',true);key('d',true);tick(67);draw();
     check(s.ride.height>15&&s.dir>dir&&Math.hypot(s.x-x,s.y-y)>122,'steering and climb');
     key(' ',false);key('c',true);key('w',false);key('d',false);tick(80);key('c',false);
@@ -354,5 +360,36 @@ try{
   assert(await low.evaluate(()=>!window.mahGraphics&&!!document.querySelector('#game')&&!document.body.classList.contains('three')));
   await low.click('#continueBtn');await low.keyboard.down('w');await low.waitForFunction(()=>test.game.state.y<57*32-1);
   await low.close();console.log('PASS 2D fallback without WebGL');
+  // Use fresh contexts. The automatic session and a manual slot must both
+  // survive switching between the two renderers while a flight is in progress.
+  for(const mode of ['3d','fallback','legacy']){
+    const page=await browser.newPage({viewport:{width:720,height:460}});
+    await page.addInitScript(()=>{
+      const airborne=JSON.stringify({x:131*32,y:76*32,scene:'world',quest:5,inventory:{coin:54},
+        activeSlot:2,ride:{phase:'fly',height:23,t:2}});
+      sessionStorage.setItem('mah-save-current',airborne);
+      localStorage.setItem('mah-save-2',airborne);
+    });
+    await setup(page,mode==='3d',mode==='legacy'?new URL('legacy.html',url).href:url);
+    const result=await page.evaluate(()=>{
+      const g=test.game,valid=()=>{
+        const s=g.state;
+        if(s.quest!==5||s.inventory.coin!==54||s.scene!=='world')return false;
+        if(test.view)return s.ride?.phase==='fly'&&s.ride.height===23&&s.x===131*32&&s.y===76*32;
+        return !s.ride&&!test.solidAt(s.x,s.y)&&s.x===g.camp.x&&s.y===g.camp.y
+      };
+      const session=valid();
+      test.save();test.loadSlot(2);
+      const manual=valid();test.save();
+      return [!!test.view,session,manual,JSON.parse(localStorage.getItem('mah-save-2')).ride?.height]
+    });
+    assert.deepEqual(result,[mode==='3d',true,true,23],mode+' flight save');
+    if(mode!=='3d'){
+      await page.keyboard.press(mode==='legacy'?'Space':'f');
+      assert(await page.evaluate(()=>test.game.player.attack>0||test.game.player.follow>0),'ground controls in '+mode)
+    }
+    await page.close()
+  }
+  console.log('PASS resumed 3D flight, safe return in both 2D modes and preserved save slot');
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

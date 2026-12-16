@@ -393,7 +393,25 @@ const worldBossData=[['lesnik','Lesnik, koreninski knez',159,69,75,34,'lesnikHea
 const bossBuildBase=buildWorld;buildWorld=function(){bossBuildBase();state.worldBosses=state.worldBosses||{};for(const[id,name,x,y,hp,speed]of worldBossData)if(!state.worldBosses[id]){const e=enemy('boss',x,y,id);Object.assign(e,{name,hp,max:hp,speed,elite:true,dead:false});enemies.push(e)}};
 function eliteReward(e){if(e.elite){state.worldBosses[e.id]=true;const d=worldBossData.find(v=>v[0]===e.id);loot.push({id:e.id+'Relic',item:d[6],n:1,x:e.x,y:e.y-14,scene:state.scene,bob:0});state.inventory.coin+=40;updateUI();notify('Premagan: '+e.name+'! Relikvija je padla na tla.');save()}};
 const creatureBase=creature;creature=function(e){creatureBase(e);if(e.elite&&!e.dead){const x=sx(e.x),y=sy(e.y),pulse=24+Math.sin(time*4+e.phase)*5;X.strokeStyle=e.id==='morana'?'#c9e7ed99':e.id==='lesnik'?'#8fbd7199':e.id==='ajdBoss'?'#d19b6699':'#c1b7ef99';X.lineWidth=2;X.beginPath();X.arc(x,y,pulse,0,7);X.stroke();X.fillStyle='#f0d589';X.font='bold 11px Georgia';X.textAlign='center';X.fillText(e.name,x,y-47)}};
-const enemyTickBase=updateEnemies;updateEnemies=function(dt){if(state.scene!=='world')return;enemyTickBase(dt);for(const e of enemies){if(!e.elite||e.dead)continue;e.special=(e.special||3+Math.random()*2)-dt;if(e.hp<e.max*.5)e.speed=Math.min(62,e.speed+dt*2);if(e.special<=0){e.special=e.id==='ajdBoss'?4.8:3.6;const d=Math.hypot(state.x-e.x,state.y-e.y);emit(e.x,e.y,e.id==='morana'?'#d9f2f2':e.id==='lesnik'?'#8fbd71':'#d4b06a',28);shake=10;if(d<105)hurt(e.id==='ajdBoss'?20:14);floatText(e.id==='wildHunt'?'DIVJA JAGA!':e.id==='morana'?'LEDENI KROG!':e.id==='lesnik'?'KORENINE!':'UDAR AJDA!',e.x,e.y-55,'#ffe2a0')}}};
+const enemyTickBase=updateEnemies;
+updateEnemies=function(dt){
+  // Ground attacks, including elite area effects, pause for the entire ride.
+  if(state.ride||state.scene!=='world')return;
+  enemyTickBase(dt);
+  for(const e of enemies){
+    if(!e.elite||e.dead)continue;
+    e.special=(e.special||3+Math.random()*2)-dt;
+    if(e.hp<e.max*.5)e.speed=Math.min(62,e.speed+dt*2);
+    if(e.special<=0){
+      e.special=e.id==='ajdBoss'?4.8:3.6;
+      const d=Math.hypot(state.x-e.x,state.y-e.y);
+      emit(e.x,e.y,e.id==='morana'?'#d9f2f2':e.id==='lesnik'?'#8fbd71':'#d4b06a',28);
+      shake=10;
+      if(d<105)hurt(e.id==='ajdBoss'?20:14);
+      floatText(e.id==='wildHunt'?'DIVJA JAGA!':e.id==='morana'?'LEDENI KROG!':e.id==='lesnik'?'KORENINE!':'UDAR AJDA!',e.x,e.y-55,'#ffe2a0')
+    }
+  }
+};
 const tickBase=update;update=function(dt){tickBase(dt);markExplored();if(view)travel.stroll(dt,time);else updateSchedules();updateStory();eventClock-=dt;if(eventClock<=0){eventClock=75+Math.random()*70;randomWorldEvent()}};
 const hydrateViewBase=hydrate;hydrate=function(s){hydrateViewBase(s);state.settings.screenShake=s?.settings?.screenShake??false};
 const kresnikDrawBase=drawArin;drawArin=function(x,y,walk,dir,anim){const px=sx(x),py=sy(y);X.save();X.translate(px,py);X.scale(1.28,1.28);X.translate(-px,-py);kresnikDrawBase(x,y,walk,dir,anim);X.restore()};
@@ -520,13 +538,23 @@ function restoreWalkablePosition(){
     if(!solidAt(x,y)){state.x=x;state.y=y;return}
   }
 }
+function resetTravel(){
+  // The legacy page and a renderer fallback can both open a mid-flight save.
+  // Ground the session safely without autosaving over the original flying slot.
+  if(!lore&&state.ride){
+    delete state.ride;
+    delete state.activeSlot;
+    Object.assign(state,camp,{scene:'world'})
+  }
+  travel?.reset()
+}
 function resetScene(){
   loot.length=particles.length=floaters.length=0; target=dialogue=null;
   if(Array.isArray(state.relics))for(const r of state.relics)if(r&&items[r.item]&&!r.taken)loot.push(r);
   ui.dialogue.classList.add('hidden'); ui.questReward.classList.add('hidden');
   ui.death.classList.toggle('hidden',state.hp>0);
   ui.prompt.dataset.label=''; ui.prompt.classList.remove('show'); ui.prompt.textContent='';
-  lore?.restore();travel?.reset();time=saveClock=0;weatherUntil=28;eventClock=35;weather='sunny';
+  lore?.restore();resetTravel();time=saveClock=0;weatherUntil=28;eventClock=35;weather='sunny';
   if(state.quest===14&&state.inventory.ore>=5&&state.inventory.scrap>=3)state.quest=15;
   for(const n of npcs){n.x=n.homeX;n.y=n.homeY}
   if(view){view.reset();restoreWalkablePosition()}
@@ -675,7 +703,7 @@ if(lore){
     portals.splice(portals.findIndex(p=>p.home));
     updateUI=prevUI;nearest=prevNearest;interact=prevUse;questTarget=mainTarget;drawMap=oldMap;
     lore.closeLook();lore=null;
-    if(state.ride){delete state.ride;Object.assign(state,camp);travel.reset()}
+    resetTravel();
     if(isHome||newRoom){state.scene='world';state.x=state.returnX||camp.x;state.y=state.returnY||camp.y}
     $('questIndex').replaceChildren()
   };
