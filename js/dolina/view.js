@@ -2,6 +2,7 @@ Dolina.start=function(G){
   const T=THREE,$=id=>document.getElementById(id),stage=$('stage'),body=document.body;
   const {min,max,cos,sin,hypot,PI:pi,abs}=Math;
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
+  const optics=Dolina.light(T,renderer);
   const canvas=renderer.domElement,labels=document.createElement('canvas'),ctx=labels.getContext('2d');
   canvas.id='valley';canvas.setAttribute('aria-label','Dolina Jelše v 3D');labels.id='labels';
   stage.prepend(canvas,labels);
@@ -13,7 +14,9 @@ Dolina.start=function(G){
   const hemi=new T.HemisphereLight(0xdce9ff,0xb49571,1.42),fire=new T.PointLight(0xff8726,0,6,1.7);
   const sun=new V(),projected=new V(),forward=new V(),look=new V();
   scene.add(light,light.target,hemi,fire);
-  renderer.shadowMap.type=T.PCFShadowMap;
+  for(const l of [light,hemi,fire])l.layers.enable(1);
+  renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+  let shadowAt=-1e6;
   const shadow=light.shadow;Object.assign(shadow.camera,{left:-14,top:14,right:14,bottom:-14,near:1,far:74});
   shadow.camera.updateProjectionMatrix();shadow.bias=-.00032;shadow.normalBias=.032;shadow.radius=2;
   const tiny=matchMedia('(pointer: coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -205,15 +208,15 @@ Dolina.start=function(G){
     const hour=G.hour,arc=(hour-6)*pi/12,day=ease(-.22,.19,sin(arc));
     const cloudTarget=G.weather==='sunny'?0:G.weather==='cloudy'?.55:.86;
     cloud+=(cloudTarget-cloud)*min(1,dt*.5);
-    sun.set(.78*cos(arc),.285+.81*abs(sin(arc)),-.685).normalize();
+    sun.set(-.37*cos(arc)+.64*sin(arc),.304+.79*abs(sin(arc)),-1+.55*sin(arc)).normalize();
     const dusk=1-ease(.02,.62,abs(sin(arc)));
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
-    light.color.set(0xa6c8ff).lerp(color(0xfff0d7).lerp(color(0xffba70),dusk),day);
-    light.intensity=indoor?1.12:(.43+day*2.31)*(1-cloud*.83);
-    hemi.color.set(0x7794bc).lerp(color(0xdde8ff),day);
+    light.color.set(0xa6c8ff).lerp(color(0xfff0d7).lerp(color(0xffb661),dusk),day);
+    light.intensity=indoor?1.12:(.43+day*3.35)*(1-cloud*.83);
+    hemi.color.set(0x7794bc).lerp(color(0xe0eaff),day);
     hemi.intensity=indoor?1.75:.84+day*.8+cloud*.39;
     if(indoor){light.color.set(0xffc383);hemi.color.set(0xb0c3d6)}
-    scene.fog.color.set(0x283c55).lerp(color(0xd9e1da).lerp(color(0xffdda2),dusk*.59),day).lerp(color(0x8e9ba2),cloud*.66);
+    scene.fog.color.set(0x253b59).lerp(color(0xd5e0e1).lerp(color(0xffd498),dusk*.66),day).lerp(color(0x8e9ba2),cloud*.66);
     scene.fog.density=indoor?.013:(1.24+cloud*.62)/viewRange;
     scene.background=indoor?color(0x101516):scene.fog.color;
     land.update(camera,sun,day,cloud,indoor,viewRange);
@@ -224,7 +227,7 @@ Dolina.start=function(G){
     else fire.intensity=0;
     K.begin();const rooms=indoor?buildings.interior(g.scene,clock):null;
     if(!indoor){
-      plants.draw(x,z,quality,viewRange,see,occluded);buildings.draw(see,occluded,clock);
+      plants.draw(x,z,quality,viewRange,see,occluded);buildings.draw(see,occluded,clock,quality,day,dusk,camera.position);
       for(const group of [G.npcs,G.enemies])for(const o of group){
         if(o.dead)continue;
         const u=o.x/32,v=o.y/32,d=hypot(u-x,v-z);
@@ -257,7 +260,13 @@ Dolina.start=function(G){
       add(buildings.coffer,u,h+.12+sin(clock*3+o.bob)*.052,v,clock,.34);
       if(!menu)diamond(u,h+.63,v)
     }
-    K.end();renderer.render(scene,camera);
+    K.end();
+    // A cached shadow matrix and map remain paired until the next light pass.
+    renderer.shadowMap.needsUpdate=quality>0&&(!shadow.map||changed||now-shadowAt>=(quality===2?32:48));
+    if(renderer.shadowMap.needsUpdate)shadowAt=now;
+    renderer.info.reset();
+    land.reflectWater(renderer,camera,quality,x,z,now);
+    optics.draw(scene,camera,quality,sun,day,dusk,cloud,indoor);
     if(!indoor)atmosphere(x,z,day);
     for(const o of G.particles){
       if(!point(o.x/32,y+.54,o.y/32))continue;
@@ -270,8 +279,8 @@ Dolina.start=function(G){
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat(g.xp/(45*g.level*g.level))*100+'%'
     }
   }
-  function stats(){return {quality:names[quality],size:[canvas.width,canvas.height],frame,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
-  function dispose(){if(disposed)return;disposed=true;ac.abort();K.dispose();renderer.dispose();delete window.mahGraphics}
+  function stats(){return {quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
+  function dispose(){if(disposed)return;disposed=true;ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
   return {settings,draw,reset,stats,road:land.road,footprints:buildings.footprints,yaw:()=>maze?0:angle,wall:buildings.wall,bagOpen,toggleBag,dispose}
 };

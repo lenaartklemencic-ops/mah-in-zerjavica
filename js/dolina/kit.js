@@ -26,12 +26,16 @@ Dolina.kit = function (scene) {
     materials[key]=paint(key,0xffffff,['wood','slate','reed','stone','cliff'].includes(key));
   }
   materials.lit=new T.MeshBasicMaterial({vertexColors:true});
-  materials.metal=new T.MeshStandardMaterial({roughness:.36,metalness:.22,vertexColors:true});
+  materials.metal=new T.MeshStandardMaterial({roughness:.32,metalness:.48,vertexColors:true});
   // A soft sky rim keeps metal readable even when the sun is behind the actor.
   materials.metal.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
       float edge = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.);
-      outgoingLight += vec3(.34,.38,.42) * edge + vec3(.02,.024,.026);
+      vec3 r=reflect(-normalize(vViewPosition),normal);
+      float horizon=dot(mat3(viewMatrix)*vec3(0.,1.,0.),r);
+      vec3 shine=mix(vec3(.067,.043,.024),vec3(.31,.43,.58),smoothstep(-.16,.11,horizon));
+      shine+=vec3(.68,.56,.4)*pow(max(0.,1.-abs(horizon-.115)),13.);
+      outgoingLight += diffuseColor.rgb*shine*.76 + vec3(.27,.29,.34)*edge;
       #include <opaque_fragment>`)
   };
   function canvas(w,h,draw) {
@@ -95,8 +99,9 @@ Dolina.kit = function (scene) {
           scene.remove(prev);prev.dispose()
         }
         mesh.frustumCulled=false;
-        mesh.castShadow=!['glow','shade','lit','flame','grass','field','flower','distant'].includes(entry.m);
-        mesh.receiveShadow=!['glow','shade','lit','flame'].includes(entry.m);
+        if(!entry.far&&['wood','reed','tile','stone','slate','lime','glass','bark','cliff','pine','spray','leaf'].includes(entry.m))mesh.layers.enable(1);
+        mesh.castShadow=!entry.far&&!['glow','shade','lit','flame','glass','grass','field','flower','distant'].includes(entry.m);
+        mesh.receiveShadow=!entry.far&&!['glow','shade','lit','flame','glass'].includes(entry.m);
         b.mesh=mesh;scene.add(mesh)
       }
       b.mesh.setMatrixAt(b.n,matrix);b.mesh.setColorAt(b.n++,tmpC.set(tint));

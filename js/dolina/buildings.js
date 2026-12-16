@@ -21,6 +21,108 @@ Dolina.buildings=function(K,G,L){
     }
     b('wood',oak,0,y+rise+.086,0,width+.29,.115,.115);
   }
+  // Light through a leaded window. Cold daylight replaces the amber interior at noon.
+  const glassLight={value:.5};
+  K.materials.glass=new T.MeshBasicMaterial({map:K.canvas(192,256,c=>{
+    const f=c.createRadialGradient(114,180,4,91,144,157);
+    f.addColorStop(0,'#fff9e8');f.addColorStop(.52,'#d7c6ab');f.addColorStop(1,'#615043');
+    c.fillStyle=f;c.fillRect(0,0,192,256);
+    c.lineWidth=4;c.strokeStyle='#392d27';
+    for(let i=-6;i<8;i++){
+      c.beginPath();c.moveTo(i*48,0);c.lineTo(i*48+192,256);c.stroke();
+      c.beginPath();c.moveTo(i*48,0);c.lineTo(i*48-192,256);c.stroke()
+    }
+    const r=rand(821);
+    for(let i=0;i<1100;i++){
+      c.fillStyle=r()<.45?'#ffe9c632':'#150d081e';c.fillRect(192*r(),256*r(),1+r()*4,1+r()*5)
+    }
+  })});
+  K.materials.glass.onBeforeCompile=s=>{
+    s.uniforms.sunlight=glassLight;
+    s.fragmentShader='uniform float sunlight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 cold=vec3(.11,.18,.205)*(.5+vMapUv.y*.53);
+      vec3 warm=vec3(2.4,.89,.137);
+      outgoingLight*=mix(warm,cold,sunlight);
+      #include <opaque_fragment>`)
+  };
+  const floral=rand(5832);
+  K.materials.ivy=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.42,map:K.canvas(256,512,c=>{
+    for(let i=0;i<12;i++){
+      const end=155+floral()*353,base=16+floral()*223;
+      const vine=y=>base+sin(y/59+i)*19+sin(y/23)*6;
+      c.beginPath();c.lineWidth=3;c.strokeStyle='#503e20';c.moveTo(base,0);
+      for(let y=0;y<end;y+=6)c.lineTo(vine(y),y);c.stroke();
+      for(let y=1;y<end;y+=9+floral()*14){
+        const x=vine(y),dir=floral()<.5?1:-1,d=.37+.87*floral();
+        c.save();c.translate(x,y);c.rotate(-dir*(.53+floral()*.8));c.scale(d,d);
+        c.fillStyle='hsl('+(64+floral()*37)+' 48% '+(20+floral()*30)+'%)';
+        c.beginPath();c.moveTo(0,0);c.bezierCurveTo(10,-6,19,11,0,29);c.bezierCurveTo(-16,12,-13,-5,0,0);c.fill();
+        c.strokeStyle='#e7e18c8c';c.lineWidth=1;c.beginPath();c.moveTo(0,0);c.lineTo(0,22);c.stroke();c.restore()
+      }
+    }
+  })});
+  const porch=model(o=>{
+    const {b,line,part,plane,pole}=o;
+    for(const k of [-1,1]){
+      const x=.88*k;
+      // Iron straps, braces and a planted window box.
+      for(const j of [-1,1]){
+        for(const y of [.874,1.21])b('plain',0x342921,x+j*.331,y,1.359,.141,.029,.028);
+        b('wood',0xb7a177,x+j*.333,1.052,1.356,.033,.357,.026,0,0,j*.27)
+      }
+      b('wood',oak,x,.69,1.42,.61,.138,.151);
+      b('wood',beam,x,.762,1.421,.642,.03,.184);
+      for(const sx of [-.21,.21])b('plain',black,x+sx,.685,1.5,.034,.157,.021);
+      for(let j=0;j<13;j++){
+        const xx=x-.269+j*.044,y=.775+floral()*.094,z=1.414+floral()*.124;
+        line('plain',0x67812c,[xx,.744,1.422],[xx+.013,y,z],.024,.012,4);
+        part(new T.IcosahedronGeometry(.028,0),'plain',j%3===0?0xffdda7:j%2?0xb82521:0xe54630,xx,y,z)
+      }
+      line('wood',0x8c694d,[k*.427,1.32,1.322],[k*.702,1.665,1.358],.031,.037,5);
+      b('wood',beam,k*1.35,1.626,.05,.22,.11,2.88);
+      part(plane,'ivy',0xffffff,k*1.31,1.26,1.37,.406,1.046,1,0,k*.3);
+      part(plane,'ivy',0xffffff,k*.898,1.577,1.414,.87,.377,1,.04);
+      part(plane,'ivy',0xffffff,k*1.45,1.149,.851,.72,1.226,1,0,k*pi/2);
+    }
+    for(let j=-2;j<=2;j++)b('wood',j%2?0xd4ad85:0xa88261,j*.119,.751,1.348,.113,1.418,.024);
+    for(const y of [.32,1.12]){
+      b('plain',black,.133,y,1.366,.344,.043,.023);
+      b('metal',0x523e2f,-.044,y,1.371,.077,.077,.017,0,0,.785)
+    }
+    part(new T.TorusGeometry(.049,.009,5,12),'metal',gold,-.19,.662,1.403);
+    for(let i=-8;i<=8;i++){
+      const x=i*.194;
+      b('wood',oak,x,1.637,1.475,.081,.087,.266,.04);
+      b('wood',beam,x,1.57,1.539,.07,.07,.087,.01,0,.785)
+    }
+  });
+  const barrel=model(({pole,b})=>{
+    pole('wood',0xcca073,0,.177,0,.21,.252,.352,12);
+    pole('wood',0xcca073,0,.51,0,.252,.21,.32,12);
+    for(const y of [.06,.26,.45,.61]){
+      const radius=y<.12||y>.54?.225:.253;
+      pole('metal',0x403831,0,y,0,radius,radius,.038,12)
+    }
+    b('wood',oak,0,.672,0,.397,.036,.089)
+  });
+  const logStack=model(({pole,b})=>{
+    for(let j=0;j<3;j++)for(let i=0;i<7-j;i++){
+      const x=(i-3+j*.5)*.177,y=.11+j*.151,z=floral()*.091;
+      pole('bark',0x8f7756,x,y,z,.092,.088,.66,7,pi/2);
+      pole('plain',0xc38d5e,x,y,z+.331,.077,.074,.009,7,pi/2)
+    }
+    for(const x of [-.632,.632])b('wood',beam,x,.22,0,.051,.56,.14)
+  });
+  const straw=model(({b})=>{
+    for(const side of [-1,1]){
+      for(let j=-15;j<=15;j++){
+        const w=.074+.04*floral(),h=.047+.12*floral();
+        b('reed',floral()>.5?0xdaca97:0xb39b74,j*.106,1.71-h*.4,side*1.586,w,h,.176,side*.7,0,0,.11,.5)
+      }
+      for(let i=1;i<=5;i++)
+        b('reed',0xd1bc88,0,1.81+i*.23,side*(1.576-i*.255),3.37,.056,.223,side*.73,0,0,2.77,.16)
+    }
+  });
   function cottage(style){
     return model(o=>{
       const {b,pole,line,s}=o;
@@ -42,11 +144,11 @@ Dolina.buildings=function(K,G,L){
         for(const v of [-1,1])line('wood',wood,[1.403*side,.35,v*1.14],[1.403*side,e-.13,0],.059);
         for(const x of [-.88,.88]){
           b('plain',black,x,1.05,1.29*side,.51,.68,.054);
-          b('lit',0xf0af5c,x,1.05,1.323*side,.395,.534,.03);
+          b('glass',0xfff4dd,x,1.05,1.323*side,.395,.534,.03);
           b('wood',wood,x,1.05,1.36*side,.034,.59,.034);
           b('wood',wood,x,1.05,1.36*side,.46,.045,.03);
           b('wood',wood,x,.699,1.34*side,.63,.079,.17);
-          for(const j of [-1,1])b('wood',style===1?0x6a846f:oak,x+.319*j,1.06,side*1.29,.168,.63,.048,0,j*.21);
+          for(const j of [-1,1])b('wood',style===1?0x6a846f:oak,x+.319*j,1.06,side*1.324,.168,.63,.048,0,j*.21);
         }
       }
       b('wood',0x604633,0,.755,1.246,.743,1.49,.117);
@@ -267,12 +369,23 @@ Dolina.buildings=function(K,G,L){
     add(flame,x,y,z,t*.34,1,1+.077*sin(11*t)+.048*cos(t*19),1);
     add(glow,x,y+.55,z,0,2.3,2.3,1)
   }
-  function draw(see,occluded,t){
+  function draw(see,occluded,t,quality,day,dusk,eye){
+    glassLight.value=day*(1.-dusk*.82);
+    const px=G.state.x/32,pz=G.state.y/32;
     for(const h of houses){
       const {x,z,y,w,i}=h;
       if(!see(x,z,3)||occluded(x,z,1.97*w,3.58*w))continue;
       add(styles[i],x,y-.055,z,0,w);
-      add(shade,x,y+.024,z,0,5.23*w,4.88*w,1)
+      add(shade,x,y+.024,z,0,5.23*w,4.88*w,1);
+      const d=(x-px)**2+(z-pz)**2;
+      if(d<[7,11,14][quality]**2&&i!==3){
+        if(eye.z>z-.9*w||abs(eye.x-x)>3*w)add(porch,x,y-.055,z,0,w);
+        if(i===0&&quality>0&&d<144)add(straw,x,y-.055,z,0,w)
+      }
+      if(d<169&&i!==3){
+        add(barrel,x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
+        if(quality!==0)add(logStack,x-1.6*w,y-.087,z+.278*w,-pi/2,w)
+      }
     }
     for(const o of monuments){
       if(!see(o.x,o.z,3)||occluded(o.x,o.z,o.shape===hay?1.86:stalls.includes(o.shape)||o.shape===tent?1.44:.72,2.31))continue;

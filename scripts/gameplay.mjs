@@ -32,6 +32,25 @@ try{
   assert(await p.evaluate(()=>window.mahGraphics?.stats().textures>12),'WebGL scene did not load '+errors);
   await p.click('#settingsBtn');
   assert.equal(await p.inputValue('.display-controls select'),'eco');
+  const tiers=await p.evaluate(()=>{
+    const sel=document.querySelector('.display-controls select'),{game,view}=window.test;
+    const {x,y}=game.state,frames=[];
+    let now=performance.now();
+    const float=!!document.getElementById('valley').getContext('webgl2').getExtension('EXT_color_buffer_float');
+    for(const [mode,u,v] of [['high',53,49],['high',17,57],['medium',17,57],['eco',17,57]]){
+      if(sel.value!==mode){sel.value=mode;sel.dispatchEvent(new Event('change'))}
+      game.state.x=u*32;game.state.y=v*32;
+      view.draw(now+=200,.016);
+      frames.push(view.stats());
+    }
+    game.state.x=x;game.state.y=y;
+    return {frames,float}
+  });
+  assert.deepEqual(tiers.frames.map(f=>f.reflections),[true,false,false,false]);
+  assert.deepEqual(tiers.frames.map(f=>f.hdr),[tiers.float,tiers.float,false,false]);
+  assert.deepEqual(tiers.frames.map(f=>f.quality),['Visoko','Visoko','Uravnoteženo','Varčno']);
+  assert(tiers.frames.every(f=>f.triangles>100));
+  console.log('PASS quality changes, optional HDR and water reflections');
   await p.click('#panelClose');
   await p.click('#continueBtn');
   await p.keyboard.press('i');

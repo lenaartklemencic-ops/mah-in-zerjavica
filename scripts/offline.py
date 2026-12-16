@@ -18,6 +18,7 @@ textures = {
 }
 assert len(textures) == 18
 include = [
+    'docs/primerjava.html', 'docs/primerjava.js', 'docs/*.jpg',
     'legacy.html', 'css/*.css', 'js/game.js', 'js/audio.js', 'js/dolina/*.js',
     'assets/vendor/three*', 'assets/fonts/*', 'assets/audio/*', 'assets/world-v3/*',
     'assets/visual-target/kozolec-crossroads-v2.png', 'docs/3D.md', 'docs/PROMPT-3D.md',
@@ -29,7 +30,9 @@ with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED, compressleve
 
 Razširi celoten ZIP v eno mapo in odpri index.html v Chrome, Edge ali Firefox.
 Za 3D vklopi strojno pospeševanje. Za 2D odpri legacy.html.
-Če je igra počasna, v nastavitvah izberi Varčno.
+Za vse učinke v nastavitvah izberi Kakovost 3D → Visoko.
+Če je igra počasna, izberi Samodejno ali Varčno.
+Za primerjavo s prvo 3D izdajo odpri docs/primerjava.html.
 
 WASD ali puščice za hojo. Vleci z miško ali prstom za pogled.
 Kolešček za približanje, Q in R za zasuk, C za pogled na sever.

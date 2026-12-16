@@ -2,7 +2,7 @@
 
 ![Kresnik v Jelševi vasi, posnetek med igro](docs/dolina-3d.jpg)
 
-Slovenska fantazijska igra vlog v brskalniku. Ta veja prinaša prvi igralni 3D prikaz celotne doline v WebGL 2. Stari 2D prikaz je v `legacy.html`. Razišči veliko dolino z gozdovi, reko, polji, gorami, vilinskim gajem,
+Slovenska fantazijska igra vlog v brskalniku. Druga izdaja 3D doline v WebGL 2 prinaša gostejše rastje, prenovljene hiše, gibanje plašča, sončne žarke in odseve na vodi. Stari 2D prikaz je v `legacy.html`. Razišči veliko dolino z gozdovi, reko, polji, gorami, vilinskim gajem,
 škratovskimi dvoranami, jamami, ruševinami in goblinskima taboroma.
 
 Igra vsebuje pet povezanih nalog: **Tri barve prepira**, **Srebrni glas
@@ -16,7 +16,7 @@ V korenu repozitorija zaženi `python3 -m http.server 8123 --bind 127.0.0.1` in 
 
 Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpri `index.html`. Izdaja v ZIP-u ima vgrajene teksture za odpiranje neposredno z diska.
 
-[Izvedbeni prompt](docs/PROMPT-3D.md) · [Grafika, meritve, testi in licence](docs/3D.md) · [Uvodni prizor](docs/ognjisce.jpg)
+[Primerjava grafike z drsnikom](docs/primerjava.html) · [Izvedbeni prompt](docs/PROMPT-3D.md) · [Grafika, meritve, testi in licence](docs/3D.md) · [Uvodni prizor](docs/ognjisce.jpg)
 
 ## Kontrole
 

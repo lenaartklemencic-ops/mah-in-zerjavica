@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="sl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mah in žerjavica · Primerjava grafike</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f9eed1;background:radial-gradient(ellipse at 70% 8%,#273329,#0c1312 70%);font:16px/1.5 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(96vw,1280px);padding:16px 0}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal clamp(27px,4vw,47px)/1.07 Georgia,serif;margin:0}
+em{font-size:.77em;color:#e3ba71}
+nav{gap:4px}button{cursor:pointer;background:transparent;border:1px solid transparent;color:#dbd9bc;padding:10px 15px;font:inherit;border-radius:4px}
+button[aria-pressed=true]{background:#352d1c;color:#ffe1a3;border-color:#bc9556}
+button:hover{background:#e2bf7417}
+figure{margin:18px 0 12px;position:relative;overflow:hidden;border:1px solid #9a7a48;box-shadow:0 12px 40px #0005;--pos:40%}
+img{display:block;width:100%;user-select:none;pointer-events:none}
+[hidden]{display:none}
+img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos))}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+figure:focus-within,button:focus-visible{outline:2px solid #fff3bd;outline-offset:3px}
+i{pointer-events:none;position:absolute;inset:0 auto 0 var(--pos);width:2px;transform:translateX(-50%);background:#fff0bd;box-shadow:0 0 6px #0009}
+i:after{content:'‹  ›';white-space:pre;text-align:center;font:26px/35px Georgia;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;background:#18211cee;color:#ffdf98;border:1px solid;border-radius:50%}
+figure.hide i{display:none}
+footer{color:#d7cbae;font-size:14px}
+footer b{font-size:12px;color:#edc789;letter-spacing:.13em}
+@media(max-width:720px){header{justify-content:center}nav{width:100%;justify-content:center}button{font-size:14px;padding:8px}footer{font-size:12px;gap:6px}figure{margin-top:8px}}
+@media(max-height:520px) and (orientation:landscape){main{width:min(98vw,133svh);padding:3px 0}h1,footer span{display:none}header{justify-content:center}button{font-size:12px;padding:3px 9px}figure{margin:4px 0}}
+</style>
+<main>
+<header>
+<h1>Mah <em>in</em> žerjavica</h1>
+<nav aria-label="Izberi prizor">
+<button aria-pressed="true">Jelševa vas</button>
+<button aria-pressed="false">Na mostu</button>
+<button aria-pressed="false">Ob ognju</button>
+</nav>
+</header>
+<figure>
+<div><img src="dolina-prej.jpg" alt="Prejšnja jutranja svetloba v Jelševi vasi"><img src="dolina-3d.jpg" alt="Novo rastje, izvezen plašč in jutranji sij"></div>
+<div hidden><img src="most-prej.jpg" alt="Prvotni pogled z mostu"><img src="most.jpg" alt="Odsev dreves v reki ob tržnici"></div>
+<div hidden><img src="noc-prej.jpg" alt="Prejšnji pogled na vas ponoči"><img src="noc.jpg" alt="Nočna osvetlitev ob ognju"></div>
+<i aria-hidden="true"></i>
+<input type="range" min="0" max="100" value="40" aria-label="Delež prejšnjega prikaza">
+</figure>
+<footer><b>PREJ</b><span>Povleci za primerjavo · Posnetki iz igre</span><b>ZDAJ</b></footer>
+</main>
+<script src="primerjava.js"></script>
+</html>
