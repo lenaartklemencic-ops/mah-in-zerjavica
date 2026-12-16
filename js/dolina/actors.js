@@ -256,6 +256,42 @@ Dolina.actors=function(K,G,L,B){
     put(shape,jointWorld.multiplyMatrices(base.matrix,joint.matrix),tint)
   }
   const bolts={ironSword:0x9aa9ad,steelSword:0xe9f5ff,blackSword:0x594650,mithrilSword:0x7fbac8,adamantSword:0x709a76,runeSword:0x77dcff,dragonSword:0xe96246,sword:0xe3b676};
+  // The trace follows the same shoulder and wrist transforms as the visible swing.
+  // Reuse a single short ribbon and its position buffer for the whole session.
+  const gleam=K.canvas(128,64,c=>{
+    const tint=c.createLinearGradient(0,0,0,64);
+    tint.addColorStop(0,'#fff6b100');tint.addColorStop(.045,'#fffae9');
+    tint.addColorStop(.12,'#ffc177ad');tint.addColorStop(.47,'#ffa34d3a');
+    tint.addColorStop(1,'#ff964600');c.fillStyle=tint;c.fillRect(0,0,128,64);
+    const fade=c.createLinearGradient(0,0,128,0);
+    fade.addColorStop(0,'#ffffff00');fade.addColorStop(1,'#fff');
+    c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,128,64)
+  });
+  const traceMat=K.materials.trace=new T.MeshBasicMaterial({map:gleam,transparent:true,
+    depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+  const ribbon=model(({part})=>part(new T.PlaneGeometry(1,1,14,1),'trace',0xffffff,0,0,0));
+  const coords=ribbon[0].g.attributes.position,uv=ribbon[0].g.attributes.uv;
+  coords.setUsage(T.DynamicDrawUsage);
+  const bladePoint=new T.Vector3(),pose=new T.Object3D();
+  const simple=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function slash(u,side){
+    const sweep=K.ease(.22,.77,u),rise=K.ease(0,.27,u);
+    pose.rotation.set(.26-(.98-.61*sweep)*rise+.19*sweep,
+      side*(1.17*rise-2.37*sweep),.152+.33*rise-.18*sweep,'YXZ');
+    return pose.rotation
+  }
+  function trail(u,side){
+    if(simple||u<=.29||u>=1)return;
+    for(let i=0;i<coords.count;i++){
+      const along=uv.getX(i),r=.56+uv.getY(i)*.56;
+      const rot=slash(max(.22,u-(1-along)*.32),side);
+      bladePoint.set(0,-.495,r).applyEuler(rot);
+      coords.setXYZ(i,bladePoint.x+.246,bladePoint.y+1.12,bladePoint.z)
+    }
+    coords.needsUpdate=true;
+    traceMat.opacity=.82*K.ease(.29,.45,u)*(1-K.ease(.68,.95,u));
+    part(ribbon,0,0,0)
+  }
   function draw(o,hero,enemy,t,dt,indoor){
     const x=o.x/32,z=o.y/32,y=indoor?0:L.ground(x,z),g=G.state,type=o.type;
     const d=hypot(g.x/32-x,g.y/32-z),p=G.player;
@@ -264,15 +300,34 @@ Dolina.actors=function(K,G,L,B){
     const dx=x-a.x,dz=z-a.z,v=hypot(dx,dz);
     const dir=hero?(G.menu?pi-.21:pi/2-g.dir):v>.001?atan2(dx,dz):d<3?atan2(g.x-o.x,g.y-o.y):a.rot;
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
-    a.rot+=delta*min(1,dt*16);a.x=x;a.z=z;a.walk+=v*3.23;
+    a.rot=hero?dir:a.rot+delta*min(1,dt*16);
+    a.x=x;a.z=z;
+    const stance=hero&&!G.menu?p.stance:0;
+    const backwards=hero&&dx*cos(g.dir)+dz*sin(g.dir)<0;
+    a.walk+=(backwards?-1:1)*min(1,v)*3.23*(1+stance*.35);
     a.v+=(min(1,v/max(.001,dt*1.38))-a.v)*min(1,dt*14);
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
     const f=troll?1.54:boss?1.73:o.dwarf?.79:gob?.74:hero?1.056:.957;
-    const jump=abs(swing)*.031+.008*sin(3*t+x);
+    const phase=hero&&p.attack?1-p.attack/.23:hero&&p.follow?1:0;
+    const recovery=hero&&!p.attack?K.ease(0,.14,p.follow):1;
+    const action=hero&&!G.menu&&!p.action&&phase>0;
+    const carry=action?p.combo*(1-K.ease(0,.22,phase)):0;
+    const wind=action?(carry+(1-carry)*K.ease(0,.25,phase))*recovery:0;
+    const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):0;
+    const lunge=action?sin(K.ease(.14,.92,phase)*pi):0;
+    const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
+    const jump=abs(swing)*.031+.008*sin(3*t+x)+kick*.045;
     const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:.916);
     add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
-    base.position.set(x,y+jump,z);base.scale.set(w,f,w);base.rotation.set(hit?-.2:0,a.rot,0,'YXZ');base.updateMatrix();
+    const lean=stance*.34+lunge*.19-.24*kick;
+    // Rotate around the pelvis and shorten the leg projection as the knees bend.
+    const drop=.707*(1-cos(.87*stance));
+    const offset=-.707*sin(lean)*w+lunge*.105;
+    const recoil=kick*(simple?.035:.14)/max(.001,d);
+    base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
+      y+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
+    base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
     if(!hero&&!o.elite&&!boss&&!troll&&!bodies[type]&&d>10.5){
       part(distant,0,0,0,0,0,0,o.body||0xa77154);return 1.66*f
     }
@@ -288,9 +343,9 @@ Dolina.actors=function(K,G,L,B){
     const lady=['mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
     const body=hit?0xff7353:hero?(g.armor?0x816146:0x829199):o.body||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
     const flesh=troll?0x7a805f:gob?0x7e8f4b:skin;
-    const act=hero&&p.action,attack=hero&&p.attack>0;
-    const strike=attack?sin((1-p.attack/.23)*pi):act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
-    if(act)base.rotation.x=strike*.29;
+    const act=hero&&p.action;
+    const strike=act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
+    if(act)base.rotation.x+=strike*.29;
     base.updateMatrix();part(coat,0,0,0,0,0,0,body);part(belt,0,0,0);
     if(lady){
       part(dress,0,0,0,0,0,0,body);part(townDress,0,0,0);
@@ -305,22 +360,36 @@ Dolina.actors=function(K,G,L,B){
     }
     if(boss||troll)part(horns,0,0,0);
     if(hero||boss||o.elf||o.id==='mira'){
-      const ripple=.024*sin(K.time.value*3.6)+a.v*.29;
-      part(hero?regalia:mantle,0,1.18,0,ripple,0,0,hero?0xffffff:body)
+      const ripple=.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
+      part(hero?regalia:mantle,0,1.18,0,ripple,-twist*.33,-twist*.19,hero?0xffffff:body)
     }
     for(const i of [-1,1]){
       if(!lady){
         const lift=max(0,i*cos(a.walk))*a.v;
-        const hip=i*swing*.59-lift*.49-.051;
-        const knee=.1+lift*.98,shin=hip+knee;
+        const hip=(i*swing*.59-lift*.49-.051)*(1-.55*stance)-.87*stance-lean;
+        const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance,shin=hip+knee;
         const u=.707-.32*cos(hip)+.32*cos(shin),v=-.32*sin(hip)+.32*sin(shin);
         part(thigh,i*.101,.707,0,hip);
         part(boot,i*.101,u,v,shin);
         if(hero)part(greave,i*.101,u,v,shin)
       }
-      const armAngle=-i*swing*.48-(i===1?strike*1.27:0)+(hero&&i===1?.26:0);
-      const twist=i===1&&attack?(p.attack/.23-.5)*3.2:0;
-      const armArgs=[i*.246,1.12,0,armAngle,twist+(hero&&i===-1?.34:0),i*(hero?.152:.108)];
+      const rest=-i*swing*.48-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
+      const armArgs=[i*.246,1.12,0,rest,hero&&i===-1?.34:0,i*(hero?.152:.108)];
+      if(action&&i===1){
+        const rot=slash(phase,p.swingSide);
+        armArgs[3]+=(rot.x-rest)*recovery;
+        armArgs[4]=rot.y*recovery;
+        armArgs[5]+=(rot.z-armArgs[5])*recovery;
+        if(carry){
+          const prev=slash(1,-p.swingSide);
+          armArgs[3]+=(prev.x-armArgs[3])*carry;
+          armArgs[4]+=(prev.y-armArgs[4])*carry;
+          armArgs[5]+=(prev.z-armArgs[5])*carry
+        }
+        trail(phase,p.swingSide)
+      }else if(action){
+        armArgs[3]-=.64*wind;armArgs[4]-=.42*twist;armArgs[5]-=.19*wind
+      }
       part(arm,...armArgs,hero?metal:body);
       if(hero){
         part(wrist,...armArgs);
@@ -331,7 +400,7 @@ Dolina.actors=function(K,G,L,B){
         else if(!act)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }
-    return f*1.7
+    return f*(1.7-drop)
   }
   return draw
 };

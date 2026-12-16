@@ -321,7 +321,7 @@ Dolina.buildings=function(K,G,L){
   const boulder=model(o=>o.rock('cliff',0xaaa79c,0,0,0,1,1,1));
   const spike=model(o=>o.pole('metal',0x77bbc8,0,.52,0,.32,.001,1.5,6));
   const table=model(o=>{o.b('wood',oak,0,.78,0,2.72,.15,.93);for(const x of [-1.11,1.11])o.b('wood',beam,x,.35,0,.17,.77,.77)});
-  function interior(id,t){
+  function interior(id,t,eye,occluded){
     const cave=['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica','shadowMaze'].includes(id);
     add(cave?floor:woodFloor,15,0,9.7,0,27,1,15.2);
     if(id==='shadowMaze'){
@@ -335,25 +335,29 @@ Dolina.buildings=function(K,G,L){
       }
     }else{
       const mat=cave?thickWalls:slabs;
-      add(mat,15,0,2.24,0,27.7,3.37,.54);
-      for(const side of [-1,1])add(mat,15+13.63*side,0,9.71,0,.61,2.15,15.6);
+      // Cut away walls behind the hero as the follow camera crosses the room bounds.
+      const north=eye.z>2.65;
+      if(north)add(mat,15,0,2.24,0,27.7,3.37,.54);
+      for(const side of [-1,1])if((eye.x-15)*side<13.2)add(mat,15+13.63*side,0,9.71,0,.61,2.15,15.6);
       if(cave){
         const d=rand(439+id.length);
         for(let k=0;k<52;k++){
           const x=k<24?2+k*1.16:k%2?1.31:28.7,z=k<24?2.18:3+(k-24)*.51;
-          add(boulder,x,.9,z,k,1.76,1+d()*4,1.82);
+          const height=1+d()*4;
+          if(occluded(x,z,1.18,1+height*.5)){if(k%2===0)d();continue}
+          add(boulder,x,.9,z,k,1.76,height,1.82);
           if(k%2===0)add(spike,x,.2,z+.49,k,.82,1.6*d(),.76,id==='velesCave'?0xa597ff:0x9ef8ff)
         }
-        if(id==='trollMine'||id==='kresnikSewer')for(const x of [6,12,18,24]){
+        if(north&&(id==='trollMine'||id==='kresnikSewer'))for(const x of [6,12,18,24]){
           add(slabs,x,0,3.3,0,.32,3.78,.41);add(slabs,x,3.5,3.3,0,6,.35,.54)
         }
-        if(id==='ajdTomb'||id==='matjazCave')for(const x of [6,11,16,21])add(thickWalls,x,0,4,0,1.44,1.15,2.46);
+        if(north&&(id==='ajdTomb'||id==='matjazCave'))for(const x of [6,11,16,21])add(thickWalls,x,0,4,0,1.44,1.15,2.46);
       }else{
-        for(let x=3;x<28;x+=4){
+        if(north)for(let x=3;x<28;x+=4){
           add(slabs,x,0,2.67,0,.23,3.61,.3);add(table,x,0,3.59);
           add(id==='elfLodge'?spike:coffer,x,.88,3.6,0,.72)
         }
-        if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])add(idol,x,0,4.6,0,1.38);
+        if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])if(!occluded(x,4.6,1,3.4))add(idol,x,0,4.6,0,1.38);
         if(id==='riverMill')add(wheel,6,1.34,4.9,pi/2,1.27,1.27,1.27,0xffffff,t*.4)
       }
       for(const x of [6,14,23]){add(pit,x,0,5.1);firelight(x,0,5.1,t)}

@@ -21,7 +21,7 @@ const setup=async(page,webgl=true)=>{
     }
   },webgl);
   await page.route('**/js/game.js',route=>route.fulfill({contentType:'application/javascript',body:
-    src.replace('load();buildWorld();', 'window.test={game,get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
+    src.replace('load();buildWorld();', 'window.test={game,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
   }));
   await page.goto(url);
   await page.waitForSelector('#mainMenu:not(.hidden)',{timeout:45000});
@@ -53,6 +53,67 @@ try{
   console.log('PASS quality changes, optional HDR and water reflections');
   await p.click('#panelClose');
   await p.click('#continueBtn');
+  await p.waitForFunction(()=>!document.body.classList.contains('at-menu'));
+  // Drive the real keyboard and pointer listeners inside one frame so even a
+  // slow software renderer cannot skip the impact or the recovery.
+  const inputChecks=await p.evaluate(()=>{
+    const {game:g,view,updatePlayer,nearest}=test,s=g.state,p=g.player;
+    const {x,y,dir}=s,enemy=g.enemies.find(e=>e.type==='goblin'&&!e.dead),old={...enemy};
+    let now=performance.now();
+    const key=(k,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:k,cancelable:true}));
+    const tap=k=>{key(k,true);key(k,false)};
+    const point=(type,button=0)=>document.querySelector('#valley').dispatchEvent(new PointerEvent(type,{bubbles:true,button,pointerType:'mouse'}));
+    const tick=n=>{for(let i=0;i<n;i++)updatePlayer(.01)};
+    const check=(v,why)=>{if(!v)throw Error(why)};
+    const draw=()=>view.draw(now+=200,.016);
+    const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<1e-6;
+    draw();check(behind(),'initial camera');
+    key('d',true);tick(18);key('d',false);draw();
+    check(s.dir>dir&&behind()&&s.x===x&&s.y===y,'turn without drifting');
+    const heading=s.dir;
+    key('s',true);tick(3);key('s',false);draw();
+    check(behind()&&Math.abs(s.dir-heading)<.001&&s.y>y,'reverse without flipping');
+    Object.assign(s,{x,y,dir});
+    key('w',true);tick(3);key('w',false);
+    const walk=Math.hypot(s.x-x,s.y-y);
+    Object.assign(s,{x,y,dir});tap('c');tick(22);draw();
+    check(p.crouched&&p.stance>.95&&behind(),'crouch');
+    key('w',true);tick(3);key('w',false);
+    check(Math.abs(Math.hypot(s.x-x,s.y-y)/walk-.46)<.001,'crouched movement');
+    tap('c');tick(30);check(!p.crouched&&p.stance<.01,'stand');
+    Object.assign(s,{x,y,dir});
+    Object.assign(enemy,{x:x+39*Math.cos(dir),y:y+39*Math.sin(dir),hp:20,maxHp:20,hit:0});
+    point('pointerdown',2);check(!p.attack,'right click');
+    for(const k of ['e',' ','mouse']){
+      const hp=enemy.hp;
+      if(k==='mouse'){point('pointerdown');point('pointerup')}else tap(k);
+      check(p.attack>0,'attack '+k);tick(7);check(enemy.hp===hp,'windup');tick(6);draw();
+      check(enemy.hp===hp-1&&p.attackHit&&enemy.hit>0,'impact '+k);
+      tick(15);check(!p.attack&&enemy.hp===hp-1,'single hit '+k)
+    }
+    key('e',true);tick(15);const side=p.swingSide;tick(24);draw();key('e',false);
+    check(p.swingSide===-side&&enemy.hp===15,'repeat on hold');tick(40);
+    Object.assign(enemy,old);
+    const npc=g.npcs.find(n=>n.id==='mira');
+    s.x=npc.x;s.y=npc.y+20;nearest();
+    check(document.getElementById('prompt').textContent.startsWith('F'),'interaction prompt');
+    tap('f');check(g.dialogue,'talk');point('pointerdown');tap('e');tap(' ');
+    check(!p.attack&&!g.keys.primary,'block attacks in dialogue');
+    // End the test conversation without advancing quests.
+    document.getElementById('dialogue').classList.add('hidden');
+    test.endDialogue();
+    Object.assign(s,{x,y,dir});nearest();
+    return true
+  });
+  assert(inputChecks);
+  console.log('PASS follow camera, reverse, crouch, click, E, Space, hold, damage timing, F, dialogue guard');
+  await p.keyboard.press('Escape');
+  await p.click('#settingsBtn');
+  assert(await p.locator('#cameraPitch').isVisible());
+  await p.keyboard.press('Escape');
+  await p.click('#pauseBag');
+  assert(await p.evaluate(()=>document.body.classList.contains('bag-open')));
+  await p.keyboard.press('Escape');
   await p.keyboard.press('i');
   assert(await p.evaluate(()=>document.body.classList.contains('bag-open')));
   await p.click('#bagClose');
@@ -176,6 +237,11 @@ try{
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);
   await mobile.tap('#continueBtn');
+  await mobile.waitForFunction(()=>!document.body.classList.contains('at-menu'));
+  await mobile.tap('[data-tap="crouch"]');
+  assert(await mobile.evaluate(()=>test.game.player.crouched));
+  await mobile.tap('[data-tap="crouch"]');
+  assert(await mobile.evaluate(()=>!test.game.player.crouched));
   await mobile.waitForFunction(()=>!test.game.menu);
   const position=await mobile.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
@@ -183,7 +249,7 @@ try{
     button.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}));
     test.updatePlayer(.03);
     button.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',bubbles:true}));
-    return [rect('#minimapOpen').top>=rect('.top-actions').bottom,rect('#vitals').top>=rect('.mobile-controls').bottom,test.game.state.y<start&&!test.game.keys.w]
+    return [rect('#minimapOpen').width>=100&&rect('#minimapOpen').top>=rect('.top-actions').bottom,rect('#vitals').top>=rect('.mobile-controls').bottom,test.game.state.y<start&&!test.game.keys.w]
   });
   assert.deepEqual(position,[true,true,true]);
   await mobile.close();console.log('PASS touch movement, portrait controls');

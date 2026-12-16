@@ -2,6 +2,8 @@
 
 ![Kresnik v Jelševi vasi, posnetek med igro](docs/dolina-3d.jpg)
 
+[Igraj v brskalniku](https://mah-in-zerjavica-3d.vercel.app/)
+
 Slovenska fantazijska igra vlog v brskalniku. Druga izdaja 3D doline v WebGL 2 prinaša gostejše rastje, prenovljene hiše, gibanje plašča, sončne žarke in odseve na vodi. Stari 2D prikaz je v `legacy.html`. Razišči veliko dolino z gozdovi, reko, polji, gorami, vilinskim gajem,
 škratovskimi dvoranami, jamami, ruševinami in goblinskima taboroma.
 
@@ -20,17 +22,21 @@ Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpr
 
 ## Kontrole
 
-- `WASD` ali puščice — premikanje
-- Vlečenje z miško ali prstom — obračanje kamere. Kolešček spremeni razdaljo.
-- `Q` in `R` — zasuk. `C` vrne pogled na sever.
+Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombiniraš.
+
+- `W / S` ali `↑ / ↓` — naprej in nazaj
+- `A / D` ali `← / →` — obrat levo in desno
+- `C` — počep ali vzravnava
+- `E`, preslednica ali levi klik — napad. Drži za zaporedne zamahe.
+- `F` — pogovor, nadaljevanje dialoga, pobiranje, vrata in nabiranje
 - `I` — nahrbtnik, veščine, dnevnik in izdelava
-- `E` — pogovor in interakcija
-- `Space` — napad
-- `M` — zemljevid in trenutni cilj
-- `Esc` — meni, shranjevanje in nalaganje
+- `M` ali klik na mali zemljevid — veliki zemljevid
+- `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `1` — uporabi zdravilno gobo
 
-V meniju **Nastavitve** lahko izbereš samodejno, varčno, uravnoteženo ali visoko kakovost. V labirintu kamera samodejno sledi igralcu od zgoraj.
+Pod **Nastavitve** izberi naklon kamere, razdaljo, kakovost slike in zvok. Razdaljo lahko spreminjaš tudi s koleščkom. V tesnih prostorih se pogled dvigne. Na dotik odpreš meni z gumbom ☰ in v njem najdeš tudi nahrbtnik.
+
+Izvirna različica v `legacy.html` ohranja prejšnje tipke, vključno z `E` za interakcijo.
 
 ## Shranjevanje in zasebnost
 

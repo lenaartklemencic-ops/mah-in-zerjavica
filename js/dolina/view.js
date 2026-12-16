@@ -26,7 +26,12 @@ Dolina.start=function(G){
   if(!tiers.includes(choice))choice='auto';
   let quality=choice==='auto'?(tiny?1:2):tiers.indexOf(choice);
   let frame=0,avg=23,scoreTime=0,renderAt=-1e6,levelAt=0,scale=1,screenW=0,screenH=0,res=0;
-  let angle=0,pitch=.212,distance=5.95,drag,menuWasOpen=true,zoom=5.95,lastScene='',clock=0,cloud=0;
+  function option(name,defaultValue,low,high){
+    const value=Number(localStorage.getItem('mah-'+name));
+    return value>=low&&value<=high?value:defaultValue
+  }
+  let angle=0,pitch=option('pitch',14,5,50)*pi/180,zoom=option('zoom',5.95,3,10);
+  let distance=zoom,menuWasOpen=true,lastScene='',clock=0,cloud=0;
   let lastX=0,lastZ=0,indoor=false,maze=false,viewRange=44,first=true,lost=false,disposed=false;
   const ac=new AbortController();
   function on(el,event,fn,opts={}){el.addEventListener(event,fn,{...opts,signal:ac.signal})}
@@ -62,8 +67,14 @@ Dolina.start=function(G){
   }
   function settings(parent){
     const row=document.createElement('div');row.className='display-controls';
-    row.innerHTML='<label>Kakovost 3D<select aria-label="Kakovost 3D"><option value="auto">Samodejno</option>'+tiers.map((k,i)=>'<option value="'+k+'">'+names[i]+'</option>').join('')+'</select></label><p>Vleci za zasuk pogleda, kolešček za približanje. Q/R za zasuk, C za sever, I za nahrbtnik.</p><a href="legacy.html">Odpri izvirno 2D igro</a>';
+    row.innerHTML='<label>Kakovost 3D<select aria-label="Kakovost 3D"><option value="auto">Samodejno</option>'+tiers.map((k,i)=>'<option value="'+k+'">'+names[i]+'</option>').join('')+'</select></label><label>Zvok in glasba <input id="audioEnabled" type="checkbox"></label><label>Naklon kamere <input type="range" min="5" max="50" id="cameraPitch"></label><label>Razdalja kamere <input type="range" min="3" max="10" step=".05" id="cameraRange"></label><a href="legacy.html">Odpri izvirno 2D igro</a>';
     parent.querySelector('h3').after(row);
+    const sound=$('audioEnabled'),slope=$('cameraPitch'),range=$('cameraRange');
+    sound.checked=$('soundBtn').textContent==='♫';
+    sound.onchange=()=>$('soundBtn').click();
+    slope.value=Math.round(pitch*180/pi);range.value=zoom;
+    slope.oninput=()=>{pitch=+slope.value*pi/180;localStorage.setItem('mah-pitch',slope.value)};
+    range.oninput=()=>{zoom=+range.value;localStorage.setItem('mah-zoom',range.value)};
     const sel=row.querySelector('select');sel.value=choice;
     sel.onchange=()=>{choice=sel.value;localStorage.setItem('mah-graphics',choice);detail(choice==='auto'?(tiny?1:2):tiers.indexOf(choice))}
   }
@@ -73,28 +84,18 @@ Dolina.start=function(G){
     body.classList.toggle('bag-open');
     for(const k in G.keys)G.keys[k]=false;
   }
-  function north(){angle=0;pitch=.212;zoom=5.95}
-  on($('north'),'click',north);on($('bagBtn'),'click',toggleBag);on($('bagClose'),'click',toggleBag);
-  on(window,'keydown',e=>{
-    if(e.repeat||G.menu)return;
-    if(e.code==='KeyI')toggleBag();
-    if(e.code==='KeyC')north();
-    if(bagOpen()&&['KeyE','Space','KeyM','Digit1'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
-  },{capture:true});
-  on(canvas,'pointerdown',e=>{if(maze||G.map)return;canvas.setPointerCapture(e.pointerId);drag=e});
-  on(canvas,'pointermove',e=>{
-    if(!drag||drag.pointerId!==e.pointerId)return;
-    angle-=(e.clientX-drag.clientX)*.006;
-    pitch=max(.08,min(1.34,pitch+(e.clientY-drag.clientY)*.005));
-    drag=e
-  });
-  on(canvas,'lostpointercapture',()=>drag=null);
-  on(canvas,'wheel',e=>{e.preventDefault();zoom=max(2.84,min(12,zoom+e.deltaY*.005))},{passive:false});
+  on($('bagBtn'),'click',toggleBag);on($('bagClose'),'click',toggleBag);
+  on(canvas,'wheel',e=>{
+    if(G.menu||G.map||G.dialogue||bagOpen()||e.ctrlKey)return;
+    e.preventDefault();
+    zoom=max(3,min(10,zoom+e.deltaY*.005));
+    localStorage.setItem('mah-zoom',String(zoom))
+  },{passive:false});
   on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true});
   on(canvas,'webglcontextrestored',()=>{lost=false});
   $('continueBtn').textContent=sessionStorage.getItem('mah-save-current')?'Nadaljuj pot':'Začni pot';
   body.classList.add('three','at-menu');
-  function reset(){plants.reset();north();lastScene='';first=true}
+  function reset(){plants.reset();flashes.length=0;lastScene='';first=true}
   function see(x,z,pad){
     const dx=x-camera.position.x,dz=z-camera.position.z,along=dx*forward.x+dz*forward.z;
     if(along < -pad-max(3,(camera.position.y-look.y)*.55) || dx*dx+dz*dz>(viewRange+pad)**2)return false;
@@ -105,7 +106,7 @@ Dolina.start=function(G){
     const dx=camera.position.x-lastX,dz=camera.position.z-lastZ;
     const q=((x-lastX)*dx+(z-lastZ)*dz)/max(.001,dx*dx+dz*dz);
     if(q<-.08||q>1.4)return false;
-    return (lastX+dx*q-x)**2+(lastZ+dz*q-z)**2<r*r&&land.ground(x,z)+h>look.y+q*(camera.position.y-look.y)-.45
+    return (lastX+dx*q-x)**2+(lastZ+dz*q-z)**2<r*r&&(indoor?0:land.ground(x,z))+h>look.y+q*(camera.position.y-look.y)-.45
   }
   function point(x,y,z){
     projected.set(x,y,z).project(camera);
@@ -168,6 +169,34 @@ Dolina.start=function(G){
       }
     }
   }
+  // Brief screen-space sparks anchored to the point of contact, including the last hit.
+  const flashes=[];
+  function impact(o){
+    if(reduce)return;
+    if(flashes.length===8)flashes.shift();
+    const x=o.x/32,z=o.y/32;
+    const h=o.type==='slime'?.38:o.type==='wolf'||o.type==='chicken'?.57:
+      o.troll||o.type.endsWith('Troll')||o.type==='boss'?1.31:.87;
+    flashes.push({x,z,h:land.ground(x,z)+h,born:clock,side:G.player.swingSide})
+  }
+  function sparks(){
+    if(!flashes.length)return;
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+    for(let i=flashes.length-1;i>=0;i--){
+      const f=flashes[i],u=(clock-f.born)/.255;
+      if(u>=1||indoor||G.menu){flashes.splice(i,1);continue}
+      if(!point(f.x,f.h,f.z))continue;
+      const radius=min(54,screenH*.061);
+      ctx.globalAlpha=(1-u)**1.45;
+      for(let j=0;j<11;j++){
+        const a=j*2.4+f.side*.34,r=radius*(.54+.43*sin(j*37))*(.2+1.6*u);
+        const x=projected.x+cos(a)*r,y=projected.y+sin(a)*r+radius*.67*u*u;
+        ctx.lineWidth=j%3?1.5:2.6;ctx.strokeStyle=j%3?'#ffd777':'#ffaf53';
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+cos(a)*radius*.22*(1-u),y+sin(a)*radius*.22*(1-u));ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
   function draw(now,dt){
     if(lost)throw Error('WebGL context lost');
     const g=G.state,menu=G.menu,x=g.x/32,z=g.y/32,changed=g.scene!==lastScene;
@@ -178,24 +207,21 @@ Dolina.start=function(G){
     }
     if(menuWasOpen!==menu){
       body.classList.toggle('at-menu',menu);menuWasOpen=menu;
-      body.classList.remove('bag-open');if(!menu){first=false;$('continueBtn').textContent='Nadaljuj pot'}
+      if(menu)body.classList.remove('bag-open');if(!menu){first=false;$('continueBtn').textContent='Nadaljuj pot'}
     }
     renderAt=now;frame++;clock+=min(.13,elapsed/1000);K.time.value=reduce?0:clock;
     lastScene=g.scene;lastX=x;lastZ=z;indoor=g.scene!=='world';maze=g.scene==='shadowMaze';
     size();placed.length=0;ctx.clearRect(0,0,screenW,screenH);
-    if(!menu&&!maze&&!bagOpen()&&!G.map)angle+=((G.keys.q?1:0)-(G.keys.r?1:0))*dt*1.87;
+    // The camera is directly behind the same heading used for walking and hits.
+    angle=-pi/2-g.dir;
     const y=indoor?0:land.ground(x,z);
     const panorama=menu&&first&&!indoor&&abs(x-17)<1.9&&abs(z-57)<2;
-    const yaw=maze?0:angle;
-    const elevation=maze?1.48:indoor?max(.77,pitch):pitch;
-    distance+=(zoom-distance)*min(1,dt*9);
-    const length=maze?min(18,max(9.4,screenW/72)):indoor?max(8,distance):distance;
-    const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.007:0;
-    look.set(x,y+(indoor?.41:1.04),z);
-    if(maze){
-      const blend=ease(.77,1.54,camera.aspect)*ease(450,710,screenH);
-      look.x+=(15-x)*blend;look.z+=(9.74-z)*blend
-    }
+    const yaw=angle;
+    const elevation=maze?max(1.02,pitch):indoor?max(.74,pitch):pitch;
+    distance+=(zoom-distance)*(1-Math.exp(-dt*10));
+    const length=maze?max(5.8,distance):indoor?max(4.8,distance):distance;
+    const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.004:0;
+    look.set(x,y+(indoor?.87:1.04)-G.player.stance*.19,z);
     camera.position.set(look.x+sin(yaw)*length*cos(elevation)+sin(clock*127)*shake,look.y+length*sin(elevation),look.z+cos(yaw)*length*cos(elevation));
     if(panorama){
       camera.position.set(14.5+sin(clock*.083)*.34,2.16,60.9);
@@ -204,7 +230,7 @@ Dolina.start=function(G){
     if(!indoor)camera.position.y=max(camera.position.y,land.height(camera.position.x,camera.position.z)+.68);
     camera.lookAt(look);camera.updateMatrixWorld();camera.getWorldDirection(forward);
     forward.y=0;forward.normalize();
-    $('north').style.transform='rotate('+yaw+'rad)';
+
     const hour=G.hour,arc=(hour-6)*pi/12,day=ease(-.22,.19,sin(arc));
     const cloudTarget=G.weather==='sunny'?0:G.weather==='cloudy'?.55:.86;
     cloud+=(cloudTarget-cloud)*min(1,dt*.5);
@@ -225,7 +251,7 @@ Dolina.start=function(G){
       fire.position.set(nearestFire[0],nearestFire[1]+.88,nearestFire[2]);fire.intensity=4.5+1.2*cos(clock*15)
     }else if(indoor||day<.55){fire.position.set(x+.38,y+1.46,z+.5);fire.intensity=indoor?4.8:3.3}
     else fire.intensity=0;
-    K.begin();const rooms=indoor?buildings.interior(g.scene,clock):null;
+    K.begin();const rooms=indoor?buildings.interior(g.scene,clock,camera.position,occluded):null;
     if(!indoor){
       plants.draw(x,z,quality,viewRange,see,occluded);buildings.draw(see,occluded,clock,quality,day,dusk,camera.position);
       for(const group of [G.npcs,G.enemies])for(const o of group){
@@ -243,7 +269,7 @@ Dolina.start=function(G){
       }
       if(!menu){
         const q=G.questTarget(),u=q.x/32,v=q.y/32,d=hypot(x-u,z-v);
-        if(d<26)diamond(u,land.ground(u,v)+(d<4.4?2.36:2.08),v,screenW>620&&d>4.5&&d<13?q.label:'');
+        if(d<26)diamond(u,land.ground(u,v)+(d<4.4?2.36:2.08),v);
         for(const portal of G.portals){
           const a=portal.x/32,b=portal.y/32;
           if(hypot(a-x,b-z)<3.15)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
@@ -251,7 +277,7 @@ Dolina.start=function(G){
       }
     }else if(!menu){
       diamond(rooms.goal.x/32,1,rooms.goal.y/32,g.chests[g.scene]?'':'Skrinja');
-      caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
+      if(hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65)caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
     }
     actor(g,true,false,clock,dt,indoor);
     for(const o of G.loot){
@@ -268,13 +294,13 @@ Dolina.start=function(G){
     land.reflectWater(renderer,camera,quality,x,z,now);
     optics.draw(scene,camera,quality,sun,day,dusk,cloud,indoor);
     if(!indoor)atmosphere(x,z,day);
+    sparks();
     for(const o of G.particles){
       if(!point(o.x/32,y+.54,o.y/32))continue;
       ctx.fillStyle=o.color;ctx.fillRect(projected.x,projected.y,o.size,o.size)
     }
     for(const f of G.floaters)caption(f.x/32,y+2.25-f.life,f.y/32,f.s,f.color,18);
     if(frame%5===1||changed){
-      $('worldClock').dataset.time=$('worldClock').textContent.split(' · ').slice(0,2).join(' · ');
       $('healthText').textContent='Kresnik   ·   '+g.level+'. raven     '+max(0,g.hp)+' / '+g.maxHp;
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat(g.xp/(45*g.level*g.level))*100+'%'
     }
@@ -282,5 +308,5 @@ Dolina.start=function(G){
   function stats(){return {quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
-  return {settings,draw,reset,stats,road:land.road,footprints:buildings.footprints,yaw:()=>maze?0:angle,wall:buildings.wall,bagOpen,toggleBag,dispose}
+  return {settings,draw,reset,stats,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,bagOpen,toggleBag,dispose}
 };

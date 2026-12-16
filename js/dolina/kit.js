@@ -100,8 +100,8 @@ Dolina.kit = function (scene) {
         }
         mesh.frustumCulled=false;
         if(!entry.far&&['wood','reed','tile','stone','slate','lime','glass','bark','cliff','pine','spray','leaf'].includes(entry.m))mesh.layers.enable(1);
-        mesh.castShadow=!entry.far&&!['glow','shade','lit','flame','glass','grass','field','flower','distant'].includes(entry.m);
-        mesh.receiveShadow=!entry.far&&!['glow','shade','lit','flame','glass'].includes(entry.m);
+        mesh.castShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace','grass','field','flower','distant'].includes(entry.m);
+        mesh.receiveShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace'].includes(entry.m);
         b.mesh=mesh;scene.add(mesh)
       }
       b.mesh.setMatrixAt(b.n,matrix);b.mesh.setColorAt(b.n++,tmpC.set(tint));

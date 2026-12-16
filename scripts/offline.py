@@ -34,9 +34,10 @@ Za vse učinke v nastavitvah izberi Kakovost 3D → Visoko.
 Če je igra počasna, izberi Samodejno ali Varčno.
 Za primerjavo s prvo 3D izdajo odpri docs/primerjava.html.
 
-WASD ali puščice za hojo. Vleci z miško ali prstom za pogled.
-Kolešček za približanje, Q in R za zasuk, C za pogled na sever.
-E za pogovor, vhod in nabiranje. Preslednica za napad.
+W in S za hojo naprej in nazaj. A in D za obrat. C preklopi počep.
+Kamera sledi Kresniku. Naklon in razdaljo prilagodi v nastavitvah.
+F za pogovor, vhod in nabiranje. E, preslednica ali levi klik za napad.
+Drži za zaporedne zamahe. V legacy.html ostaja E za pogovor.
 I odpre nahrbtnik, M zemljevid. S tipko 1 zaužiješ gobo.
 Esc odpre meni. V razdelku Naloži igro izbereš režo in Shrani.
 
