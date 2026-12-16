@@ -8,12 +8,16 @@ Dolina.kit = function (scene) {
   const loader=new T.TextureLoader(),maps={},materials={},time={value:0};
   function map(id) {
     if(!maps[id]){
-      const tex=loader.load(window.mahEmbedded?.[id] || 'assets/materials/'+id+'.webp',undefined,undefined,()=>console.warn('Material: '+id));
+      const size=id.endsWith('-n')?256:512;
+      const tex=loader.load(window.mahEmbedded?.[id] || 'assets/materials/'+id+'.webp',loaded=>{
+        // WebGL storage is immutable once uploaded. Reallocate if a replacement asset changes size.
+        if(loaded.image.width!==size||loaded.image.height!==size){loaded.dispose();loaded.needsUpdate=true}
+      },undefined,()=>console.warn('Material: '+id));
       // Stable albedo while the full image decodes, also on a slow first visit.
-      const patch=document.createElement('canvas');patch.width=patch.height=2;
+      const patch=document.createElement('canvas');patch.width=patch.height=size;
       const ctx=patch.getContext('2d');
       ctx.fillStyle=id.endsWith('-n')?'#8080ff':({meadow:'#675e34',trail:'#705237',slate:'#62594f',lime:'#d2bc9e',paving:'#8a7a68',bark:'#604b38'})[id]||'#a38b73';
-      ctx.fillRect(0,0,2,2);tex.image=patch;tex.needsUpdate=true;
+      ctx.fillRect(0,0,size,size);tex.image=patch;tex.needsUpdate=true;
       tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
       if(!id.endsWith('-n'))tex.colorSpace=T.SRGBColorSpace;
       maps[id]=tex;
