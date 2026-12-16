@@ -66,10 +66,10 @@ try{
     const tick=n=>{for(let i=0;i<n;i++)updatePlayer(.01)};
     const check=(v,why)=>{if(!v)throw Error(why)};
     const draw=()=>view.draw(now+=200,.016);
-    const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<1e-6;
+    const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<.036;
     draw();check(behind(),'initial camera');
     key('d',true);tick(18);key('d',false);draw();
-    check(s.dir>dir&&behind()&&s.x===x&&s.y===y,'turn without drifting');
+    check(s.dir>dir&&s.dir-dir<.24&&Math.abs(Math.sin(view.yaw()+s.dir+Math.PI/2))>.04&&behind()&&s.x===x&&s.y===y,'turn without drifting');
     const heading=s.dir;
     key('s',true);tick(3);key('s',false);draw();
     check(behind()&&Math.abs(s.dir-heading)<.001&&s.y>y,'reverse without flipping');
@@ -84,7 +84,9 @@ try{
     Object.assign(s,{x,y,dir});
     Object.assign(enemy,{x:x+39*Math.cos(dir),y:y+39*Math.sin(dir),hp:20,maxHp:20,hit:0});
     point('pointerdown',2);check(!p.attack,'right click');
-    for(const k of ['e',' ','mouse']){
+    tap(' ');tick(31);check(p.jumpHeight>.91&&!p.attack,'jump');draw();tick(39);check(!p.jumpHeight,'landing');
+    s.hp=80;tap('h');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
+    for(const k of ['e','mouse']){
       const hp=enemy.hp;
       if(k==='mouse'){point('pointerdown');point('pointerup')}else tap(k);
       check(p.attack>0,'attack '+k);tick(7);check(enemy.hp===hp,'windup');tick(6);draw();
@@ -92,7 +94,7 @@ try{
       tick(15);check(!p.attack&&enemy.hp===hp-1,'single hit '+k)
     }
     key('e',true);tick(15);const side=p.swingSide;tick(24);draw();key('e',false);
-    check(p.swingSide===-side&&enemy.hp===15,'repeat on hold');tick(40);
+    check(p.swingSide===-side&&enemy.hp===16,'repeat on hold');tick(40);
     Object.assign(enemy,old);
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
@@ -120,6 +122,12 @@ try{
   await p.keyboard.press('m');
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
+  await p.keyboard.press('j');
+  assert.equal(await p.locator('#questIndex .story-row').count(),13);
+  await p.click('[data-track="spring"]');
+  assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
+  await p.keyboard.press('j');await p.click('[data-track="main"]');
+  assert(await p.evaluate(()=>!test.game.state.track));
   await p.keyboard.down('w');
   await p.waitForFunction(()=>test.game.state.y<57*32-1);
   await p.keyboard.up('w');
@@ -165,7 +173,7 @@ try{
     }
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
-    ok(G.portals.length===15&&t.mazeReachable(),'maze or portal count');
+    ok(G.portals.length===40&&t.mazeReachable(),'maze or portal count');
     // Flood-fill the outdoor collision grid at quarter-tile resolution. Keep candidates
     // only if a player can actually stand there and choose the correct interaction.
     const stride=G.WW*4,cells=stride*G.WH*4,seen=new Uint8Array(cells),reachable=[];
@@ -180,7 +188,7 @@ try{
       const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
     }
     const failures=[];
-    for(const o of [...G.portals,...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
+    for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
       if(!reachable.some(i=>{
         const x=i%stride*8,y=Math.floor(i/stride)*8;
@@ -189,12 +197,37 @@ try{
       }))failures.push(special||o.id)
     }
     ok(!failures.length,'no connected interaction cell '+failures.join(', '))
+    const savedSkills={...S().skills};
+    for(const type of ['tree','rock']){
+      const node=G.resources.find(n=>n.type===type),hp=node.hp;
+      approach(node);t.interact();ok(G.player.action?.o===node,'start work');
+      for(let j=0;j<10;j++)t.updatePlayer(.03);
+      ok(node.hp===hp,'premature work impact');draw();
+      for(let j=0;j<14;j++)t.updatePlayer(.03);
+      ok(node.hp===hp-1&&!G.player.action,'work impact '+type);node.hp=hp
+    }
+    ok(S().skills.woodcut===savedSkills.woodcut&&S().skills.mining===savedSkills.mining,'early XP');
     for(const portal of G.portals){
       use(portal);ok(S().scene===portal.id,'enter '+portal.id);
-      draw();
-      const maze=portal.id==='shadowMaze',goal=maze?G.mazeCenter(...G.MAZE.goal):{x:615,y:300};
-      const exit=maze?G.mazeCenter(...G.MAZE.start):{x:480,y:523};
-      warp(goal.x,goal.y);ok(G.target?.kind==='chest'&&!t.solidAt(goal.x,goal.y),'chest '+portal.id);
+      if(!portal.home||portal.id==='dom1')draw();
+      const room=G.lore.room(),maze=portal.id==='shadowMaze',goal=room?.goal||{x:615,y:300};
+      const exit=room?.start||{x:480,y:523};
+      if(room){
+        if(!maze)ok(room.length>20,'trivial maze');
+        const todo=[[0,6]],seen=new Set(['0,6']);
+        for(let i=0;i<todo.length;i++){
+          const [x,y]=todo[i],a=G.mazeCenter(x,y);
+          [[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy],k)=>{
+            if(room.cells[y][x].w[k])return;
+            const key=[x+dx,y+dy].join(',');
+            if(seen.has(key))return;
+            seen.add(key);todo.push([x+dx,y+dy]);
+            for(let j=0;j<=18;j++)ok(!t.solidAt(a.x+j*dx*4,a.y+j*dy*62/18),'maze blocked')
+          })
+        }
+        ok(todo.length===77,'unreachable cell')
+      }
+      warp(goal.x,goal.y);ok(G.target?.kind===(portal.home?'hearth':'chest')&&!t.solidAt(goal.x,goal.y),'chest '+portal.id);
       if(maze){t.interact();finish();ok(S().inventory.sunShield&&S().inventory.goldScimitar,'maze treasure')}
       warp(exit.x,exit.y);ok(G.target?.kind==='exit','exit '+portal.id);
       t.interact();ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
@@ -209,8 +242,8 @@ try{
     gather('berry',5);gather('rock',3);talk('mira',5);
     use(G.standard,'standard');slay('boglug',7);talk('mira',9);
     talk('lada',10);gather('flower',6);
-    use(G.portals.find(o=>o.id==='velesCave'));warp(615,300);t.interact();finish();
-    warp(480,523);t.interact();talk('lada',13);talk('bor',14);gather('rock',5);
+    use(G.portals.find(o=>o.id==='velesCave'));const cave=G.lore.room();warp(cave.goal.x,cave.goal.y);t.interact();finish();
+    warp(cave.start.x,cave.start.y);t.interact();talk('lada',13);talk('bor',14);gather('rock',5);
     for(let i=0;i<3;i++){
       G.loot.unshift({item:'scrap',id:'test'+i,n:1,x:S().x,y:S().y,scene:'world',bob:0});
       t.nearest();t.interact()
@@ -230,9 +263,29 @@ try{
     ok(S().inventory.lesnikHeart===1,'pickup relic');
     t.saveSlot(3);t.loadSlot(3);
     ok(!G.loot.some(o=>o.item==='lesnikHeart')&&S().quest===25,'duplicate relic or lost quest');
+    for(const tale of G.lore.steps)for(const [idx,[id]] of tale.path.entries()){
+      const o=G.lore.known(id);ok(o,'missing '+id);
+      use(o);
+      if(id==='matjazCave'){
+        const room=G.lore.room();
+        warp(room.goal.x,room.goal.y);t.interact();finish();
+        warp(room.start.x,room.start.y);t.interact()
+      }
+      if(G.lore.look){draw();G.lore.closeLook()}
+      ok(S().tales[tale.id]===idx+1,'tale '+tale.id+' '+id)
+    }
+    t.saveSlot(3);t.loadSlot(3);
+    ok(G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
+    use(G.lore.known('kresnikInn'));S().hp-=10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
+    const move=k=>$('tavern').querySelector('[data-move="'+k+'"]').click();
+    move('eat3');ok(S().hp===S().maxHp-6,'drink');move('play');move('draw');
+    ok($('tavern').querySelectorAll('.hand button').length===8,'rummy draw');
+    $('tavern').querySelector('.hand button').click();move('drop');
+    ok($('tavern').querySelectorAll('.hand button').length===7,'rummy discard');
+    move('close');
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length]
   });
-  console.log('PASS portals, sites, shops, quest, resources and connected cells',results);
+  console.log('PASS 7 mazes, 5 tales, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

@@ -36,9 +36,10 @@ Za primerjavo s prvo 3D izdajo odpri docs/primerjava.html.
 
 W in S za hojo naprej in nazaj. A in D za obrat. C preklopi počep.
 Kamera sledi Kresniku. Naklon in razdaljo prilagodi v nastavitvah.
-F za pogovor, vhod in nabiranje. E, preslednica ali levi klik za napad.
+F za pogovor, vhod in razgled. Drži F za sekanje in kopanje rude.
+E ali levi klik za napad. Preslednica za skok. H za hrano.
 Drži za zaporedne zamahe. V legacy.html ostaja E za pogovor.
-I odpre nahrbtnik, M zemljevid. S tipko 1 zaužiješ gobo.
+J odpre dnevnik, I nahrbtnik, M zemljevid. S tipko 1 zaužiješ gobo.
 Esc odpre meni. V razdelku Naloži igro izbereš režo in Shrani.
 
 Napredek ostane v brskalniku. Zasebno okno, drug naslov ali premik

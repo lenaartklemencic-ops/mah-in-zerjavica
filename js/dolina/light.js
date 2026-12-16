@@ -67,7 +67,7 @@ Dolina.light=function(T,renderer){
           scatter+=sky*(1.-r*.86);
         }
         float rays=pow(scatter/8.,1.32)*exp(-4.2*dist)*strength;
-        glow+=vec3(1.67,1.13,.53)*rays;
+        glow+=vec3(1.77,1.19,.56)*rays;
       }
       gl_FragColor=vec4(glow,visibility);
     }`);
@@ -97,7 +97,7 @@ Dolina.light=function(T,renderer){
       // Low mist near the valley floor, with cool shadows and warm sun-facing haze.
       float layer=smoothstep(5.,33.,depth)*(1.-smoothstep(58.,110.,depth))*outdoor;
       rgb=mix(rgb,mix(vec3(.021,.055,.098),vec3(.7,.74,.72),day),layer*.081);
-      rgb+=bloom*.24;
+      rgb+=bloom*.253;
       float y=valleyLuma(rgb);
       rgb*=mix(vec3(.84,.966,1.06),vec3(1.05,1.,.945),smoothstep(.003,.29,y));
       rgb=mix(vec3(y),rgb,1.04);

@@ -265,6 +265,7 @@ Dolina.buildings=function(K,G,L){
   });
   for(const p of G.portals){
     const x=p.x/32,z=p.y/32;
+    if(p.home)continue;
     if(p.id==='kresnikSewer')put(well,x,z);
     else if(!houses.some(q=>q.enter&&q.x===x&&abs(q.z+q.w*1.33-z)<.1)){put(ruin,x,z-.56);solid.push([x,z-1.54,1.95,.94])}
   }
@@ -324,47 +325,48 @@ Dolina.buildings=function(K,G,L){
   function interior(id,t,eye,occluded){
     const cave=['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica','shadowMaze'].includes(id);
     add(cave?floor:woodFloor,15,0,9.7,0,27,1,15.2);
-    if(id==='shadowMaze'){
+    const room=G.lore.room();
+    if(room){
+      // Frame the maze with a broken rock wall beyond the navigable grid.
+      const random=rand(771+id.length);
+      const hue={velesCave:0x9875ca,kresnikSewer:0x85a581,matjazCave:0xe9a05f,ajdTomb:0xa57973,trollMine:0x4ea2c8,vilenica:0x92e6d9}[id]||0xc9a458;
+      for(let j=0;j<68;j++){
+        const x=j<24?2.45+j*1.08:j<40?1.86:j<56?28.05:2.86+(j-56)*2.12;
+        const z=j<24?2.5:j<56?3.13+(j-24)%16*.89:17.44;
+        const tall=.84+random()*2;
+        if(!occluded(x,z,1.27,tall)){
+          add(boulder,x,.23,z,j,1.59,tall,1.46);
+          if(!(j%3))add(spike,x,.2,z,j,.59,tall*.93,.6,hue)
+        }
+      }
       const m=G.MAZE,w=m.wall/32,dx=m.cw/32,dz=m.ch/32;
       for(let j=0;j<m.rows;j++)for(let i=0;i<m.cols;i++){
-        const cell=G.mazeCells[j][i],x=m.x/32+i*dx,z=m.y/32+j*dz;
+        const cell=room.cells[j][i],x=m.x/32+i*dx,z=m.y/32+j*dz;
         if(cell.w[0])add(thickWalls,x+dx/2,0,z,0,dx+w,.92,w);
         if(cell.w[3])add(thickWalls,x,0,z+dz/2,0,w,.92,dz+w);
         if(i===m.cols-1)add(thickWalls,x+dx,0,z+dz/2,0,w,.92,dz+w);
         if(j===m.rows-1)add(thickWalls,x+dx/2,0,z+dz,0,dx+w,.92,w)
       }
     }else{
-      const mat=cave?thickWalls:slabs;
       // Cut away walls behind the hero as the follow camera crosses the room bounds.
       const north=eye.z>2.65;
-      if(north)add(mat,15,0,2.24,0,27.7,3.37,.54);
-      for(const side of [-1,1])if((eye.x-15)*side<13.2)add(mat,15+13.63*side,0,9.71,0,.61,2.15,15.6);
-      if(cave){
-        const d=rand(439+id.length);
-        for(let k=0;k<52;k++){
-          const x=k<24?2+k*1.16:k%2?1.31:28.7,z=k<24?2.18:3+(k-24)*.51;
-          const height=1+d()*4;
-          if(occluded(x,z,1.18,1+height*.5)){if(k%2===0)d();continue}
-          add(boulder,x,.9,z,k,1.76,height,1.82);
-          if(k%2===0)add(spike,x,.2,z+.49,k,.82,1.6*d(),.76,id==='velesCave'?0xa597ff:0x9ef8ff)
-        }
-        if(north&&(id==='trollMine'||id==='kresnikSewer'))for(const x of [6,12,18,24]){
-          add(slabs,x,0,3.3,0,.32,3.78,.41);add(slabs,x,3.5,3.3,0,6,.35,.54)
-        }
-        if(north&&(id==='ajdTomb'||id==='matjazCave'))for(const x of [6,11,16,21])add(thickWalls,x,0,4,0,1.44,1.15,2.46);
-      }else{
-        if(north)for(let x=3;x<28;x+=4){
+      if(north)add(slabs,15,0,2.24,0,27.7,3.37,.54);
+      for(const side of [-1,1])if((eye.x-15)*side<13.2)add(slabs,15+13.63*side,0,9.71,0,.61,2.15,15.6);
+      {
+        if(north&&!G.lore.known(id)?.home&&id!=='kresnikInn')for(const x of [3,26]){
           add(slabs,x,0,2.67,0,.23,3.61,.3);add(table,x,0,3.59);
           add(id==='elfLodge'?spike:coffer,x,.88,3.6,0,.72)
         }
         if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])if(!occluded(x,4.6,1,3.4))add(idol,x,0,4.6,0,1.38);
         if(id==='riverMill')add(wheel,6,1.34,4.9,pi/2,1.27,1.27,1.27,0xffffff,t*.4)
       }
-      for(const x of [6,14,23]){add(pit,x,0,5.1);firelight(x,0,5.1,t)}
+      const house=G.lore.known(id)?.home;
+      const x=house?19.22:15,z=house?9.14:4.19;
+      add(pit,x,0,z);firelight(x,0,z,t)
     }
-    const goal=id==='shadowMaze'?G.mazeCenter(...G.MAZE.goal):{x:615,y:300};
-    const exit=id==='shadowMaze'?G.mazeCenter(...G.MAZE.start):{x:480,y:545};
-    add(coffer,goal.x/32,0,goal.y/32,0,1,1,1,G.state.chests[id]?0x5b5445:0xfff1bc);
+    const goal=room?.goal||{x:615,y:300};
+    const exit=room?.start||{x:480,y:545};
+    if(!G.lore.known(id)?.home&&id!=='matjazCave')add(coffer,goal.x/32,0,goal.y/32,0,1,1,1,G.state.chests[id]?0x5b5445:0xfff1bc);
     add(shade,goal.x/32,.012,goal.y/32,0,1.7,1.2,1);
     add(slabs,exit.x/32,-.05,exit.y/32,0,1.6,.11,.98,0xffd18c);
     return {goal,exit}

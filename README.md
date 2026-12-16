@@ -4,13 +4,15 @@
 
 [Igraj v brskalniku](https://mah-in-zerjavica-3d.vercel.app/)
 
-Slovenska fantazijska igra vlog v brskalniku. Druga izdaja 3D doline v WebGL 2 prinaša gostejše rastje, prenovljene hiše, gibanje plašča, sončne žarke in odseve na vodi. Stari 2D prikaz je v `legacy.html`. Razišči veliko dolino z gozdovi, reko, polji, gorami, vilinskim gajem,
+Slovenska fantazijska igra vlog v brskalniku. Izdaja 3D doline v WebGL 2 prinaša gostejše rastje, prenovljene hiše, gibanje plašča, sončne žarke in odseve na vodi. Stari 2D prikaz je v `legacy.html`. Razišči veliko dolino z gozdovi, reko, polji, gorami, vilinskim gajem,
 škratovskimi dvoranami, jamami, ruševinami in goblinskima taboroma.
 
-Igra vsebuje pet povezanih nalog: **Tri barve prepira**, **Srebrni glas
+Glavno pot sestavljajo **Tri barve prepira**, **Srebrni glas
 Zlatoroga**, **Velesova senca**, **Perunov ukradeni grom** in **Nevesta iz
 globine**. Vključuje napredovanje orožja, notranjosti, tri reže za shranjevanje,
 dinamično vreme in [sedem regionalnih skladb](assets/audio/CREDITS.md).
+
+V dnevniku je še [pet pripovedk in navodila za raziskovanje](docs/3D.md). Prva se začne pri Zelenem Juriju v Jelševi vasi. Pri pevki Zdeslavi se pozanimaj o Kralju Matjažu. Srebrni petelin v Kresnikovem ponuja hrano in hišni remi s tremi računalniškimi soigralci.
 
 ## Zagon
 
@@ -27,10 +29,13 @@ Kamera sledi Kresniku od zadaj, tudi ko hodi vzvratno. Zasuk in hojo lahko kombi
 - `W / S` ali `↑ / ↓` — naprej in nazaj
 - `A / D` ali `← / →` — obrat levo in desno
 - `C` — počep ali vzravnava
-- `E`, preslednica ali levi klik — napad. Drži za zaporedne zamahe.
-- `F` — pogovor, nadaljevanje dialoga, pobiranje, vrata in nabiranje
+- Preslednica — skok
+- `H` — pojej primerno hrano iz nahrbtnika
+- `J` — dnevnik in izbira cilja
+- `E` ali levi klik — napad. Drži za zaporedne zamahe.
+- `F` — pogovor, nadaljevanje dialoga, pobiranje, vrata in razgledi. Drži za sekanje in rudarjenje.
 - `I` — nahrbtnik, veščine, dnevnik in izdelava
-- `M` ali klik na mali zemljevid — veliki zemljevid
+- `M` ali klik na mali zemljevid — veliki zemljevid z oblaki. V labirintu vidiš prehojeno pot in cilj.
 - `Esc` — zapri odprto okno ali odpri meni z nastavitvami in shranjevanjem
 - `1` — uporabi zdravilno gobo
 

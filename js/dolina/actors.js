@@ -196,9 +196,9 @@ Dolina.actors=function(K,G,L,B){
       s.vertexShader='uniform float clothTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         float pull=pow(1.-uv.y,1.8);
-        transformed.z+=pull*(.036*sin(clothTime*3.1+uv.y*8.+uv.x*6.)-.038);
-        transformed.x+=.043*pull*sin(clothTime*2.7+uv.y*7.);
-        transformed.y+=.018*pull*sin(clothTime*2.+uv.x*5.);
+        transformed.z+=pull*(.084*sin(clothTime*3.1+uv.y*8.+uv.x*6.)-.074+.045*sin(clothTime*1.41+uv.y*4.));
+        transformed.x+=.108*pull*sin(clothTime*2.7+uv.y*7.);
+        transformed.y+=.036*pull*sin(clothTime*2.+uv.x*5.);
       `);
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
         float velvet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
@@ -215,12 +215,19 @@ Dolina.actors=function(K,G,L,B){
         const u=p.getX(i),v=.5-p.getY(i),hem=abs(u)*2;
         const pleat=cos(u*29+v*.49)*(.033+.032*v)+sin(43*u+v*1.6)*.012;
         p.setXYZ(i,u*(.542+.323*v)+.02*sin(6*v)*v,-.966*v+.118*v*hem*hem-.037*v*sin(18*u),
-          -.311-v*.152+pleat+hem*hem*(.123+.12*v)-.013*sin(9*v))
+          -.164-.185*K.ease(0,.27,v)-v*.108+pleat*(.24+.76*K.ease(0,.3,v))+hem*hem*(.091+.136*v)-.013*sin(9*v))
       }
       g.computeVertexNormals();o.part(g,m,0xffffff,0,0,0)
     })
   }
   const mantle=capeShape('wool'),regalia=capeShape('solar');
+  const clasps=model(o=>{
+    for(const i of [-1,1]){
+      o.line('plain',0x633333,[i*.225,1.209,-.104],[i*.168,1.198,.161],.062,.043,9);
+      o.s('metal',0xefbc56,i*.197,1.206,-.153,.093,.092,.047);
+      o.s('metal',0xfed987,i*.168,1.193,.183,.091,.089,.055)
+    }
+  });
   const shield=model(o=>{
     o.pole('metal',metal,0,-.412,.138,.302,.303,.065,16,0,0,pi/2);
     o.pole('plain',0x683328,-.041,-.412,.138,.267,.267,.037,16,0,0,pi/2);
@@ -233,7 +240,20 @@ Dolina.actors=function(K,G,L,B){
     o.b('metal',0xffffff,0,-.495,.623,.067,.028,.74);
     o.pole('metal',0xffffff,0,-.495,1.058,.039,0,.165,4,pi/2)
   });
-  const tool=model(o=>{o.pole('wood',0xe0c598,0,-.489,.453,.031,.026,.851,7,pi/2);o.b('metal',metal,0,-.52,.823,.109,.32,.149)});
+  const tools=['chop','mine'].map((type,i)=>model(o=>{
+    o.pole('wood',0xe0c598,0,-.489,.445,.033,.027,.88,7,pi/2);
+    o.pole('plain',leather,0,-.489,.091,.039,.037,.254,8,pi/2);
+    o.b('metal',metal,0,-.489,.822,.119,.162,.135);
+    if(i){
+      for(const j of [-1,1]){
+        o.line('metal',metal,[0,-.49,.829],[0,-.49+j*.21,.773],.065,.044);
+        o.line('metal',edge,[0,-.49+j*.21,.773],[0,-.49+j*.359,.67],.044,.006)
+      }
+    }else{
+      o.b('metal',metal,0,-.601,.82,.078,.19,.207,.19);
+      o.b('metal',edge,0,-.717,.794,.038,.071,.296,.238)
+    }
+  }));
   const horns=model(o=>{for(let i of [-1,1]){
     o.line('plain',edge,[i*.1,1.47,0],[i*.305,1.678,.03],.065,.044);
     o.line('plain',edge,[i*.305,1.678,.03],[i*.372,1.883,.108],.044,.004);
@@ -296,9 +316,9 @@ Dolina.actors=function(K,G,L,B){
     const x=o.x/32,z=o.y/32,y=indoor?0:L.ground(x,z),g=G.state,type=o.type;
     const d=hypot(g.x/32-x,g.y/32-z),p=G.player;
     let a=moving.get(o);
-    if(!a){a={x,z,rot:hero&&G.menu?pi-.21:0,walk:0,v:0};moving.set(o,a)}
+    if(!a){a={x,z,rot:hero&&G.menu?pi-.21:o.facing??(o.homeX?sin(x*2+z)*1.95:0),walk:0,v:0};moving.set(o,a)}
     const dx=x-a.x,dz=z-a.z,v=hypot(dx,dz);
-    const dir=hero?(G.menu?pi-.21:pi/2-g.dir):v>.001?atan2(dx,dz):d<3?atan2(g.x-o.x,g.y-o.y):a.rot;
+    const dir=hero?(G.menu?pi-.21:pi/2-g.dir):o.facing??(v>.001?atan2(dx,dz):enemy&&d<3?atan2(g.x-o.x,g.y-o.y):a.rot);
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
     a.rot=hero?dir:a.rot+delta*min(1,dt*16);
     a.x=x;a.z=z;
@@ -317,10 +337,11 @@ Dolina.actors=function(K,G,L,B){
     const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):0;
     const lunge=action?sin(K.ease(.14,.92,phase)*pi):0;
     const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
-    const jump=abs(swing)*.031+.008*sin(3*t+x)+kick*.045;
+    const liftOff=hero?p.jumpHeight||0:0;
+    const jump=liftOff+abs(swing)*.031+.008*sin(3*t+x)+kick*.045;
     const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:.916);
     add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
-    const lean=stance*.34+lunge*.19-.24*kick;
+    const lean=liftOff*.14+stance*.34+lunge*.19-.24*kick;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*.105;
@@ -345,7 +366,13 @@ Dolina.actors=function(K,G,L,B){
     const flesh=troll?0x7a805f:gob?0x7e8f4b:skin;
     const act=hero&&p.action;
     const strike=act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
-    if(act)base.rotation.x+=strike*.29;
+    const work=act&&act.type!=='pick',u=work?act.t/act.total:0;
+    const prep=K.ease(0,.31,u),contact=K.ease(.31,.53,u),settle=1-K.ease(.58,1,u);
+    const chop=work&&act.type==='chop';
+    if(work){
+      base.rotation.y+=((chop?.69:.29)*prep-(chop?1.01:.38)*contact)*settle;
+      base.rotation.x+=(contact*(chop?.234:.435)-prep*.1)*settle
+    }else if(act)base.rotation.x+=strike*.29;
     base.updateMatrix();part(coat,0,0,0,0,0,0,body);part(belt,0,0,0);
     if(lady){
       part(dress,0,0,0,0,0,0,body);part(townDress,0,0,0);
@@ -361,11 +388,12 @@ Dolina.actors=function(K,G,L,B){
     if(boss||troll)part(horns,0,0,0);
     if(hero||boss||o.elf||o.id==='mira'){
       const ripple=.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
-      part(hero?regalia:mantle,0,1.18,0,ripple,-twist*.33,-twist*.19,hero?0xffffff:body)
+      part(hero?regalia:mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero?0xffffff:body);
+      if(hero)part(clasps,0,0,0)
     }
     for(const i of [-1,1]){
       if(!lady){
-        const lift=max(0,i*cos(a.walk))*a.v;
+        const lift=max(0,i*cos(a.walk))*a.v+liftOff*(i===1?1.19:.61);
         const hip=(i*swing*.59-lift*.49-.051)*(1-.55*stance)-.87*stance-lean;
         const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance,shin=hip+knee;
         const u=.707-.32*cos(hip)+.32*cos(shin),v=-.32*sin(hip)+.32*sin(shin);
@@ -375,7 +403,12 @@ Dolina.actors=function(K,G,L,B){
       }
       const rest=-i*swing*.48-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
       const armArgs=[i*.246,1.12,0,rest,hero&&i===-1?.34:0,i*(hero?.152:.108)];
-      if(action&&i===1){
+      if(work){
+        const lift=prep*(chop?1.24:1.98),arc=lift-contact*(chop?1.36:2.08);
+        armArgs[3]=rest*(1-settle)+settle*(-arc-(i===1?.23:.43));
+        armArgs[4]=settle*(i===1?-.1:(chop?.53:.21));
+        armArgs[5]=settle*(i===1?.06:-.14)+(chop?.4:.165)*(prep-contact)*settle;
+      }else if(action&&i===1){
         const rot=slash(phase,p.swingSide);
         armArgs[3]+=(rot.x-rest)*recovery;
         armArgs[4]=rot.y*recovery;
@@ -394,9 +427,9 @@ Dolina.actors=function(K,G,L,B){
       if(hero){
         part(wrist,...armArgs);
       }
-      if(i===-1&&hero&&g.shield)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
+      if(i===-1&&hero&&g.shield&&!work)part(shield,...armArgs,g.shield==='sunShield'?0xffc763:g.shield==='oakShield'?0xa88763:0xffffff);
       if(i===1&&(hero||gob||boss)){
-        if(act&&act.type!=='pick')part(tool,...armArgs);
+        if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
         else if(!act)part(sword,...armArgs,hero?bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }
