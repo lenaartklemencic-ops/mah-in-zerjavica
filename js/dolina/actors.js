@@ -424,8 +424,9 @@ Dolina.actors=function(K,G,L,B){
   const bladePoint=new T.Vector3(),pose=new T.Object3D();
   const simple=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function slash(u,side){
-    const sweep=K.ease(.22,.77,u),rise=K.ease(0,.27,u);
-    pose.rotation.set(.26-(.98-.61*sweep)*rise+.19*sweep,
+    // The return stroke travels uphill. Both blades cross the aim line at impact.
+    const sweep=K.ease(.235,.73,u),rise=K.ease(0,.235,u);
+    pose.rotation.set(.26-(.98-.61*sweep)*rise+.19*sweep+(side<0?.46*rise*(1-2*sweep):0),
       side*(1.17*rise-2.37*sweep),.152+.33*rise-.18*sweep,'YXZ');
     return pose.rotation
   }
@@ -448,7 +449,8 @@ Dolina.actors=function(K,G,L,B){
     if(!a){a={x,z,rot:hero&&G.menu?pi-.21:o.facing??(o.homeX?sin(x*2+z)*1.95:0),walk:0,v:0};moving.set(o,a)}
     const dx=x-a.x,dz=z-a.z,v=hypot(dx,dz);
     const partner=G.dialogue?.partner;
-    const dir=hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-(p.action?.dir??g.dir)):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
+    const committed=enemy&&(o.wind>0||o.opening>0||o.prepare&&o.attack>(o.prepare===.64?.88:.62));
+    const dir=committed?pi/2-o.aim:hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-(p.action?.dir??g.dir)):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
     // Only the rendered body eases into a turn. Collision never waits on the animation.
     const smooth=hero&&!seat&&!partner&&!G.menu&&!p.lock&&!p.attack&&!p.action&&v<2;
@@ -474,22 +476,25 @@ Dolina.actors=function(K,G,L,B){
     const carry=action?p.combo*(1-K.ease(0,.22,phase)):0;
     const wind=action?(carry+(1-carry)*K.ease(0,.25,phase))*recovery:0;
     const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):0;
-    const lunge=action?sin(K.ease(.14,.92,phase)*pi):0;
+    const lunge=action?sin(K.ease(.105,.86,phase)*pi):0;
+    const brace=action?sin(pi*K.ease(0,.45,phase))*.048:0;
     const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
     const liftOff=hero?p.jumpHeight||0:0;
     const sway=sin(a.walk-.37)*a.v;
     const jump=liftOff+.024*(1-cos(a.walk*2-.25))*a.v+.009*sin(2.9*t+x)+kick*.045;
     const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:enemy?.91:.82+.051*(seed%5));
     if(!seat&&(!hero||!p.ascent))add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
-    const lean=(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick;
+    const windBack=enemy&&o.wind>0?K.ease(0,.82,1-o.wind/o.prepare):0;
+    const snap=enemy&&o.prepare&&o.attack>0?K.ease(0,.17,o.attack-(o.prepare===.64?.88:.62)):0;
+    const lean=-.22*windBack+.29*snap+(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick-brace;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=sitting?.305:.707*(1-cos(.87*stance));
-    const offset=-.707*sin(lean)*w+lunge*.105;
+    const offset=-.707*sin(lean)*w+lunge*(simple?.055:.15)+snap*.12;
     const recoil=kick*(simple?.035:.14)/max(.001,d);
     base.position.set(x+sin(a.rot)*offset+(x-g.x/32)*recoil,
       y+(hero?p.ascent||0:0)+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
     if(hero&&p.dismount){base.position.x+=cos(a.rot)*p.dismount;base.position.z-=sin(a.rot)*p.dismount}
-    base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
+    base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073+lunge*p.swingSide*.063,'YXZ');base.updateMatrix();
     const cutoff=g.ride||G.lore.look?0:(enemy?[3,5.8,7.7]:[4.2,8.6,11.4])[G.detail]+(a.full?.93:0);
     a.full=hero||d<cutoff||o===partner||troll||boss||o.elite||bodies[type];
     if(!a.full){
@@ -506,16 +511,16 @@ Dolina.actors=function(K,G,L,B){
       base.scale.setScalar(.66);base.updateMatrix();part(littleHen,0,0,0);return .77
     }
     if(bodies[type]){
-      if(type==='slime')base.scale.y=f*(1+.13*sin(t*4));
+      if(type==='slime')base.scale.y=f*(1+.13*sin(t*4)-.33*windBack+.36*snap);
       if(type==='chicken')base.scale.setScalar(.66);base.updateMatrix();
-      part(bodies[type],0,0,0,0,0,0,hit?0xff7357:o.variant==='pack'?0xbbccee:0xffffff);
+      part(bodies[type],0,0,0,0,0,0,hit?0xff7357:windBack>.5?0xffb36b:o.variant==='pack'?0xbbccee:0xffffff);
       if(type!=='slime')for(const i of [-1,1])for(const j of (type==='chicken'?[0]:[-1,1])){
         part(paw,i*.12,type==='chicken'?.51:.534,j*.287,i*(j||1)*swing*.52)
       }
       return type==='chicken'?.77:type==='slime'?.66:type==='deer'?1.56:1.04
     }
     const lady=['mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
-    const body=hit?0xff7353:hero?G.items[g.armor]?.tint||(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||({frost:0x9bbace,stone:0x827164,sentry:0x60456d})[o.variant]||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
+    const body=hit?0xff7353:windBack>.48?0xd17846:hero?G.items[g.armor]?.tint||(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||({frost:0x9bbace,stone:0x827164,sentry:0x60456d})[o.variant]||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
     const flesh=troll?0x7a805f:gob?0x7e8f4b:hero?skin:[0xbe835e,0xd39872,0xd5a17e,0xb87c55,0xd2a07c][seed%5];
     const act=hero&&p.action;
     const strike=act?sin(act.t/act.total*pi):o.attack>.76?sin((1.15-o.attack)/.39*pi):0;
@@ -590,8 +595,8 @@ Dolina.actors=function(K,G,L,B){
         part(boot,i*.091,.699,.135*i*swing,.165*i*swing)
       }else{
         const lift=max(0,i*cos(a.walk))*a.v+liftOff*(i===1?1.19:.61);
-        const hip=(i*swing*.65-lift*.49-.051)*(1-.55*stance)-.87*stance-lean;
-        const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance,shin=hip+knee;
+        const hip=(i*swing*.65-lift*.49-.051)*(1-.55*stance)-.87*stance-lean-lunge*(i===1?.26:-.18);
+        const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance+lunge*(i===1?.21:.07),shin=hip+knee;
         const u=.707-.32*cos(hip)+.32*cos(shin),v=-.32*sin(hip)+.32*sin(shin);
         part(thigh,i*.101,.707,0,hip);
         part(boot,i*.101,u,v,shin);
@@ -615,6 +620,8 @@ Dolina.actors=function(K,G,L,B){
           armArgs[3]=rest+(-1.59-rest)*raise;armArgs[4]=-.39*i*raise;armArgs[5]=.02*i;
           if(i===-1){armArgs[2]-=.31*drawn;armArgs[1]+=.14*drawn;armArgs[4]+=.32*drawn}
         }
+      }else if(enemy&&i===1&&(windBack||snap)){
+        armArgs[3]-=2.15*windBack+.86*snap;armArgs[5]-=.61*windBack
       }else if(o===partner&&i===1){
         armArgs[3]=-.67-.3*sin(t*3.1)
       }else if(action&&i===1){

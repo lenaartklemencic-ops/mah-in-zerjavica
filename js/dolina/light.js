@@ -96,9 +96,24 @@ Dolina.light=function(T,renderer){
       gl_FragColor=vec4(sqrt(clamp(intensity*strength,0.,1.)),z/22.,0.,1.);
     }`,{fromClip:{value:fromClip},toShadow:{value:toShadow},eye:{value:origin},key:{value:key},
          shadowAtlas:{value:null},clock:{value:0},hasAtlas:{value:0},steps:{value:20}});
+  // Resolve high contrast edges only; keep text, terrain and fine detail sharp.
+  const edges=`    vec3 fetchAt(vec2 d){return texture2D(picture,p+pixel*d).rgb;}
+    vec3 smoothEdge(vec3 c){
+      vec3 a=fetchAt(vec2(-.75,-.75)),b=fetchAt(vec2(.75,-.75));
+      vec3 d=fetchAt(vec2(-.75,.75)),e=fetchAt(vec2(.75,.75));
+      vec4 l=vec4(valleyLuma(a),valleyLuma(b),valleyLuma(d),valleyLuma(e));
+      float lo=min(min(l.x,l.y),min(l.z,l.w)),hi=max(max(l.x,l.y),max(l.z,l.w));
+      if(hi-lo<max(.012,hi*.15))return c;
+      vec2 v=vec2(l.x+l.y-l.z-l.w,l.y+l.w-l.x-l.z);
+      v=clamp(v/(min(abs(v.x),abs(v.y))+.09*hi+.001),-3.,3.);
+      vec3 along=(fetchAt(-v*.29)+fetchAt(v*.29))*.5;
+      return mix(c,along,.52);
+    }
+`;
   const simple=shader(`
+    ${edges}
     void main(){
-      vec3 rgb=texture2D(picture,p).rgb;
+      vec3 rgb=smoothEdge(texture2D(picture,p).rgb);
       rgb+=sunlightAt(zAt(p));
       gl_FragColor=vec4(rgb,1.);
       #include <colorspace_fragment>
@@ -131,18 +146,7 @@ Dolina.light=function(T,renderer){
     }`);
   const compose=shader(`
     uniform sampler2D lightMap;
-    vec3 fetchAt(vec2 d){return texture2D(picture,p+pixel*d).rgb;}
-    vec3 smoothEdge(vec3 c){
-      vec3 a=fetchAt(vec2(-.75,-.75)),b=fetchAt(vec2(.75,-.75));
-      vec3 d=fetchAt(vec2(-.75,.75)),e=fetchAt(vec2(.75,.75));
-      vec4 l=vec4(valleyLuma(a),valleyLuma(b),valleyLuma(d),valleyLuma(e));
-      float lo=min(min(l.x,l.y),min(l.z,l.w)),hi=max(max(l.x,l.y),max(l.z,l.w));
-      if(hi-lo<max(.012,hi*.15))return c;
-      vec2 v=vec2(l.x+l.y-l.z-l.w,l.y+l.w-l.x-l.z);
-      v=clamp(v/(min(abs(v.x),abs(v.y))+.09*hi+.001),-3.,3.);
-      vec3 along=(fetchAt(-v*.29)+fetchAt(v*.29))*.5;
-      return mix(c,along,.72);
-    }
+    ${edges}
     void main(){
       vec4 g=texture2D(lightMap,p);
       vec3 bloom=g.rgb*.36;

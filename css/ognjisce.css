@@ -56,3 +56,21 @@
   #groundLoot header small{font-size:13px}
 }
 @media(max-width:540px){.stock{grid-template-columns:1fr}#kits button{font-size:14px;padding:6px 3px}#kits{padding:6px}.three #groundLoot:not([hidden]){width:194px;bottom:27%;right:50px}}
+
+/* Keep diagnostics clear of the compass. */
+.three #frameStats{top:max(8px,env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;z-index:12;border-radius:4px}
+#graphicsPause:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;z-index:100;background:#131811e8;color:#ffe4a9;padding:10vw;text-align:center;font:23px Jelsa,Georgia,serif}
+.three #dialogue:has(#taleChoices){max-height:70vh;overflow-y:auto;overscroll-behavior:contain}
+.three #taleChoices+span{display:none}
+.three #taleChoices,.three .quest-jumps{display:flex;flex-wrap:wrap;gap:6px}
+.three #taleChoices button,.three .quest-jumps button{cursor:pointer;flex:1 1 auto;padding:7px 10px;border:1px solid #aa8550;border-radius:4px;background:#282c22;color:#ffe2a6;font:600 16px/1.2 'Alegreya Sans',serif;min-height:34px}
+.three #taleChoices button:last-child{flex-grow:0;background:#31271f;color:#e5ccab}
+.three :is(#taleChoices,.quest-jumps) button:is(:hover,:focus-visible){color:#fff3ca;border-color:#ffe7a4;background:#504322;outline:1px solid #ffdc92}
+.three .quest-jumps{padding:9px 0 5px}
+.three .quest-jumps button{font-size:15px;padding:5px 8px}
+.three #questIndex h3{scroll-margin-top:94px}
+.three #echoShelf{border-block:1px solid #98744299;padding:6px 0 14px;margin:12px 0 20px}
+.three #echoShelf details{padding:9px 4px;border-top:1px solid #aa80494a}
+.three #echoShelf summary{cursor:pointer;font:600 21px/1.25 Jelsa,Georgia,serif}
+.three #echoShelf small{display:block;font:italic 16px/1.3 Georgia,serif;margin:8px 0}
+@media(max-width:680px){.three #frameStats{top:auto;bottom:2px;font-size:12px;padding:2px 6px}.three #taleChoices button{font-size:15px}}

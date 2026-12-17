@@ -3,6 +3,54 @@ Dolina.scenery=function(K,G,L){
   const {model,add,shade,glow,pi}=K,{sin,cos,hypot}=Math;
   const gold=0xf6be58,ivory=0xffeed1,brown=0xad8154,oak=0x775538,moss=0x63833b,red=0x983937;
   const shapes={};
+  // Story objects share the same atlas and instanced geometry as the village.
+  shapes.salt=model(({b,s,pole})=>{
+    b('wood',oak,0,.17,0,1.14,.34,.72);
+    for(const i of [-1,1]){
+      s('plain',i<0?ivory:0xcfb88b,.26*i,.57,0,.29,.34,.3);
+      pole('plain',ivory,.26*i,.91,0,.13,.07,.17);
+      pole('wood',brown,.26*i,.87,0,.1,.1,.055)
+    }
+  });
+  shapes.pear=model(({s,line})=>{
+    line('bark',oak,[0,0,0],[.09,1.78,0],.145,.07);
+    for(let i=0;i<5;i++){
+      const a=i*2.4,x=.57*cos(a),z=.57*sin(a),h=1.35+i*.21;
+      line('bark',oak,[.05,h-.63,0],[x,h,z],.065,.024);
+      s('plain',i%2?moss:0x84a247,x,h,z,.56,.45,.53);
+      s('plain',gold,x*1.35,h-.35,z*1.35,.078,.115,.078)
+    }
+  });
+  shapes.mask=model(({s,b,line})=>{
+    s('stone',0x776b5a,0,.57,0,.89,.76,.53);
+    s('stone',0xb7aa96,0,1.12,0,.62,.79,.51);
+    for(const i of [-1,1]){
+      line('stone',0x584b41,[i*.1,1.22,.5],[i*.37,1.31,.39],.035);
+      line('stone',ivory,[i*.08,1.32,.5],[i*.42,1.44,.36],.053)
+    }
+    b('stone',0xcdb89e,0,1.12,.52,.13,.31,.12);
+    b('stone',oak,0,.83,.5,.25,.036,.048)
+  });
+  shapes.sealBook=model(({b,pole})=>{
+    pole('wood',oak,0,.48,0,.13,.24,.96);
+    b('wood',brown,0,.97,0,.98,.08,.68);
+    b('plain',ivory,0,1.04,0,.75,.05,.54);
+    b('plain',red,.21,1.07,.15,.058,.02,.43);
+    pole('plain',red,.21,1.1,.08,.095,.095,.05)
+  });
+  shapes.veil=model(({s,b})=>{
+    for(const i of [-1,0,1])s('stone',0x687780,i*.42,.29,0,.49,.59-.21*Math.abs(i),.39);
+    b('plain',ivory,0,.88,0,.38,.04,.57);
+    b('plain',ivory,0,.57,.29,.38,.66,.042);
+    b('plain',gold,0,.32,.32,.38,.037,.03)
+  });
+  shapes.horn=model(({line,b})=>{
+    for(const i of [-1,1])b('wood',oak,i*.35,.46,0,.11,.92,.16);
+    b('wood',brown,0,.74,0,1,.13,.2);
+    line('metal',gold,[-.6,1.18,0],[0,.91,0],.046,.125);
+    line('plain',ivory,[0,.91,0],[.45,1.08,0],.13,.24);
+    line('metal',gold,[.45,1.08,0],[.53,1.11,0],.26,.27)
+  });
   shapes.ledge=model(({b,pole,line})=>{
     for(const i of [-1,0,1]){
       pole('wood',brown,i*1.35,.53,1.21,.087,.07,1.32);

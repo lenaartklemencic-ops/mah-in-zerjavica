@@ -565,21 +565,17 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
         const cell=room.cells[j][i],x=m.x/32+i*dx,z=m.y/32+j*dz;
         const px=G.state.x/32,pz=G.state.y/32,mark=i*17+j*31+id.length;
         const segment=(u,v,a,len,k)=>{
-          if(hypot(u-px,v-pz)>13)return;
-          const rx=a?w*.78:len*.54,rz=a?len*.54:w*.78;
-          const here=occluded(u,v,rx,2.32,rz)||hypot(px-u,pz-v)<1.17;
-          if(here){
-            add(thickWalls,u,0,v,a,len+w,.49,w);add(coping,u,0,v,a,len+w,.52,w*1.19);return
-          }
-          add(crypt,u,0,v,a,len,.99,w,0xece5d8);
-          const side=(a?eye.x-u:eye.z-v)>0?1:-1;
+          // A permanent waist-high cutaway keeps the floor plan readable at every angle.
+          add(crypt,u,0,v,a,len,.55,w,0xece5d8);
+          add(coping,u,.68,v,a,len+w,.53,w*1.35);
+          const side=(mark+k)%2?1:-1;
           const r=a+(side<0?pi:0),sx=u+sin(r)*w*.67,sz=v+cos(r)*w*.67;
           if((mark+k)%5===0){
-            add(sconce,sx,0,sz,r);
-            add(glow,sx+sin(r)*.33,1.53,sz+cos(r)*.33,r,2.9+.22*sin(t*9+mark),2.71,1,hue);
+            add(sconce,sx,0,sz,r,.75,.57,.75);
+            add(glow,sx+sin(r)*.33,.89,sz+cos(r)*.33,r,1.55+.1*sin(t*9+mark),1.22,1,hue);
             add(glow,sx+sin(r)*.55,.061,sz+cos(r)*.55,r,2.49,2.47,1,0xffb76a,-pi/2)
-          }else if((mark+k)%4===0)add(ossuary,sx,0,sz,r,.91);
-          else if((mark+k)%3===0)add(rootWeb,sx,0,sz,r,1.24,1,1)
+          }else if((mark+k)%4===0)add(ossuary,sx,0,sz,r,.71,.54,.71);
+          else if((mark+k)%3===0)add(rootWeb,sx,0,sz,r,1.24,.55,1)
         };
         if(cell.w[0])segment(x+dx/2,z,0,dx,0);
         if(cell.w[3])segment(x,z+dz/2,pi/2,dz,2);
@@ -762,7 +758,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       if(see(u,v,4)&&!occluded(u,v,1.66,y+4.18,1.66)){
         houseParts(styles[1],{x:u,z:v,y,w:1.04,dye:0xffe6bc,lit:true});
         add(shade,u,y+.024,v,0,5.47,5.13,1);
-        for(const i of [-1,1])add(glow,u+i*.88,y+1.05,v+1.51,0,1.82,1.73,1,0xffcb79)
+        for(const i of [-1,1])add(glow,u+i*.88,y+1.05,v+1.51,0,1.65,1.02,1,0xffcb79)
       }
     }
     glassLight.value=day*(1.-dusk*.82)*(1.-.44*cloud);
@@ -789,10 +785,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       h.lit=sin(.73*x+z)>-.51||x===61;
       const far=!!G.state.ride;
       if(h.lit&&strength>.015){
-        const rad=w*strength*opacity*(1.93+.37*cloud);
+        const rad=w*strength*opacity*(1.76+.18*cloud);
         for(const side of [-1,1])for(const j of [-1,1]){
           const u=x+j*.894*w;
-          add(glow,u,y+w,z+side*1.41*w,0,rad,rad*1.17,1,0xffb661);
+          // Keep the luminous quad on its own facade and below the eaves.
+          if((eye.z-z)*side<1.34*w)continue;
+          add(glow,u,y+.99*w,z+side*1.39*w,0,rad,min(1.03*w,rad*.66),1,0xffb661);
           add(glow,u,y+.063,z+side*1.87*w,0,rad*1.63,rad*1.49,1,0xffa354,-pi/2)
         }
       }
@@ -805,9 +803,10 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       if(i!==3){
         add(K.fadeModel(porch,opacity),x,y-.055,z,0,w);
         if(i===0&&quality===2)add(K.fadeModel(straw,opacity),x,y-.055,z,0,w);
-        if(quality||d<169){
-          add(K.fadeModel(barrel,opacity),x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
-          if(x!==61)add(K.fadeModel(quality===2?logStack:smallStack,opacity),x-1.6*w,y-.087,z+.278*w,-pi/2,w)
+        if(quality||d<324){
+          const detail=opacity*(quality?1:1-K.ease(144,324,d));
+          add(K.fadeModel(barrel,detail),x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
+          if(x!==61)add(K.fadeModel(quality===2?logStack:smallStack,detail),x-1.6*w,y-.087,z+.278*w,-pi/2,w)
         }
       }
     }

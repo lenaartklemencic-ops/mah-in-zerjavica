@@ -166,6 +166,10 @@ Dolina.kit = function (scene) {
     put(shape,tmp.matrix,tint)
   }
   function put(shape,matrix,tint=0xffffff){
+    if(api.actorFade<.98){
+      if(api.actorFade<.08)return;
+      shape=fadeModel(shape,api.actorFade)
+    }
     for(const entry of shape){
       let b=batches.get(entry);
       if(!b){b={n:0,cap:0};batches.set(entry,b)}
@@ -219,5 +223,5 @@ Dolina.kit = function (scene) {
     for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
     for(const t of Object.values(maps))t.dispose()
   }
-  return {T,V,pi,sat,ease,rand,color,model,fadeModel,unshadowed,aerial,horizon,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
+  const api={actorFade:1,T,V,pi,sat,ease,rand,color,model,fadeModel,unshadowed,aerial,horizon,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade};return api
 };

@@ -29,7 +29,7 @@ Dolina.start=function(G){
   const names=['Varčno','Uravnoteženo','Visoko'];
   let choice=localStorage.getItem('mah-graphics')||'auto';
   const tiers=['eco','medium','high'];
-  if(!tiers.includes(choice)&&choice!=='fullhd')choice='auto';
+  if(!tiers.includes(choice)&&choice!=='fullhd'&&choice!=='native')choice='auto';
   const display=document.createElement('output');
   display.id='frameStats';display.hidden=true;display.setAttribute('aria-live','off');stage.append(display);
   let measure=localStorage.getItem('mah-measure')==='1',measuredAt=0,frames=0;
@@ -42,7 +42,7 @@ Dolina.start=function(G){
     display.textContent=Math.round(1000*frames/(now-measuredAt))+' FPS  ·  '+canvas.width+' × '+canvas.height;
     display.hidden=false;measuredAt=now;frames=0
   }
-  let quality=choice==='auto'||choice==='fullhd'?1:tiers.indexOf(choice);
+  let quality=choice==='auto'||choice==='fullhd'||choice==='native'?1:tiers.indexOf(choice);
   let frame=0,avg=23,scoreTime=0,renderAt=-1e6,levelAt=0,scale=1,screenW=0,screenH=0,res=0;
   function option(name,defaultValue,low,high){
     const stored=localStorage.getItem('mah-'+name);
@@ -76,7 +76,8 @@ Dolina.start=function(G){
     const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight;
     if(screenW===w&&screenH===h&&res===scale)return;
     screenW=w;screenH=h;res=scale;
-    const px=min(devicePixelRatio*(quality===2?1.18:1),Math.sqrt([460800,choice==='medium'?1474560:2073600,2520000][quality]/(w*h)))*scale;
+    const limit=min(renderer.capabilities.maxTextureSize,renderer.getContext().getParameter(renderer.getContext().MAX_RENDERBUFFER_SIZE));
+    const px=choice==='native'?min(devicePixelRatio,limit/max(w,h)):min(devicePixelRatio*(quality===2?1.18:1),Math.sqrt([460800,choice==='medium'?1474560:2073600,2520000][quality]/(w*h)))*scale;
     renderer.setSize(Math.round(w*px),Math.round(h*px),false);
     const d=min(devicePixelRatio,1.5);
     labels.width=w*d;labels.height=h*d;ctx.setTransform(d,0,0,d,0,0);
@@ -87,8 +88,8 @@ Dolina.start=function(G){
     if(choice!=='auto'||elapsed>2000||elapsed<1||now-levelAt<2400)return;
     avg=avg*.93+min(160,elapsed)*.07;scoreTime+=elapsed;
     if(scoreTime<2600)return;scoreTime=0;
-    if(avg>52&&quality>0)detail(0);
-    else if(avg>19.4&&scale>.72)scale=Math.max(.7,scale-.1);
+    if(avg>52&&quality>0&&scale<=.76)detail(0);
+    else if(avg>19.4&&scale>.76)scale=Math.max(.76,scale-.07);
     else if(avg>24&&quality>0){detail(quality-1);scale=.85}
     else if(avg<17.2&&scale<.999)scale=Math.min(1,scale+.05)
   }
@@ -96,7 +97,7 @@ Dolina.start=function(G){
   function circle(a){orbit=Math.atan2(sin(orbit+a),cos(orbit+a))}
   function settings(parent){
     const row=document.createElement('div');row.className='display-controls';
-    row.innerHTML='<label>Kakovost 3D<select aria-label="Kakovost 3D"><option value="auto">Samodejno</option>'+tiers.map((k,i)=>'<option value="'+k+'">'+names[i]+'</option>').join('')+'<option value="fullhd">Full HD</option></select></label><label>Prikaži FPS <input id="measureFrames" type="checkbox"></label><label>Zvok in glasba <input id="audioEnabled" type="checkbox"></label><label>Naklon kamere <input type="range" min="-8" max="50" id="cameraPitch"></label><label>Razdalja kamere <input type="range" min="3" max="10" step=".05" id="cameraRange"></label><a href="legacy.html">Odpri izvirno 2D igro</a>';
+    row.innerHTML='<label>Kakovost 3D<select aria-label="Kakovost 3D"><option value="auto">Samodejno</option>'+tiers.map((k,i)=>'<option value="'+k+'">'+names[i]+'</option>').join('')+'<option value="fullhd">Full HD</option><option value="native">'+(Dolina.i18n.en?'Native resolution':'Izvorna ločljivost')+'</option></select></label><label>Prikaži FPS <input id="measureFrames" type="checkbox"></label><label>Zvok in glasba <input id="audioEnabled" type="checkbox"></label><label>Naklon kamere <input type="range" min="-8" max="50" id="cameraPitch"></label><label>Razdalja kamere <input type="range" min="3" max="10" step=".05" id="cameraRange"></label><a href="legacy.html">Odpri izvirno 2D igro</a>';
     parent.querySelector('h3').after(row);
     const sound=$('audioEnabled'),slope=$('cameraPitch'),range=$('cameraRange');
     $('measureFrames').checked=measure;
@@ -107,7 +108,7 @@ Dolina.start=function(G){
     slope.oninput=()=>{pitch=+slope.value*pi/180;localStorage.setItem('mah-pitch',slope.value)};
     range.oninput=()=>{zoom=+range.value;localStorage.setItem('mah-zoom',range.value)};
     const sel=row.querySelector('select');sel.value=choice;
-    sel.onchange=()=>{choice=sel.value;localStorage.setItem('mah-graphics',choice);detail(choice==='auto'||choice==='fullhd'?1:tiers.indexOf(choice))}
+    sel.onchange=()=>{choice=sel.value;localStorage.setItem('mah-graphics',choice);detail(choice==='auto'||choice==='fullhd'||choice==='native'?1:tiers.indexOf(choice))}
   }
   const bagOpen=()=>body.classList.contains('bag-open');
   function toggleBag(){
@@ -139,8 +140,8 @@ Dolina.start=function(G){
   on(canvas,'pointerup',()=>{drag=null;storePitch()});
   on(canvas,'lostpointercapture',()=>{drag=null;storePitch()});
   on(window,'keyup',e=>{if(['ArrowUp','ArrowDown'].includes(e.key))storePitch()});
-  on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true});
-  on(canvas,'webglcontextrestored',()=>{lost=false});
+  on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;G.suspendRender(true)});
+  on(canvas,'webglcontextrestored',()=>{lost=false;screenW=0;shadowAt=-1e6;G.suspendRender(false)});
   $('continueBtn').textContent=sessionStorage.getItem('mah-save-current')?'Nadaljuj pot':'Začni pot';
   body.classList.add('three','at-menu');
   function reset(){plants.reset();orbit=0;flashes.length=0;lastScene='';first=true}
@@ -215,11 +216,11 @@ Dolina.start=function(G){
   let tracked;
   function questMark(o,x,y,z,d){
     const active=tracked?.id===o.id;
-    if(!G.lore.current(o.id)&&!active)return false;
+    if(!active&&(!G.lore.current(o.id)||d>3.1||G.state.quest<3))return false;
     if(d>8.6||!point(x,y,z)||!visibleLabel(x,y-.27,z))return false;
     const {x:u,y:v}=projected;
     ctx.save();ctx.translate(u,v+(reduce?0:3*sin(clock*2.7+x)));
-    const k=d<5?1:.79;ctx.scale(k,k);
+    const k=active?1:.74;ctx.scale(k,k);
     ctx.rotate(pi/4);ctx.fillStyle=active?'#743e22':'#193032';ctx.strokeStyle=active?'#ffe6a1':'#d6b77b';ctx.lineWidth=1.65;
     ctx.fillRect(-10,-10,20,20);ctx.strokeRect(-10,-10,20,20);
     ctx.rotate(-pi/4);ctx.fillStyle='#ffde8c';ctx.font='bold 19px Georgia';ctx.textAlign='center';ctx.fillText('!',0,6);ctx.restore();
@@ -409,7 +410,7 @@ Dolina.start=function(G){
     ctx.restore()
   }
   function draw(now,dt){
-    if(lost)throw Error('WebGL context lost');
+    if(lost)return;
     const g=G.state,menu=G.menu,x=g.x/32,z=g.y/32,changed=g.scene!==lastScene;
     const elapsed=now-renderAt;
     if(!changed&&menu===menuWasOpen&&screenW===stage.clientWidth&&screenH===stage.clientHeight){
@@ -446,9 +447,9 @@ Dolina.start=function(G){
       camera.fov+=(fov-camera.fov)*(changed||reduce?1:1-Math.exp(-dt*3.1));camera.updateProjectionMatrix()
     }
     const yaw=angle+drift+(flying?.105*ride.turn:0);
-    const elevation=ride?smoothPitch+.21+drift*.64-(flying?ride.climb*.089:0):maze?smoothPitch+.61:indoor?smoothPitch+.18:smoothPitch;
+    const elevation=ride?smoothPitch+.21+drift*.64-(flying?ride.climb*.089:0):maze?min(1.39,max(1.08,smoothPitch+.92)):indoor?smoothPitch+.18:smoothPitch;
     distance=zoom;
-    const length=ride?max(10,distance+6.6+cruise*1.52)-(ride.phase==='land'?ease(0,1.26,ride.t)*5.5:0):maze?max(5.8,distance):indoor?min(4.44,max(3.1,distance*.68)):distance;
+    const length=ride?max(10,distance+6.6+cruise*1.52)-(ride.phase==='land'?ease(0,1.26,ride.t)*5.5:0):maze?max(6.6,distance):indoor?min(4.44,max(3.1,distance*.68)):distance;
     const shake=G.shake&&g.settings.screenShake&&!reduce?G.shake*.004:0;
     const altitude=ride?ride.height:y;
     aimHeight+=(altitude-aimHeight)*(snap||ride||G.player.drop?1:1-Math.exp(-dt*15));
@@ -582,17 +583,26 @@ Dolina.start=function(G){
       for(const group of [G.npcs,G.enemies])for(const o of group){
         if(o.dead)continue;
         const u=o.x/32,v=o.y/32,d=hypot(u-x,v-z);
-        if(d>(ride||vista?16:[13,20,23][quality])||!see(u,v,.85))continue;
+        const limit=ride||vista?22:[17,23,27][quality];
+        if(d>limit||!see(u,v,1.45))continue;
+        K.actorFade=1-ease(limit-4,limit,d);
         const enemy=group===G.enemies,h=land.ground(u,v)+actor(o,false,enemy,clock,dt,false);
+        K.actorFade=1;
         if(menu||ride||partner||vista)continue;
         if(!enemy&&!vista&&!G.dialogue){
           const mark=questMark(o,u,h+.31,v,d);
           if(!mark&&G.target?.o===o&&d<1.78&&G.travelChoices>1)diamond(u,h+.35,v);
-          if((o.merchant&&d<7)||d<4.2&&(mark||o===G.target?.o||['bor','rok','usnjar'].includes(o.id)))caption(u,h+(mark?.68:.16),v,o.name,'#ffe8b7',15)
+          if((o.merchant&&d<4.2)||d<4.2&&(mark||o===G.target?.o||['bor','rok','usnjar'].includes(o.id)))caption(u,h+(mark?.68:.16),v,o.name,'#ffe8b7',15)
         }
         else if(enemy&&!o.passive&&d<8.5&&point(u,h+.13,v)&&visibleLabel(u,h,v)){
           const {x:a,y:b}=projected;ctx.fillStyle='#1f1815';ctx.fillRect(a-24,b,48,5);
           ctx.fillStyle='#c4553f';ctx.fillRect(a-23,b+1,46*sat(o.hp/o.max),3);
+          if(o.wind>0||o.opening>0){
+            const wind=o.wind>0;
+            ctx.fillStyle=wind?'#ff8148':'#a3ecd6';
+            ctx.fillRect(a-24,b+7,48*(wind?1-o.wind/o.prepare:o.opening/.66),3);
+            if(wind){ctx.font='bold 17px Georgia';ctx.fillText('!',a+29,b+8)}
+          }
           if(o===G.player.lock){
             ctx.lineWidth=2;ctx.strokeStyle='#ffdf86';ctx.strokeRect(a-26,b-2,52,9);
             ctx.fillStyle='#ffdf86';ctx.beginPath();ctx.moveTo(a-6,b-13);ctx.lineTo(a+6,b-13);ctx.lineTo(a,b-6);ctx.fill()
@@ -716,7 +726,7 @@ Dolina.start=function(G){
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat((g.xp-45*(g.level-1)**2)/(45*(2*g.level-1)))*100+'%'
     }
   }
-  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
+  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='native'?'Native':choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;display.remove();ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
   return {settings,centre,face,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}

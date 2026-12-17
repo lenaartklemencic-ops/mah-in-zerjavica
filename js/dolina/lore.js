@@ -12,6 +12,12 @@ Dolina.lore=function(G,ops){
   east.setup(G);
   const caches=east.caches(G);
   const places=[...path.places,...caches,
+    point('saltSack',"Tovor pod ponjavo",27,54.4,'salt'),
+    point('wildPear',"Senca pod hruško",23,76,'pear'),
+    point('alpineMask',"Obraz v skali",148,24,'mask'),
+    point('waxSeal',"Počeni sodni pečat",31,98,'sealBook'),
+    point('pledge',"Zaobljuba ob vodi",67,91,'veil'),
+    point('beacon',"Stražni ogenj",27,46,'horn'),
     ...Dolina.province.points.map(args=>({...point(...args),province:true})),
     ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',128,23,'goat'),
     point('flowerWest','Triglavska roža',121,24.7,'bloom'),point('flowerEast','Triglavska roža',134,17,'bloom'),
@@ -59,10 +65,57 @@ Dolina.lore=function(G,ops){
        ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
   ];
   steps.push(...Dolina.province.tales,path.dogStory);
+  // New scenes are adaptations. Field notes distinguish the sources from the game.
+  const echoes=[
+    {id:'krpan',name:'Martin Krpan',reward:32,skill:'woodcut',
+      source:"Fran Levstik · Martin Krpan z Vrha",
+      note:"Krpan tovori angleško sol. Na ozki poti pred cesarjevo kočijo dvigne kobilo s tovorom vred. Na Dunaju pozneje premaga Brdavsa.",
+      path:[['tine',"Obišči peka v Kresnikovem","Po sol je šel že včeraj. Na zahodni poti so kolesnice in sled kobile, ki sredi ceste kar izgine. Poišči ponjavo."],
+        ['saltSack',"Preveri sledi na zahodni poti","Na robu poti sta v snegu dve globoki stopinji. Krpan je nesel kobilo. Na ponjavi se še svetijo zrnca soli."],
+        ['tine',"Povej peku, kaj je bilo pod ponjavo","Sol za kruh, lipa za kij. Še dobro, da ni bilo obrnjeno! Tole je zate, še toplo."]],
+      quiz:["Sled podkov se nadaljuje za kočijo. Ob cesti pa le dva ogromna odtisa. Kaj se je zgodilo?","Kobila je preskočila kočijo","Krpan je dvignil kobilo",1,"Pri skoku bi bilo v snegu videti tudi podkve."]},
+    {id:'klepec',name:'Peter Klepec',reward:36,skill:'defence',
+      source:"Ljudska pripoved · dolina Čabranke",
+      note:"V eni od različic šibki pastir zasenči spečo vilo. Za dobroto mu podari moč, s katero lahko izruva celo drevo.",
+      path:[['meta',"Poišči pastirico južno od mesta","Pastirji so se norčevali iz Petra. Zdaj ga ni nikjer. Pod hruško leži dekle, sonce ji že žge obraz."],
+        ['wildPear',"Pomagaj dekletu pod hruško","Pod vejevjem se dekle prebudi in pokaže na drobnega pastirja. Peter poskusi dvigniti vejo in izpuli vso hruško."],
+        ['meta',"Vrni se na pašnik","Danes je Peter sam dvignil tram in popravil stajo. Nihče se mu ni smejal. Tudi on se ni nikomur."]],
+      quiz:["Dekle spi na soncu. Kaj bi storil Peter?","Spleti senco iz vej","Prebudi jo z rogom",0,"Oči si z dlanjo zakriva tudi v spanju."]},
+    {id:'ajdovska',name:"Ajdovska deklica",reward:54,skill:'spirit',
+      source:"Pripoved z Vršiča · Prisank",
+      note:"Ajdovska deklica je vodila popotnike in prerokovala. Ko je novorojencu napovedala, da bo ustrelil Zlatoroga, so jo sestre preklele. V steni Prisanka je ostal njen obraz.",
+      path:[['karavanar',"Poišči karavanarja v snegu","Nekoč nas je čez sneg vodila velikanka. Na zahodu v skali še vidiš njen obraz. Slišal boš, kaj je napovedala ob zibki."],
+        ['alpineMask',"Prisluhni kamnitemu obrazu","Otrok bo lovec. Krogla bo zadela Zlatoroga. Za to napoved so me sestre obsodile na kamen."],
+        ['karavanar',"Ponesi prerokbo čez prelaz","V megli še vedno iščem njene oči. Ko jih vidim, vem, da smo na pravi poti."]],
+      quiz:["V odmevu zazveni strel. Nad zibko zablisnejo zlati rogovi. Komu je namenjen?","Jelenu","Zlatorogu",1,"Na tej gori se beli gams pase med rožami."]},
+    {id:'veronika',name:"Veronika Deseniška",reward:45,skill:'spirit',
+      source:"Celjski grofje · zgodovinsko izročilo",
+      note:"Friderik II. Celjski se je poročil z Veroniko proti volji očeta Hermana II. Veroniko so obtožili čarovništva. Sodišče jo je oprostilo, a so jo pozneje utopili na Ojstrici.",
+      path:[['grobar',"Obišči grobarja pod Smlednikom","Med starimi prepisi sem našel sodbo. Pri ruševinah je odpadel pečat. Brez njega ljudje verjamejo le govoricam."],
+        ['waxSeal',"Sestavi pečat pri ruševinah","Vosek se prilega odtrganemu robu. V zadnji vrstici je jasno zapisano, da je bila Veronika oproščena."],
+        ['grobar',"Vrni prepis sodbe","Na kamen bom vklesal njeno ime. Obtožbo so si vsi zapomnili. Čas je, da si še sodbo."]],
+      quiz:["Na enem listu so očitki, na drugem podpis sodnika in besedi „brez krivde“. Kateri hrani razsodbo?","Podpisani list","Seznam očitkov",0,"Očitek še ni sodba. Poišči podpis."]},
+    {id:'savica',name:"Krst pri Savici",reward:42,skill:'spirit',
+      source:"France Prešeren · Krst pri Savici",
+      note:"Črtomir po porazu pri Ajdovskem gradcu spet sreča Bogomilo. V skrbi za njegovo življenje se je zaobljubila Bogu. Ob Savici sprejme krst, njuna pot na zemlji pa se loči.",
+      path:[['redovnica',"Poišči Milico na vzhodu","Poznaš pesem o Bogomili? Za življenje ljubega je obljubila svoje. Ob mlinu na zahodu voda še ponavlja njeno zaobljubo."],
+        ['pledge',"Prisluhni vodi pri mlinu","V šumu zaslišiš dve imeni. Črtomir poklekne h krstu, Bogomila pa ostane zvesta zaobljubi. Koraki se oddaljijo v dve smeri."],
+        ['redovnica',"Povej Milici, kako se pesem konča","Ko sem bila deklica, sem ob koncu vedno jokala. Danes prvič slišim, kako odločen je njen glas."]],
+      quiz:["V vrvici je vozel, ki spominja na obljubo. Kaj stori Bogomila?","Pretrga zaobljubo","Ostane zvesta zaobljubi",1,"Obljubo je dala, ko še ni vedela, ali je Črtomir živ."]},
+    {id:'iztok',name:"Pod svobodnim soncem",reward:40,skill:'combat',
+      source:"Fran Saleški Finžgar · Pod svobodnim soncem",
+      note:"V zgodovinskem romanu gre Svarunov sin Iztok v Bizanc. Spoznava vojaško znanje svojih nasprotnikov, da bi z njim pomagal svojemu ljudstvu.",
+      path:[['vid',"Govori s stražarjem pri zahodnih vratih","Iztok se je v Bizancu učil, kako se borijo njegovi nasprotniki. Na straži zahodno od tod smo pustili njegov nauk za novince."],
+        ['beacon',"Razberi znamenje straže","Počakaš, da se vrsta odpre, in zatrobiš. Po dolini se razleže en sam odgovor. Vsi so te slišali."],
+        ['vid',"Poročaj stražarju","Ko sovražnik zamahne, se umakni. Ko zgreši, za trenutek ostane brez obrambe. Takrat udari."]],
+      quiz:["Vojak zamahne proti tebi. Kdaj bo najbolj ranljiv?","Ko po zamahu zgreši","Ko dvigne ščit",0,"Poglej, kam ga po udarcu potegne teža meča."]}
+
+  ];
+  steps.push(...echoes);
   const chapters=[['Tri barve prepira',0,9],['Srebrni glas Zlatoroga',9,13],['Velesova senca',13,16],['Perunov ukradeni grom',16,20],['Nevesta iz globine',20,25]];
   const progress=q=>G.state.tales?.[q.id]||0;
   const now=q=>q.path[progress(q)];
-  const current=id=>steps.find(q=>now(q)?.[0]===id);
+  const current=id=>steps.find(q=>q.id===G.state.track&&now(q)?.[0]===id)||steps.find(q=>now(q)?.[0]===id);
   const known=id=>index.get(id);
   const selected=()=>steps.find(q=>q.id===G.state.track&&now(q));
   function focus(main){
@@ -90,11 +143,24 @@ Dolina.lore=function(G,ops){
       const v=G.loot.find(a=>!a.taken&&a.item==='scrap')||G.enemies.find(a=>a.type==='goblin'&&!a.dead);
       if(v)return {x:v.x,y:v.y,label:'Zberi goblinske zaponke'}
     }
+    if(s.quest===5&&s.truce==='loaf')return {...main,label:"Pri kolu · boj ali premirje"};
+    if(s.quest===6){
+      const boss=G.enemies.find(e=>e.id==='boglug'&&!e.dead);
+      if(boss)return {...main,x:boss.x,y:boss.y}
+    }
+    if(s.quest===7)return {...main,id:'mira',label:"Vrni se k Miroslavi"};
     return {...main,id:ids[s.quest]}
   }
   let cached=null;
-  function advance(q){
+  function advance(q,solved=false){
     const s=G.state,[id,goal,line]=now(q),o=known(id);
+    if(q.quiz&&progress(q)===1&&!solved){
+      ops.ask(q,choice=>{
+        if(choice===q.quiz[3])advance(q,true);
+        else{GameAudio.play('paper');speak(o.name,[q.quiz[4]])}
+      });
+      return
+    }
     speak(id==='matjazCave'?'Kralj Matjaž':o.name,[line],()=>{
       const k=progress(q)+1;s.tales[q.id]=k;s.track=q.id;
       if(id==='oak')ops.weather('storm',19);
@@ -105,11 +171,11 @@ Dolina.lore=function(G,ops){
         s.inventory.coin+=q.reward;s.track=null;
         if(q.id==='lumi')GameAudio.play('lumi');
         if(q.id==='glade')s.blessing=true;
-        if(q.id==='king')s.inventory.bread+=2;
+        if(q.id==='king'||q.id==='krpan')s.inventory.bread+=2;
         if(q.id==='eagle')s.inventory.herbStew=(s.inventory.herbStew||0)+2;
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
-        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='lumi'?' · Lumi te spremlja in ti pomaga v boju':q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
+        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='lumi'?' · Lumi te spremlja in ti pomaga v boju':q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'||q.id==='krpan'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
         $('questReward').classList.remove('hidden')
       }else notify(now(q)[1]);
       updateUI();save()
@@ -117,6 +183,8 @@ Dolina.lore=function(G,ops){
   }
   function hint(q){
     const s=G.state;
+    if(s.scene==='world'&&G.player.lock&&!G.dialogue)
+      return Dolina.i18n.en?'Orange · Dodge   /   Mint · Counter':'Oranžna · Umik   /   Zelena · Protinapad';
     if(s.scene===path.room.id)return 'Pri skrinji, postelji ali ognju pritisni '+Dolina.journey.name('e');
     if(s.scene==='kresnikInn'||known(s.scene)?.inn)return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
     if(room()){
@@ -126,6 +194,7 @@ Dolina.lore=function(G,ops){
     }
     if(known(s.scene)?.cellar)return Dolina.journey.name('e')+' pri stopnicah · Razišči labirint v kleti';
     const key=Dolina.journey.name;
+    if(!s.track&&s.quest===5&&s.truce==='loaf')return "Pri kolu · boj ali premirje";
     if(!s.track&&s.quest===0)return 'Do Miroslave · '+key('e')+' za pogovor';
     if(!s.track&&[3,14,21].includes(s.quest)&&!G.player.tool){
       const k=s.quest===21?s.inventory.wood<3?'5':null:s.quest===3?s.inventory.berry>=5&&s.inventory.ore<3?'4':null:s.inventory.ore<5?'4':null;
@@ -135,10 +204,19 @@ Dolina.lore=function(G,ops){
   }
   function journal(){
     const s=G.state,active=selected();
+    const shelf=$('echoShelf');
+    if(shelf){
+      const ids=echoes.filter(q=>!now(q)),signature=ids.map(q=>q.id).join('-');
+      if(shelf.dataset.read!==signature){
+        shelf.dataset.read=signature;
+        shelf.innerHTML='<h3>'+"Zgodbe ob ognju"+' · '+ids.length+'/6</h3><p>'+"V zavihku Naloge izberi zgodbo. Po koncu tu preberi, od kod izvira. Prizori v dolini so priredbe."+'</p>'+ids.map(q=>'<details><summary>'+q.name+'</summary><small>'+q.source+'</small><p>'+q.note+'</p></details>').join('')
+      }
+    }
     const row=(id,title,sub,done,chosen,disabled=false)=>'<button data-track="'+id+'" class="story-row'+(chosen?' chosen':'')+'" '+(disabled||done?'disabled':'')+'><i>'+(done?'✓':chosen?'◆':disabled?'◇':'✦')+'</i><span>'+title+'<small>'+sub+'</small></span></button>';
-    $('questIndex').innerHTML=(s.quest<3?'<div class="firstSteps"><strong>Prvi koraki</strong><p>Začni pri Miroslavi. Sledi zlatemu rombu in se pogovori z obema goblinskima vodjema. Surovine boš potreboval pozneje.</p><p>Za spremljevalca izberi »Po sledeh v blatu«. Lintverna lahko na prostem že pokličeš s tipko '+Dolina.journey.name('q')+'.</p></div>':'')+'<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
-      '<h3>Pripovedke doline</h3>'+steps.map(q=>row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
-      path.plotJournal(row)+'<h3>Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
+    const shortcuts='<nav class="quest-jumps">'+(Dolina.i18n.en?['Main','Side quests','Six tales','Places']:['Glavna pot','Pripovedke','Šest zgodb','Kraji']).map((name,i)=>'<button data-chapter="'+i+'">'+name+'</button>').join('')+'</nav>';
+    $('questIndex').innerHTML=shortcuts+(s.quest<3?'<div class="firstSteps"><strong>Prvi koraki</strong><p>Začni pri Miroslavi. Sledi zlatemu rombu in se pogovori z obema goblinskima vodjema. Surovine boš potreboval pozneje.</p><p>Za spremljevalca izberi »Po sledeh v blatu«. Lintverna lahko na prostem že pokličeš s tipko '+Dolina.journey.name('q')+'.</p></div>':'')+'<h3 id="chapter0">Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
+      '<h3 id="chapter1">Pripovedke doline</h3>'+steps.map(q=>(q===echoes[0]?'<h3 id="chapter2">'+(Dolina.i18n.en?'Tales by the fire':'Zgodbe ob ognju')+'</h3>':'')+row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
+      path.plotJournal(row)+'<h3 id="chapter3">Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
       row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
       '<h3>Čez gorovje</h3>'+['aerie','crown','castle','vilenica','trollMine','ajdTomb'].map(id=>row(id,known(id).name,({aerie:'Orlov vrh · pot iz Podorlice',crown:'Zvezdograd · tržnica',castle:'Blejski grad · pristop s severa',vilenica:'Pesem kristalov',trollMine:'Skoki nad lavo',ajdTomb:'Tri ugasla ognjišča'})[id],false,s.track===id)).join('')+
@@ -146,6 +224,13 @@ Dolina.lore=function(G,ops){
       '<h3>Krčme in mlini</h3>'+east.pins.filter(o=>o.id!=='crown').map(o=>row(o.id,o.name,o.kind==='mill'?'Mlin ob reki':'Hrana, pijača in remi',false,s.track===o.id)).join('')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
     if(!s.track&&s.quest<25)$('objectives').innerHTML=$('objectives').innerHTML.replace(/\bMiro\b/g,'Miroslavo').replace(/\bMiri\b/g,'Miroslavi');
+    if(!s.track&&s.quest===7&&s.truce){
+      $('questText').textContent=s.truce==='peace'?"Boglug je sprejel hlebec. Voz z moko je že na poti v vas.":"Boglug je premagan. Pot v vas je prosta."
+    }
+    if(!s.track&&s.quest===5&&s.truce==='loaf'){
+      $('questText').textContent="Boglug sledi vonju kruha. Obesi prapor in se spopadi z njim ali pa mu ponudi Črnomirov hlebec.";
+      $('objectives').textContent=Dolina.journey.name('e')+' · '+"Boj z Boglugom"+'    '+Dolina.journey.name('1')+' · '+"Ponudi hlebec"
+    }
     if(s.track||s.quest===25){
       const f=focus(ops.main());
       $('questTitle').textContent=active?.name||known(s.track)?.name||'Pripovedke doline';
@@ -156,6 +241,8 @@ Dolina.lore=function(G,ops){
     $('pinText').textContent=hint(focus(ops.main()))
   }
   $('questIndex').onclick=e=>{
+    const jump=e.target.closest('[data-chapter]');
+    if(jump){$('chapter'+jump.dataset.chapter).scrollIntoView({block:'start'});return}
     const b=e.target.closest('[data-track]');if(!b||b.disabled)return;
     const s=G.state;s.track=b.dataset.track==='main'||s.track===b.dataset.track?null:b.dataset.track;
     updateUI();save();ops.closeBag();notify('Slediš cilju · '+focus(ops.main()).label)

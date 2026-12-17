@@ -800,7 +800,7 @@ Dolina.grove = function(K,G,L){
         return {o,u,v,h:L.ground(u,v),yaw:dice()*pi,size:.76+dice()*.63,conifer:dice()<(v<32?.85:.46),tone:trunkTints[floor(dice()*6)]}
       })
     }
-    trees=all.filter(t=>(t.u-x)**2+(t.v-z)**2<(dist+17)**2)
+    trees=all.filter(t=>(t.u-x)**2+(t.v-z)**2<(dist+24)**2)
   }
   const {WH,WW}=G;
   const winter=Dolina.winterTrees(K,fan);
@@ -894,7 +894,7 @@ Dolina.grove = function(K,G,L){
         const fadeOut=1-K.ease(81,324,d);
         add(shafts,u,h,v,0,size,(conifer?4.63:3.85)*size,(tree.alpha??1)*fadeOut)
       }
-      if(!see(u,v,3.7))continue;
+      if(!see(u,v,5.6))continue;
       if(o.type==='tree'){
         // Cull the crown, trunk, undergrowth and contact shadow together.
         if(o.snag||o.frost){
@@ -917,12 +917,16 @@ Dolina.grove = function(K,G,L){
         const near=tree.near=d<(tree.near?324:256);
         const mesh=near||air||!quality?crown:K.unshadowed(crown);
         add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,conifer?0xb5c4aa:tone,0,o.bump*.055||0);
-        if(near&&size>1.08&&quality&&!air)add(K.fadeModel(shrub,alpha),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
+        if(d<324&&size>1.08&&quality&&!air)add(K.fadeModel(shrub,alpha*(1-K.ease(144,324,d))),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near&&alpha>.6)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
-      }else if(d<(o.type==='flower'&&day<.66?25:air?16:[10,14,18][quality])**2){
-        if(o.type==='rock'&&occluded(u,v,.58*size,h+.92*size))continue;
-        if(o.type==='flower'&&day<.93)add(aura,u,h,v,yaw,size*1.27,size*1.22,size*1.27);
-        add(o.type==='rock'?ore:picks[o.type],u,h,v,yaw,size, size,size,0xffffff,0,o.bump*.14);
+      }else{
+        const limit=air?21:o.type==='flower'?25:o.type==='rock'?[17,22,25][quality]:[12,16,20][quality];
+        if(d>=limit*limit)continue;
+        const alpha=(1-K.ease((limit-5)**2,limit*limit,d))*fade(tree,o.type==='rock'&&occluded(u,v,.58*size,h+.92*size));
+        if(alpha<.08)continue;
+        const light=alpha*(1-K.ease(.5,.93,day));
+        if(o.type==='flower'&&light>.07)add(K.fadeModel(aura,light),u,h,v,yaw,size*1.27,size*1.22,size*1.27);
+        add(K.fadeModel(o.type==='rock'?ore:picks[o.type],alpha),u,h,v,yaw,size,size,size,0xffffff,0,o.bump*.14);
         if(d<120)add(shade,u,h,v,0,1.38,1.38,1)
       }
     }
@@ -936,8 +940,8 @@ Dolina.grove = function(K,G,L){
         if(d>cut*cut||!see(u,vz,1))continue;
         const a=v[k+3],s=v[k+4],type=v[k+5],h=v[k+1],amp=min(1,(cut-Math.sqrt(d))*.75);
         if(type<0)add(stone,u,h+.025,vz,a,.38*s,.33*s*amp,.34*s);
-        else if(type===4&&d<81&&quality)add(fern,u,h,vz,a,s,s*amp,s);
-        else add(flora[type===4?0:type===0&&d>36?3:type],u,h,vz,a,s,s*amp,s,d<16?0xd6cf99:0xc3c493)
+        else if(type===4&&quality)add(fern,u,h,vz,a,s,s*amp,s);
+        else add(flora[type===4?0:type],u,h,vz,a,s,s*amp,s,0xcbd198)
       }
     }
   }

@@ -35,7 +35,7 @@ Dolina.travel=function(G,ops){
     // Search outwards from just below the saddle. No landing in water, on roofs or inside a fight.
     for(let i=0;i<=(G.waterTile(Math.floor(s.x/T),Math.floor(s.y/T))?2:9);i++)for(let j=0;j<(i?16:1);j++){
       const a=s.dir+PI*j/8,x=s.x+i*16*cos(a),y=s.y+i*16*sin(a);
-      if(G.waterTile(Math.floor(x/T),Math.floor(y/T))||blocked(x,y,13))continue;
+      if(G.waterTile(Math.floor(x/T),Math.floor(y/T))||blocked(x,y,13)||G.npcs.some(n=>hypot(n.x-x,n.y-y)<31))continue;
       if(G.enemies.some(e=>!e.dead&&!e.passive&&hypot(e.x-x,e.y-y)<65))continue;
       if(![0,1.57,3.14,4.71].some(b=>blocked(x+21*cos(b),y+21*sin(b))))return {x,y}
     }
@@ -145,7 +145,7 @@ Dolina.travel=function(G,ops){
     if(!foe&&!G.player.attack&&!keys.f&&!keys.primary)for(const o of resources(s.x,s.y))if(!s.harvested[o.id]&&(!['tree','rock'].includes(o.type)||G.player.tool===o.type))
       candidate(o,'resource',({rock:'Koplji rudo',tree:'Posekaj drevo',mushroom:'Poberi gobo',flower:'Naberi mesečnico',berry:'Naberi jagode'})[o.type],G.player.tool===o.type?19:0);
     for(const o of G.loot)if(!o.taken&&o.scene==='world')candidate(o,'loot','Poberi · '+G.items[o.item].name+' ×'+o.n,360-100*a.category(o.item),58);
-    candidate(G.standard,'standard','Uporabi Zborni kol',4);
+    candidate(G.standard,'standard','Uporabi Zborni kol',s.quest===5?120:4);
     candidate(G.perunShrine,'perun','Dotakni se Perunovega oltarja',4);
     candidate(G.riverAltar,'river','Položi daritev v reko',4);
     next.sort((a,b)=>a.score-b.score);
@@ -187,11 +187,12 @@ Dolina.travel=function(G,ops){
         const fx=G.player.vx||0,fy=G.player.vy||0;
         const ahead=rx*fx+ry*fy,side=ry*fx-rx*fy;
         // Move off the line of travel early. Keep the chosen side until clear.
-        if(dist<22||((keys.w||keys.s||keys.a||keys.d)&&ahead>0&&abs(side)<32)){
+        if(dist<23||((keys.w||keys.s||keys.a||keys.d)&&ahead>0&&abs(side)<32)){
           if(!a.side)a.side=side<0?-1:1;
           const step=min(103*dt,max(1,34-abs(side)));
           for(const k of [a.side,-a.side,0]){
-            const x=n.x+step*(k?-fy*k:fx),y=n.y+step*(k?fx*k:fy);
+            const push=dist<23,dir=Math.atan2(ry,rx)+(k===0?0:k*.73);
+            const x=n.x+step*(push?cos(dir):k?-fy*k:fx),y=n.y+step*(push?sin(dir):k?fx*k:fy);
             if(hypot(x-n.homeX,y-n.homeY)>(n.merchant?29:110)||G.bridgeRoad(x/T,y/T)||ops.blocked(x,y,9)||G.npcs.some(o=>o!==n&&(x-o.x)**2+(y-o.y)**2<23**2))continue;
             n.x=x;n.y=y;a.side=k;a.wait=.44;a.walk=0;break
           }
@@ -204,7 +205,7 @@ Dolina.travel=function(G,ops){
         const back=hypot(n.x-n.homeX,n.y-n.homeY);
         if(back>.5&&dist>69){
           const k=min(1,dt*34/back),x=n.x+(n.homeX-n.x)*k,y=n.y+(n.homeY-n.y)*k;
-          if(!ops.blocked(x,y,8)){n.x=x;n.y=y}
+          if(hypot(x-s.x,y-s.y)>31&&!ops.blocked(x,y,8)){n.x=x;n.y=y}
         }
         continue
       }

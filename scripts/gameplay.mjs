@@ -21,7 +21,7 @@ const setup=async(page,webgl=true,entry=url)=>{
     }
   },webgl);
   await page.route('**/js/game.js',route=>route.fulfill({contentType:'application/javascript',body:
-    src.replace('load();buildWorld();', 'window.test={game,indexResource,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,update,updateUI,startNew};load();buildWorld();')
+    src.replace('load();buildWorld();', 'window.test={game,indexResource,endDialogue(){dialogue=null},get view(){return view},saveSlot,loadSlot,nearest,interact,applyAction,solidAt,mazeReachable,attackHit,kill,setWeather,shops,save,updatePlayer,updateEnemies,update,updateUI,startNew};load();buildWorld();')
   }));
   await page.goto(entry);
   await page.waitForSelector('#mainMenu:not(.hidden)',{timeout:45000});
@@ -37,7 +37,7 @@ try{
     const {x,y}=game.state,frames=[];
     let now=performance.now();
     const float=!!document.getElementById('valley').getContext('webgl2').getExtension('EXT_color_buffer_float');
-    for(const [mode,u,v] of [['high',53,49],['high',17,57],['medium',17,57],['eco',17,57]]){
+    for(const [mode,u,v] of [['high',53,49],['high',17,57],['medium',17,57],['native',17,57],['eco',17,57]]){
       if(sel.value!==mode){sel.value=mode;sel.dispatchEvent(new Event('change'))}
       game.state.x=u*32;game.state.y=v*32;
       view.draw(now+=200,.016);
@@ -46,9 +46,10 @@ try{
     game.state.x=x;game.state.y=y;
     return {frames,float}
   });
-  assert.deepEqual(tiers.frames.map(f=>f.reflections),[true,false,false,false]);
-  assert.deepEqual(tiers.frames.map(f=>f.hdr),[tiers.float,tiers.float,false,false]);
-  assert.deepEqual(tiers.frames.map(f=>f.quality),['Visoko','Visoko','Uravnoteženo','Varčno']);
+  assert.deepEqual(tiers.frames.map(f=>f.reflections),[true,false,false,false,false]);
+  assert.deepEqual(tiers.frames.map(f=>f.hdr),[tiers.float,tiers.float,false,false,false]);
+  assert.deepEqual(tiers.frames.map(f=>f.quality),['Visoko','Visoko','Uravnoteženo','Native','Varčno']);
+  assert.deepEqual(tiers.frames[3].size,await p.evaluate(()=>{const stage=document.getElementById('stage');return [stage.clientWidth,stage.clientHeight].map(x=>Math.round(x*devicePixelRatio))}));
   assert(tiers.frames.every(f=>f.triangles>100));
   console.log('PASS quality changes, optional HDR and water reflections');
   await p.click('#panelClose');
@@ -173,7 +174,7 @@ try{
     const wasHp=s.hp;
     Object.assign(enemy,{x:s.x+29,y:s.y,passive:false,attack:0,speed:0});p.invuln=0;
     test.update(.01);test.update(.01);
-    check(p.lock===enemy&&Math.abs(s.dir)<.06,'lock on attack');
+    check(p.lock===enemy&&Math.abs(s.dir)<.06&&enemy.wind>0&&s.hp===wasHp,'lock before impact');
     const beforeWait=enemy.hp;
     for(let i=0;i<96;i++)test.update(.01);
     check(p.lock===enemy&&enemy.hp===beforeWait,'no automatic damage while locked');
@@ -259,7 +260,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),29+await p.evaluate(()=>test.game.lore.steps.length));
+  assert.equal(await p.locator('#questIndex .story-row').count(),38+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -282,7 +283,13 @@ try{
       throw Error('Cannot interact with '+(kind||o.id)+' at '+o.x/32+','+o.y/32)
     }
     function finish(){
-      for(let j=0;G.dialogue&&j<12;j++)t.interact();
+      for(let j=0;G.dialogue&&j<12;j++){
+        if(G.dialogue.riddle){
+          const q=G.lore.steps.find(q=>q.id===S().track);
+          ok(q?.quiz&&S().tales[q.id]===1,'unexpected story question');
+          G.dialogue.riddle(q.quiz[3])
+        }else t.interact()
+      }
       ok(!G.dialogue,'dialogue still open');
       if(!$('questReward').classList.contains('hidden'))$('rewardBtn').click()
     }
@@ -499,8 +506,11 @@ try{
       }
       $('closeShop').click()
     }
-    talk('mira',1);talk('grub',2);talk('nib',3);
-    gather('berry',5);gather('rock',3);talk('mira',5);
+    talk('mira',1);talk('grub',2);talk('nib',5);ok(S().inventory.banner===1&&S().truce==='loaf','banner and peace offering');
+    t.saveSlot(1);
+    approach(G.standard,'standard');$('quickFood').click();finish();
+    ok(S().quest===7&&S().truce==='peace'&&!G.enemies.some(e=>e.id==='boglug'),'peaceful ending');
+    t.loadSlot(1);ok(S().truce==='loaf','restore choice');
     use(G.standard,'standard');slay('boglug',7);talk('mira',9);
     talk('lada',10);gather('flower',6);
     use(G.portals.find(o=>o.id==='velesCave'));const cave=G.lore.room();warp(cave.goal.x,cave.goal.y);t.interact();finish();
@@ -529,6 +539,11 @@ try{
     ok(!G.loot.some(o=>o.item==='lesnikHeart')&&S().quest===25,'duplicate relic or lost quest');
     for(const tale of G.lore.steps)for(const [idx,[id]] of tale.path.entries()){
       const o=G.lore.known(id);ok(o,'missing '+id);
+      if(idx===1&&tale.quiz){
+        approach(o);t.interact();ok(G.dialogue?.riddle,'missing choice');
+        G.dialogue.riddle(1-tale.quiz[3]);finish();
+        ok(S().tales[tale.id]===1,'retry question')
+      }
       use(o);
       if(id==='matjazCave'){
         const room=G.lore.room();
@@ -605,7 +620,7 @@ try{
     S().inventory=inventory;t.updateUI();t.save();
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length,damage.join('/')]
   });
-  console.log('PASS 34 mazes, 3 trials, 12 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 34 mazes, 3 trials, 18 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);
