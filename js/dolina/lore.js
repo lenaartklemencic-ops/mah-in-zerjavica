@@ -8,15 +8,17 @@ Dolina.lore=function(G,ops){
     {...point('jelova','Jelova pečina',11,38,'ledge'),focus:[17,52]},
     {...point('vrana','Vranji vrh',41,35,'ledge'),focus:[44,53]}
   ];
-  const path=G.adventure;
-  const places=[...path.places,
+  const path=G.adventure,east=Dolina.east;
+  east.setup(G);
+  const caches=east.caches(G);
+  const places=[...path.places,...caches,
     ...Dolina.province.points.map(args=>({...point(...args),province:true})),
     ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',128,23,'goat'),
     point('flowerWest','Triglavska roža',121,24.7,'bloom'),point('flowerEast','Triglavska roža',134,17,'bloom'),
     point('spindle','Mokro vreteno',61,72,'thread'),point('loom','Statve ob potoku',65,94,'loom'),
     point('oak','Perunov hrast',32,33,'oak'),point('serpent','Velesov kamen',50,39,'snake'),
     point('birch','Brezov mlaj',18.5,53,'birch'),
-    point('aerie','Orlovo gnezdo',100,10.6,'aerie'),
+    point('aerie','Orlovo gnezdo',300,61,'aerie'),
     point('seal','Kraljevo znamenje',89,11.38,'seal'),
     ...Dolina.wilds.finds.map(([id,name,x,z,reward])=>({...point(id,name,x,z,id),reward}))
   ];
@@ -51,7 +53,7 @@ Dolina.lore=function(G,ops){
        ['serpent','Sledi luski do rečnega kamna','Pod skalo se zasveti kačje oko. Glas iz globine te prosi, naj vrneš kapljo na goro.'],
        ['vrana','Odnesi kapljo na Vranji vrh','Ko kaplja zadene kamen, po dolini zadiši po dežju. S hrasta odpade ožgana veja in pokaže zelen poganjek.']]},
     {id:'eagle',name:'Orlovo gnezdo',reward:58,skill:'spirit',
-     path:[['planina','Poišči planšarico Zalo v Matjaževem','Odkar je plaz zasul kraljevo znamenje, se moje ovce izgubljajo v megli. Na skalnem zobu vzhodno od jame poišči orlovo pero.'],
+     path:[['planina','Poišči planšarico Zalo v Matjaževem','Odkar je plaz zasul kraljevo znamenje, se moje ovce izgubljajo v megli. Poleti z Lintvernom na vzhod do Podorlice. Od tam se po grebenu vzpni do gnezda.'],
        ['aerie','Poišči pero na Orlovem vrhu','Med vejami leži srebrno pero. Ko ga dvigneš, orel razpre krila in zakroži nad vhodom v jamo.'],
        ['seal','Položi pero na znamenje ob Matjaževi jami','S peresom ometeš sneg. V skali zažari sonce in globoko pod goro trikrat udari po mizi. Z doline ti odgovori zvonec.'],
        ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
@@ -116,22 +118,31 @@ Dolina.lore=function(G,ops){
   function hint(q){
     const s=G.state;
     if(s.scene===path.room.id)return 'Pri skrinji, postelji ali ognju pritisni '+Dolina.journey.name('e');
-    if(s.scene==='kresnikInn')return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
+    if(s.scene==='kresnikInn'||known(s.scene)?.inn)return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
     if(room()){
+      if(room().mode)return trialHint(room());
       if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
       return (s.scene==='matjazCave'?'Poišči spečega kralja':'Poišči zaklad')+' · M za prehojeno pot'
     }
     if(known(s.scene)?.cellar)return Dolina.journey.name('e')+' pri stopnicah · Razišči labirint v kleti';
+    const key=Dolina.journey.name;
+    if(!s.track&&s.quest===0)return 'Do Miroslave · '+key('e')+' za pogovor';
+    if(!s.track&&[3,14,21].includes(s.quest)&&!G.player.tool){
+      const k=s.quest===21?s.inventory.wood<3?'5':null:s.quest===3?s.inventory.berry>=5&&s.inventory.ore<3?'4':null:s.inventory.ore<5?'4':null;
+      if(k)return q.label+' · '+key(k)+' + '+key('e')
+    }
     return q.label
   }
   function journal(){
     const s=G.state,active=selected();
     const row=(id,title,sub,done,chosen,disabled=false)=>'<button data-track="'+id+'" class="story-row'+(chosen?' chosen':'')+'" '+(disabled||done?'disabled':'')+'><i>'+(done?'✓':chosen?'◆':disabled?'◇':'✦')+'</i><span>'+title+'<small>'+sub+'</small></span></button>';
-    $('questIndex').innerHTML='<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
+    $('questIndex').innerHTML=(s.quest<3?'<div class="firstSteps"><strong>Prvi koraki</strong><p>Začni pri Miroslavi. Sledi zlatemu rombu in se pogovori z obema goblinskima vodjema. Surovine boš potreboval pozneje.</p><p>Za spremljevalca izberi »Po sledeh v blatu«. Lintverna lahko na prostem že pokličeš s tipko '+Dolina.journey.name('q')+'.</p></div>':'')+'<h3>Glavna pot</h3>'+chapters.map(([name,start,end])=>row('main',name,s.quest>=end?'Opravljeno':s.quest<start?'Nadaljuj glavno pot':ops.main().label,s.quest>=end,!s.track&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
       '<h3>Pripovedke doline</h3>'+steps.map(q=>row(q.id,q.name,now(q)?now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
       path.plotJournal(row)+'<h3>Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
       row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
+      '<h3>Čez gorovje</h3>'+['aerie','crown','castle','vilenica','trollMine','ajdTomb'].map(id=>row(id,known(id).name,({aerie:'Orlov vrh · pot iz Podorlice',crown:'Zvezdograd · tržnica',castle:'Blejski grad · pristop s severa',vilenica:'Pesem kristalov',trollMine:'Skoki nad lavo',ajdTomb:'Tri ugasla ognjišča'})[id],false,s.track===id)).join('')+
+      '<h3>Krčme in mlini</h3>'+east.pins.filter(o=>o.id!=='crown').map(o=>row(o.id,o.name,o.kind==='mill'?'Mlin ob reki':'Hrana, pijača in remi',false,s.track===o.id)).join('')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
     if(!s.track&&s.quest<25)$('objectives').innerHTML=$('objectives').innerHTML.replace(/\bMiro\b/g,'Miroslavo').replace(/\bMiri\b/g,'Miroslavi');
     if(s.track||s.quest===25){
@@ -158,7 +169,7 @@ Dolina.lore=function(G,ops){
   const mazes={shadowMaze:{cells:G.mazeCells,start:mazeCenter(...MAZE.start),goal:mazeCenter(...MAZE.goal)}};
   // A cellar is a child scene. Its exit returns to the stairs and preserves the street coordinates.
   const stairs=point('steps','Stopnice v labirint',13,12.6,'steps');
-  const cellars=portals.filter(o=>o.home||o.id==='miraHouse').map(o=>{
+  const cellars=portals.filter(o=>o.home&&!o.extension||o.id==='miraHouse').map(o=>{
     o.cellar='klet-'+o.id;
     index.set(o.cellar,{id:o.cellar,name:'Klet · '+o.name,parent:o.id});
     return o.cellar
@@ -183,14 +194,65 @@ Dolina.lore=function(G,ops){
     const k=w.findIndex(Boolean),dx=[0,1,0,-1][k],dz=[-1,0,1,0][k];
     m.prop={x:x/T+.675*dx,z:y/T+.675*dz,yaw:Math.atan2(-dx,-dz),side:!!dx}
   }
+  const trials={
+    trollMine:{mode:'lava',pads:Array.from({length:7},(_,i)=>[3.75+i*3.2725,9.78125])},
+    vilenica:{mode:'chime',pads:[[8,13],[15,6],[20,12]],order:[1,0,2]},
+    ajdTomb:{mode:'flame',pads:[[8,6],[15,14],[21,7]]}
+  };
+  for(const [id,trial] of Object.entries(trials)){
+    const m=mazes[id];
+    m.cells.forEach((row,j)=>row.forEach((cell,i)=>cell.w=[j===0,i===10,j===6,i===0]));
+    Object.assign(m,trial,{start:mazeCenter(0,3),goal:{x:23.385*T,y:313},prop:{x:24.06,z:313/T,yaw:-Math.PI/2,side:true},heading:0})
+  }
   const room=()=>mazes[G.state.scene];
+  function trialStep(){
+    const m=room(),s=G.state,p=G.player;
+    if(!m?.mode||m.mode!=='lava'||p.air||s.hp<=0)return;
+    const i=m.pads.findIndex(([x,z])=>hypot(s.x/T-x,s.y/T-z)<1.07);
+    if(i>=0){s.lavaPad=i;return}
+    const [x,z]=m.pads[s.lavaPad]||m.pads[0];
+    s.x=x*T;s.y=z*T;p.safeGround=null;clearControls();
+    s.hp=Math.max(1,s.hp-6);GameAudio.play('hurt');notify('Lava · −6');updateUI()
+  }
+  function trialHint(m){
+    const s=G.state,i=s.chimes||0;
+    if(s.chests[s.scene])return 'Vrni se do osvetljenega izhoda';
+    if(m.mode==='lava')return 'Skoči z roba na rob · preslednica med hojo';
+    if(m.mode==='chime')return i>=3?'Odpri skrinjo':'Kristali · '+['modri','zlati','zeleni'][i]+' · '+i+'/3';
+    return s.braziers===7?'Odpri skrinjo':'Prižgi tri ognjišča · '+[1,2,4].filter(k=>s.braziers&k).length+'/3'
+  }
+  function ritual(t){
+    const m=room(),s=G.state;
+    if(!m?.mode)return false;
+    if(t.kind==='rite'){
+      if(m.mode==='flame')s.braziers=(s.braziers||0)|(1<<t.i);
+      else{
+        const i=s.chimes||0;
+        s.chimes=m.order[i]===t.i?i+1:0;
+        if(!s.chimes)notify('Napačen ton · začni z modrim')
+      }
+      GameAudio.play('quest');updateUI();save();return true
+    }
+    if(t.kind==='chest'&&!s.chests[s.scene]){
+      if(m.mode==='flame'&&s.braziers!==7||m.mode==='chime'&&s.chimes!==3||m.mode==='lava'&&G.player.air){
+        notify(trialHint(m));return true
+      }
+      const k={lava:'mail8',chime:'staff8',flame:'bow8'}[m.mode];
+      path.grant(k);s.chests[s.scene]=true;
+      clearControls();GameAudio.play('quest');updateUI();save();
+      ops.showCeremony('PREIZKUŠNJA OPRAVLJENA',G.items[k].name,G.items[k].desc,'Vzemi zaklad');
+      return true
+    }
+    return false
+  }
   function furniture(x,z,r){
     const id=G.state.scene,home=known(id)?.home;
     const rect=(u,v,w,h)=>abs(u-x)<w+r&&abs(v-z)<h+r;
-    const prop=room()?.prop;
+    const chamber=room(),prop=chamber?.prop;
+    if(chamber?.mode&&chamber.mode!=='lava'&&chamber.pads.some(([u,v])=>hypot(u-x,v-z)<r+.38))return true;
     if(prop)return rect(prop.x,prop.z,prop.side?.28:.43,prop.side?.43:.28);
     if(known(id)?.cellar&&(rect(12.2,12.6,.074,1.07)||rect(13.8,12.6,.074,1.07)))return true;
-    if(id==='riverMill'){
+    if(id==='riverMill'||known(id)?.mill){
       return x<9.91+r||x>20.09-r||z<7.08+r||z>17.31-r||
         rect(15,7.88,1.42,.83)||rect(615/T,8.52,.52,.36)||
         rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34)
@@ -200,7 +262,7 @@ Dolina.lore=function(G,ops){
     if(z<3.19+r||x<1.69+r||x>28.31-r||z>17.31-r)return true;
     const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
     if(!home&&(rect(15,3.8,1.42,.8)||rect(615/T,8.52,.52,.36)))return true;
-    if(id==='kresnikInn'){
+    if(id==='kresnikInn'||known(id)?.inn){
       return bar(12,9.45)||bar(6,6)||rect(12,8.47,.38,.38)||hypot(x-18,z-11.67)<1.02+r||
         [0,1,2,3].some(j=>hypot(x-18-1.32*Math.sin(j*Math.PI/2),z-11.67-1.32*Math.cos(j*Math.PI/2))<.38+r)
     }
@@ -212,10 +274,16 @@ Dolina.lore=function(G,ops){
   function restore(){
     cached=null;closeLook();
     const s=G.state;s.tales??={};s.roomPaths??={};
+    s.cacheRolls??={};
+    for(const box of caches)if(!s.cacheRolls[box.id]){
+      const roll=Math.random(),pool=roll<.47?['bread','berry','mushroom','wood']:roll<.76?['ore','scrap','hide','herbStew']:roll<.91?['ironSword','yewBow','ranger','staff4','mail4']:roll<.984?['bow8','mail8','staff8']:['bow12','staff12','robe12','dragonSword'];
+      s.cacheRolls[box.id]=pool[Math.floor(Math.random()*pool.length)]
+    }
     if(!s.passRevision){
       if(s.tales.rose===4)s.tales.rose=5;
       s.passRevision=1
     }
+    if(room()?.mode==='lava')trialStep();
     if(room()&&ops.blocked(s.x,s.y))Object.assign(s,room().start);
     if(!room()&&s.scene!=='world'&&furniture(s.x/T,s.y/T,.32)){s.x=15*T;s.y=15*T}
     if(s.track==='kresnikInn'&&s.scene==='kresnikInn')s.track=null;
@@ -226,12 +294,16 @@ Dolina.lore=function(G,ops){
     const s=G.state,m=room();
     if(m){
       const [x,y]=[s.x,s.y];
+      if(m.mode&&m.mode!=='lava'&&!s.chests[s.scene])for(const [i,[u,v]] of m.pads.entries()){
+        if(m.mode==='chime'&&s.chimes===3||m.mode==='flame'&&(s.braziers&(1<<i)))continue;
+        if(hypot(x-u*T,y-v*T)<46)return {kind:'rite',i,label:m.mode==='chime'?'Zaigraj na kristal':'Prižgi ognjišče'}
+      }
       if(hypot(x-m.start.x,y-m.start.y)<31)return {kind:'exit',label:known(s.scene)?.parent?'Nazaj v hišo':'Vrni se na plano'};
       if(hypot(x-m.goal.x,y-m.goal.y)<31)return {kind:'chest',label:s.scene==='matjazCave'?'Prisluhni Kralju Matjažu':s.chests[s.scene]?'Prazna skrinja':'Odpri skrinjo'};
       return null
     }
     if(s.scene!=='world'&&base?.kind==='chest'&&known(s.scene)?.home)base={kind:'hearth',label:'Pogrej se ob ognju'};
-    const pool=s.scene==='world'?places:s.scene==='kresnikInn'?inn:known(s.scene)?.cellar?[stairs]:[];
+    const pool=s.scene==='world'?places:s.scene==='kresnikInn'||known(s.scene)?.inn?inn:known(s.scene)?.cellar?[stairs]:[];
     let best=base?.o?hypot(s.x-base.o.x,s.y-base.o.y):base?0:56;
     for(const o of pool){
       const d=hypot(s.x-o.x,s.y-o.y);
@@ -253,6 +325,7 @@ Dolina.lore=function(G,ops){
       G.player.air=G.player.jumpHeight=0;G.player.safeGround=null;
       GameAudio.play('door');updateUI();save();notify(known(s.scene).name);return true
     }
+    if(ritual(t))return true;
     if(t.kind==='hearth'){s.hp=Math.min(s.maxHp,s.hp+12);notify('Toplota ognja · '+s.hp+' / '+s.maxHp);updateUI();save();return true}
     if(t.kind==='chest'&&s.scene==='matjazCave'){
       const q=current('matjazCave');
@@ -264,6 +337,14 @@ Dolina.lore=function(G,ops){
     if(t.kind==='npc'&&current(t.o.id)){advance(current(t.o.id));return true}
     if(t.kind!=='place')return false;
     const o=t.o,q=current(o.id);
+    if(o.shape==='cache'){
+      if(s.discoveries[o.id])return true;
+      const k=s.cacheRolls[o.id],d=G.items[k];
+      if(!path.space(k))return true;
+      path.grant(k);s.discoveries[o.id]=true;
+      clearControls();GameAudio.play('quest');updateUI();save();
+      ops.showCeremony('GOZDNI ZAKLAD',d.name,d.desc||'Spravljeno v nahrbtnik.','Vzemi zaklad');return true
+    }
     const boat=Dolina.province.passages[o.id];
     if(boat){
       const [x,z,dir]=boat;
@@ -287,7 +368,7 @@ Dolina.lore=function(G,ops){
     else{
       const tale=steps.find(a=>a.path.some(([id])=>id===o.id));
       if(tale&&now(tale)){s.track=tale.id;updateUI();save();notify(now(tale)[1])}
-      else if(o.shape==='aerie')panorama({...o,focus:[83,21]});
+      else if(o.shape==='aerie')panorama({...o,focus:[281,82]});
       else notify(o.shape==='goat'?'Zlatorog je spet na nogah.':o.shape==='seal'?'Pod kamnom še čutiš utrip gore.':'Tu je zdaj mir.')
     }
     return true
@@ -314,7 +395,7 @@ Dolina.lore=function(G,ops){
         if((u-100)**2+(v-10.6)**2<6.25)continue
       }
       if(G.bridgeRoad(o.x/T,o.y/T)||o.x/T>53&&o.x/T<63&&o.y/T>87&&o.y/T<94)continue;
-      if(fixed.some(p=>hypot(p.x-o.x,p.y-o.y)<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:52)))continue;
+      if(fixed.some(p=>abs(p.x-o.x)<119&&abs(p.y-o.y)<119&&hypot(p.x-o.x,p.y-o.y)<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:52)))continue;
       if(o.type==='rock'||o.type==='tree'){
         if(zone.snow(u,v)>.19&&Dolina.paths.distance(u,v)<.49)continue;
         if(Dolina.paths.distance(o.x/T,o.y/T)<.35&&!o.id.startsWith('ore'))continue;
@@ -335,6 +416,6 @@ Dolina.lore=function(G,ops){
     }
     resources.length=0;resources.push(...keep)
   }
-  const api={stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
+  const api={trialStep,stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
   return api
 };

@@ -2,17 +2,17 @@
 Dolina.province=(()=>{
   const {sin,cos,hypot,PI}=Math;
   const regions=[[28,96,'Stari grad Smlednik'],[16,120,'Žalikin gaj'],[131,28,'Zlatorogov prelaz'],
-    [138,58,'Blejski grad'],[83,143,'Kurentova domačija'],[186,146,'Kresna poljana'],[238,78,'Gromov log']];
+    [317,107,'Blejski grad'],...Dolina.east.regions,[83,143,'Kurentova domačija'],[186,146,'Kresna poljana'],[238,78,'Gromov log']];
   const points=[
     ['oldKeep','Zvon na ruševinah',28,100,'bell'],['witch','Žalik žena',14,111,'fairy'],
     ['dew','Izvir pod bukvijo',25,135,'spring'],['flowerSprig','Rdeči mežikelj',35,140,'bloom'],
-    ['ferry','Pletna na otok',129,87.6,'ferry'],['port','Pletna na obalo',126.45,79.63,'ferry'],
-    ['wish','Zvon želja',126,78.79,'bell'],['castle','Grajsko dvorišče',139,64.6,'scroll'],
+    ['ferry','Pletna na otok',303,185.25,'ferry'],['port','Pletna na obalo',286,158.8,'ferry'],
+    ['wish','Zvon želja',286,154.6,'bell'],['castle','Grajsko dvorišče',316,112,'scroll'],
     ['winter','Kurent',86,137,'kurent'],['ash','Kres pod lipo',189,141,'fire'],
     ['thunderWood','Razklani hrast',240,72,'stormOak'],['pass','Sledi belih žen',141,16,'cairn'],
     ['redSupply','Rdeči tabor · zaloge',97.5,44,'crate'],['blueSupply','Modri tabor · zaloge',121,57,'crate']
   ];
-  const passages={ferry:[126.44,79.48,-PI/2],port:[129.1,87.8,PI/2]};
+  const passages={ferry:[286,158.65,-PI/2],port:[303,185.4,PI/2]};
   const tales=[
     {id:'glade',name:'Dar žalik žene',reward:45,skill:'spirit',path:[
       ['witch','Obišči žalik ženo v gozdu pod Smlednikom','Pastirica mi je vsako pomlad prinesla vodo. Letos je ni. Na jugu poišči njen izvir, morda je še čas.'],
@@ -58,12 +58,12 @@ Dolina.province=(()=>{
     }
   }
   function name(x,z){
-    if(hypot(x-131,z-76)<14)return 'Blejsko jezero';
+    const east=Dolina.east.name(x,z);if(east)return east;
     if(x>110&&x<165&&z<32)return 'Zlatorogov prelaz';
     for(const [u,v,n] of regions)if(hypot(x-u,z-v)<14)return n
   }
   function clear(x,z){
-    return hypot(x-126,z-78)<5||hypot(x-139,z-62)<6||hypot(x-28,z-99)<6||
+    return Dolina.east.clear(x,z)||
       hypot(x-100,z-44)<6||hypot(x-119,z-57)<6||hypot(x-86,z-137)<5
   }
   return {regions,points,tales,populate,passages,name,clear}
@@ -108,7 +108,7 @@ Dolina.landmarks=function(K,G,L,wall){
     b('metal',gold,x,5.08,z,.04,.48,.04);b('metal',gold,x,5.15,z,.26,.043,.043);
     for(let i=0;i<9;i++)b('stone',rock,-.33,-.065*i,.94+.15*i,.78,.109,.19)
   });
-  place(church,126,77.37,.91,1.02,5.35);
+  place(church,286,150.6,2.4,2.75,13.4,0,2.58);
   const lime=model(({pole,rock,line})=>{
     pole('bark',oak,0,1.14,0,.14,.08,2.6,7);
     for(let i=0;i<9;i++){
@@ -117,10 +117,15 @@ Dolina.landmarks=function(K,G,L,wall){
       rock('plain',[0x6e8d37,0x405e2e,0x86a447][i%3],x,y,z,1.31,1.21,1.06,0,i)
     }
   });
-  for(const [x,z,k] of [[123.9,77.6,.89],[124.67,76.8,1.03],[127.9,77.23,.83],[128.3,78.4,.65],[124,78.9,.45]])place(lime,x,z,.1,.1,k*3.1,0,k);
+  // A pair of linden walks between the main gates and the market.
+  for(const [i,x] of [364,377,387,429,440,452].entries())for(const z of [211,217])
+    place(lime,x,z,.17,.17,4.7,i*.53,1.12+.31*sin(x+z));
+  for(const z of [181,189,200,226,239,247])for(const x of [405,411])
+    place(lime,x,z,.17,.17,4.5,z*.24,1.13+.28*sin(z+x));
+  for(const [x,z,k] of [[280,153,1.54],[281,150,1.44],[290,148,1.5],[292,153,1.6],[279,149,1.2],[289,155,.92],[282,156,.85]])place(lime,x,z,.1,.1,k*3.1,0,k);
   const manor=model(o=>cottage(o,0,0,2.31,2.52,4.87));
-  place(manor,137.37,61.25,1.13,2.38,3.6);
-  place(manor,140.77,61.4,1.08,2.29,3.65,0,.92);
+  place(manor,311.85,109,2,4.26,6.42,0,1.76);
+  place(manor,320.45,109.3,2.01,4.27,6.55,0,1.76);
   const tower=model(({pole,b})=>{
     pole('stone',rock,0,1.37,0,.91,.75,4.71,12);
     pole('lime',chalk,0,3.64,0,.81,.82,.99,12);
@@ -133,16 +138,16 @@ Dolina.landmarks=function(K,G,L,wall){
       b('lit',gold,sin(a)*.821,3.7,cos(a)*.821,.103,.31,.03,0,a)
     }
   });
-  for(const [x,z,k] of [[136.8,63.6,.81],[141.4,63.6,.74],[139,59.48,1]])place(tower,x,z,.82*k,.82*k,k*6,0,k);
+  for(const [x,z,k] of [[311.6,113.5,1.63],[320.4,113.5,1.49],[312,105,1.72],[321,105,1.64]])place(tower,x,z,.82*k,.82*k,k*6,0,k);
   const face=model(({pole})=>{for(let i=-3;i<=3;i++)pole('cliff',i%2?0xa2a19a:0xc2bbb1,i*1.03,-4.93,.44*cos(i*2),1.25,.78,9.5-.2*i*i,5,i*.027,i,-.038*i)});
-  place(face,139,66.09,0,1,1,0,1,8.48);
+  place(face,316,115.05,0,1,1,0,1.42,14.95);
   const ruins=model(({b})=>{
     for(let i=-5;i<=5;i++)for(let j=0;j<3+Math.round(2*cos(i*1.2)+2.4);j++){
       b('stone',(i+j)%3?0xb7ae96:0xd9cfaf,i*.586+(j%2)*.13,.321*j-.066,0,.58,.327,.61,j*.011,i*.021,.021*i)
     }
   });
-  place(ruins,28,96.78,3.24,.32,2.36);
-  place(ruins,24.9,100.2,3.21,.32,2.36,pi/2);
+  place(ruins,28,93.62,6.27,.63,4.66,0,1.95);
+  place(ruins,21.9,99,5.63,.57,4.35,pi/2,1.76);
   const keep=model(({b})=>{
     for(let j=0;j<15;j++)for(let i=0;i<4;i++){
       if(j>11+Math.round(2.4*sin(i*3+.4)))continue;
@@ -151,7 +156,104 @@ Dolina.landmarks=function(K,G,L,wall){
         b('stone',(k+j)%3?0xb7b59d:0x938f79,1.16*sin(i*pi/2)+k*.775*cos(i*pi/2),j*.39,1.16*cos(i*pi/2)-k*.775*sin(i*pi/2),.772,.388,.47,0,i*pi/2,.01*j%0.04)
       }
     }
-  });place(keep,30.05,98.8,1.36,1.36,5.4);
+  });place(keep,31.8,96.9,2.52,2.52,10.2,0,1.85);
+  // Separate gate piers and a high arch leave a real, walkable gap.
+  const curtain=model(({b})=>{
+    b('stone',0xbab4a5,0,1.4,0,1,3.54,.88);
+    b('stone',0x716c62,0,2.95,0,1.02,.16,1.01);
+    for(const i of [-.4,-.13,.13,.4])b('stone',rock,i,3.38,0,.131,.5,.89);
+    b('wood',oak,0,2.15,.52,.06,1.13,.12);
+    b('lit',0xffad48,0,2.21,.598,.034,.46,.115)
+  });
+  const battlement=(x,z,len,rot=0,h=1)=>{
+    const count=Math.ceil(len/5),step=len/count;
+    for(let i=0;i<count;i++){
+      const n=(i+.5-count/2)*step,u=x+n*cos(rot),v=z-n*sin(rot);
+      props.push({shape:curtain,x:u,y:L.ground(u,v),z:v,w:step/2,d:.5,h:3.64*h,angle:rot,k:step,sy:h,sz:1});
+      wall(u,v,step/2,.49,3.64*h,rot)
+    }
+  };
+  const entry=model(({b,pole,line})=>{
+    b('stone',rock,0,4.35,0,6.6,2.46,2.1);
+    for(const k of [-1,1]){
+      b('tile',roof,0,6.1,k*.76,7.2,.23,2.08,.67*k);
+      for(let j=-5;j<=5;j++){
+        const a=j*.239;
+        b('stone',chalk,sin(a)*2.65,1.42+cos(a)*2.25,k*1.03,.68,.58,.35,0,0,-a)
+      }
+      for(let j=-2;j<=2;j++){
+        b('wood',oak,j*1.2,4.8,k*1.11,.42,.79,.07);
+        b('lit',gold,j*1.2,4.8,k*1.153,.23,.55,.046)
+      }
+      for(const i of [-1,1]){
+        b('plain',0x842321,i*2.52,3.47,k*1.17,.77,2.87,.06);
+        b('metal',gold,i*2.52,3.43,k*1.21,.41,.41,.051,0,0,.785)
+      }
+    }
+    b('wood',oak,0,6.76,0,7.32,.19,.3)
+  });
+  function arch(x,z,rot,k){
+    place(entry,x,z,0,0,7*k,rot,k);
+    for(const s of [-1,1])place(tower,x+cos(rot)*s*3.47*k,z-sin(rot)*s*3.47*k,1.36*k,1.36*k,9.81*k,0,1.57*k)
+  }
+  for(const [x,z,r] of Dolina.east.gates){
+    const ang=r*pi/2,len=r?38:50;
+    arch(x,z,ang,1.16);
+    for(const j of [-1,1]){
+      const mid=j*(len+4)/2;
+      battlement(x+cos(ang)*mid,z-sin(ang)*mid,len-4,ang);
+      for(let i=15;i<len;i+=15)place(tower,x+cos(ang)*i*j,z-sin(ang)*i*j,1.02,1.02,7.6,0,1.19)
+    }
+  }
+  for(const x of [358,458])for(const z of [176,252])place(tower,x,z,1.5,1.5,11,0,1.78);
+  for(const x of [402,414]){
+    place(manor,x,185,2.76,5.75,9.7,0,2.42);
+    place(tower,x,191,1.59,1.59,12,0,1.92)
+  }
+  place(church,408,185,2.91,3.31,15.2,0,3.09);
+  arch(408,192,0,1);
+  // Courtyards and tiered stone ramparts above the water.
+  arch(316,106.25,0,.72);battlement(316,114.3,7.4,0,.59);
+  battlement(34,100,6.37,pi/2,.62);
+  place(ruins,23.5,103.3,2.38,.29,1.94,0,.79);
+  place(ruins,32.1,103.3,2.01,.26,1.67,0,.66);
+  const broken=model(({pole,b,line})=>{
+    pole('stone',rock,0,1.25,0,1.81,1.61,4.22,13);
+    for(let i=0;i<16;i++){
+      const a=i*pi/8,h=1.42+.63*cos(a+1)+.52*cos(5*a);
+      b('stone',i%2?rock:0xb0a895,1.38*sin(a),3.29+h*.5,1.38*cos(a),.58,h,.46,0,a);
+      if(i%3===0)line('plain',0x56834a,[1.66*sin(a),3.52,1.66*cos(a)],[1.76*sin(a),1.01,1.76*cos(a)],.23,.03)
+    }
+  });
+  place(broken,23.1,94.9,1.64,1.64,5.53);
+  place(broken,34.4,102.8,1.29,1.29,4.5,0,.77);
+  // Island terraces, side chapel, lime avenue and bell tower.
+  const steps=model(({b})=>{
+    for(let i=0;i<17;i++){
+      b('stone',i%2?0xd4c4a4:0xd9ccb4,0,-i*.17-.08,i*.202,2.24,.21,.23);
+      if(i%4===0)for(const d of [-1,1])b('stone',rock,d*1.22,-i*.17+.21,i*.202,.21,.87,.21)
+    }
+  });
+  place(steps,286,156,0,0,1);
+  place(manor,290,151.7,1.04,2.14,3.43,0,.86);
+  const trim=model(({b,line,pole})=>{
+    for(const k of [-1,1]){
+      for(let i=-1;i<=1;i++){
+        const z=1.48*i;
+        b('lime',chalk,-.41+k*1.62,1.87,z, .22,4.1,.22);
+        b('stone',rock,-.41+k*1.62,.38,z,.37,1.19,.47)
+      }
+      b('stone',rock,-.41,4.17,2.55*k,3.57,.14,.12)
+    }
+    for(let i=0;i<13;i++){
+      const a=i*pi/12;
+      b('stone',0xcbbb9e,-.41+.84*cos(a),2.27+.84*sin(a),2.56,.31,.23,.16,0,0,a)
+    }
+    pole('wood',dark,-.41,4.88,2.58,.44,.44,.11,16,pi/2);
+    pole('lit',gold,-.41,4.88,2.66,.35,.35,.05,12,pi/2);
+    for(let j=0;j<6;j++)b('wood',oak,-.41,4.88,2.69,.06,.77,.038,0,0,j*pi/6)
+  });
+  place(trim,286,150.6,0,0,5);
   const barn=model(({b,pole,line})=>{
     for(const i of [-1,1]){
       for(let j=0;j<9;j++)b('wood',j%3?0x996c49:0x714635,i*1.32,j*.19-.05,0,.19,.187,2.71);
@@ -182,7 +284,7 @@ Dolina.landmarks=function(K,G,L,wall){
     for(let i=-3;i<=3;i++)b('plain',i%2?0x204e69:chalk,i*.178,1.54,0,.187,.071,2.05);
     for(let j=-1;j<2;j++)b('wood',0xca8652,0,.22,j*.82,.93,.12,.21)
   });
-  place(boat,129,85.26,0,1,1,.27,1,0);place(boat,126.75,81.79,0,1,1,.33,.85,0);
+  place(boat,303,182.45,0,1,1,.27,1.5,0);place(boat,286,161.29,0,1,1,.33,1.3,0);
   const icons={};
   icons.bell=model(({pole,b})=>{
     for(const i of [-1,1])b('wood',oak,i*.39,.89,0,.11,1.86,.12);
@@ -243,7 +345,7 @@ Dolina.landmarks=function(K,G,L,wall){
   return (see,occluded,t)=>{
     for(const p of props){
       const {x,y,z,angle,k,w,d,h,shape}=p;
-      if(see(x,z,5)&&(!w||!occluded(x,z,w,y+h,d)))add(shape,x,y,z,angle,k)
+      if(see(x,z,Math.max(5,h*.6))&&(!w||!occluded(x,z,w,y+h,d)))add(shape,x,y,z,angle,k,p.sy??k,p.sz??k)
     }
     for(const o of G.lore.places){
       const m=icons[o.shape];if(!o.province||!m)continue;

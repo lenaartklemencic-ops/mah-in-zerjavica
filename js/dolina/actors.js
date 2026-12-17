@@ -221,7 +221,8 @@ Dolina.actors=function(K,G,L,B){
     s('plain',skin,0,-.489,.098,.124,.168,.135)});
   // The border travels with the cloth, so it never floats over deep folds.
   function weave(heraldry){
-    const fabric=K.canvas(512,768,c=>{
+    const fabric=K.canvas(1024,1536,c=>{
+      c.scale(2,2);
       const dye=c.createLinearGradient(0,0,0,768);
       dye.addColorStop(0,heraldry?'#7f1614':'#aca19a');
       dye.addColorStop(.24,heraldry?'#ce3422':'#ffeadd');
@@ -241,7 +242,12 @@ Dolina.actors=function(K,G,L,B){
         stroke([[x-13,704],[x,693],[x+13,704],[x,715],[x-13,704]],4,golden,true)
       }
       if(heraldry){
-        Dolina.journey.crest(c);
+        c.save();c.lineWidth=2;c.strokeStyle='#ffcb69';
+        for(const x of [36,476])for(let i=0;i<24;i++){
+          const y=19+i*27;c.beginPath();c.moveTo(x,y-12);c.bezierCurveTo(x-15,y,x+15,y,x,y+12);c.stroke()
+        }
+        c.beginPath();c.ellipse(256,351,187,209,0,0,Math.PI*2);c.stroke();
+        c.translate(256,351);c.scale(1.09,1.09);c.translate(-256,-351);Dolina.journey.crest(c);c.restore();
         for(const sign of [-1,1])for(let i=0;i<7;i++){
           const x=256+sign*(38+i*22);
           stroke([[x-13,81],[x,97],[x+13,81]],6,silk)
@@ -257,7 +263,7 @@ Dolina.actors=function(K,G,L,B){
         c.fillStyle=i%2?'#ffdfb129':'#200d1022';c.fillRect(r()*512,r()*768,1+r()*2,1+r()*6)
       }
     });
-    fabric.anisotropy=4;
+    fabric.anisotropy=8;
     const cloth=new T.MeshLambertMaterial({map:fabric,side:T.DoubleSide,vertexColors:true});
     cloth.onBeforeCompile=s=>{
       s.uniforms.clothTime=K.time;
@@ -278,11 +284,11 @@ Dolina.actors=function(K,G,L,B){
   K.materials.solar=weave(true);K.materials.wool=weave(false);
   function capeShape(m){
     return model(o=>{
-      const g=new T.PlaneGeometry(1,1,36,16),p=g.attributes.position;
+      const g=new T.PlaneGeometry(1,1,48,28),p=g.attributes.position;
       for(let i=0;i<p.count;i++){
         const u=p.getX(i),v=.5-p.getY(i),hem=abs(u)*2;
         const pleat=cos(u*29+v*.49)*(.033+.032*v)+sin(43*u+v*1.6)*.012;
-        p.setXYZ(i,u*(.542+.323*v)+.02*sin(6*v)*v,-.966*v+.118*v*hem*hem-.037*v*sin(18*u),
+        p.setXYZ(i,u*(.603+.476*v)+.02*sin(6*v)*v,-1.128*v+.143*v*hem*hem-.037*v*sin(18*u),
           -.164-.185*K.ease(0,.27,v)-v*.108+pleat*(.24+.76*K.ease(0,.3,v))+hem*hem*(.091+.136*v)-.013*sin(9*v))
       }
       g.computeVertexNormals();o.part(g,m,0xffffff,0,0,0)
@@ -439,16 +445,12 @@ Dolina.actors=function(K,G,L,B){
     const partner=G.dialogue?.partner;
     const dir=hero&&partner?atan2(partner.x-g.x,partner.y-g.y):o===partner?atan2(g.x-o.x,g.y-o.y):hero?(G.menu?pi-.21:pi/2-(p.action?.dir??g.dir)):o.facing??(v>.001?atan2(dx,dz):(enemy&&d<3||!enemy&&d<2.3)?atan2(g.x-o.x,g.y-o.y):a.rot);
     const delta=atan2(sin(dir-a.rot),cos(dir-a.rot));
-    a.rot=hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
-    if(hero&&!seat&&!partner&&!G.menu&&!p.lock&&!p.attack&&!p.action){
-      const strafe=dx*sin(g.dir)-dz*cos(g.dir),forward=dx*cos(g.dir)+dz*sin(g.dir);
-      const turn=v>.001?atan2(strafe,Math.abs(forward))*(forward<-.001?-.72:.72):0;
-      a.stepYaw=(a.stepYaw||0)+(turn-(a.stepYaw||0))*(1-Math.exp(-dt*12));
-      a.rot+=a.stepYaw
-    }
+    // Only the rendered body eases into a turn. Collision never waits on the animation.
+    const smooth=hero&&!seat&&!partner&&!G.menu&&!p.lock&&!p.attack&&!p.action&&v<2;
+    a.rot=smooth?a.rot+delta*(1-Math.exp(-dt*24)):hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
     a.x=x;a.z=z;
     const sitting=hero&&p.sitting,stance=hero&&!G.menu?p.stance:0;
-    const backwards=hero&&dx*cos(g.dir)+dz*sin(g.dir)<0;
+    const backwards=hero&&p.lock&&dx*cos(g.dir)+dz*sin(g.dir)<0;
     a.walk+=(backwards?-1:1)*min(.44,v)*(hero?2.54:3.34)*(1+stance*.35);
     a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;

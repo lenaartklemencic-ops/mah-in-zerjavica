@@ -26,11 +26,13 @@ Za prenosljivo izdajo uporabi `python3 scripts/offline.py`. Razširi ZIP in odpr
 
 ## Kontrole
 
-Kamera po začetku sledi Kresniku od zadaj. Ko jo zavrtiš, ohrani izbrani kot glede na Kresnika.
+Kresnik se obrača v smer hoje. Pogled ostane usmerjen po tvoji izbiri. Med zaklepom tarče se Kresnik obrača proti njej.
+
+V glavnem meniju izberi slovenščino ali angleščino. Isti napredek lahko nadaljuješ v obeh jezikih. S tipko J odpri dnevnik in sledi zlatemu rombu do Miroslave.
 
 - `W / S` — naprej in nazaj
 - `← / →` in `↑ / ↓` ali vlečenje z desnim gumbom miške — vrtenje kamere za 360° in naklon
-- `A / D` — bočni korak glede na pogled kamere
+- `A / D` — hoja levo in desno glede na pogled kamere
 - `R` — pogled za Kresnikom, sprostitev tarče za tri sekunde
 - `C` — počep ali vzravnava
 - Preslednica — skok

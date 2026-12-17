@@ -120,7 +120,7 @@ Dolina.scenery=function(K,G,L){
   const screens={oak:[2.18,5.25],loom:[1.19,2.1],snake:[.86,1.4],birch:[.56,3.21]};
   function world(see,t,actor,dt,occluded){
     for(const o of G.lore.places){
-      if(o.custom||o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
+      if(o.shape==='cache'||o.custom||o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
       const x=o.x/32,z=o.y/32;
       const dist=hypot(x-G.state.x/32,z-G.state.y/32);
       if(dist>32||!see(x,z,2))continue;
@@ -249,6 +249,12 @@ Dolina.scenery=function(K,G,L){
   });
   const hatch=model(({b,pole,line})=>{
     b('plain',0x201c1a,0,.053,0,1.66,.08,2.1);
+    for(const s of [-1,1]){
+      b('stone',0xb29672,s*.86,.11,0,.18,.28,2.44);
+      b('wood',brown,s*.86,1,-1,.16,2.16,.19);
+      line('lit',0xffce6e,[s*.41,1.86,-1],[0,1.41,-1],.052)
+    }
+    b('wood',brown,0,2.09,-1,1.96,.21,.23);
     for(let i=0;i<6;i++)b('wood',0x543c2a+i*0x14100a,0,.102-i*.005,.82-.307*i,1.35,.025,.22);
     for(const k of [-1,1]){
       b('wood',oak,k*.8,.133,0,.126,.22,2.26);
@@ -316,9 +322,9 @@ Dolina.scenery=function(K,G,L){
       add(throne,x+.2*sin(yaw),0,z+.2*cos(yaw),yaw,.53,.85,.53);return
     }
     if(G.lore.room())return;
-    const style=G.lore.known(id)?.style||0,inn=id==='kresnikInn';
+    const style=G.lore.known(id)?.style||0,inn=id==='kresnikInn'||G.lore.known(id)?.inn;
     const home=G.lore.known(id)?.home;
-    const mill=id==='riverMill',span=mill?4.95:home?10.04:13.21;
+    const mill=id==='riverMill'||G.lore.known(id)?.mill,span=mill?4.95:home?10.04:13.21;
     for(const side of [-1,1]){
       const x=15+side*(span-.23);
       if((eye.x-15)*side<span-.24){

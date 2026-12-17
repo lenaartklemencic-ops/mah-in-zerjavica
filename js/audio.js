@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  let ctx,master,sfxBus,muted=false,region='village',active=0,fadeToken=0;
+  let ctx,master,sfxBus,muted=false,region='village',active=null,level=1;
   const MUSIC_VOLUME=.27,FADE_MS=3200;
   const musicFiles={
     village:'the-britons.mp3',
@@ -12,20 +12,31 @@
     ruins:'rising-game.mp3'
   };
   const names={village:'Stari trg pod Jelšo',forest:'Čarovnija Belega gaja',river:'Pot ob Šepetalki',mountain:'Klic Sivih zob',marsh:'Sanje pod močvirjem',goblin:'Prepir za tri barve',ruins:'Prebujenje starega kralja'};
-  const players=[new Audio(),new Audio()];
-  for(const p of players){p.loop=true;p.preload='auto';p.volume=0}
+  const players=new Map();
   function init(){
     if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();sfxBus=ctx.createGain();master.gain.value=.34;sfxBus.gain.value=.58;sfxBus.connect(master);master.connect(ctx.destination);startTrack(musicFiles[region],false)}
     else if(ctx.state==='suspended')ctx.resume();
   }
-  function startTrack(file,crossfade=true){
-    const incoming=players[1-active],outgoing=players[active],token=++fadeToken;
-    if(!incoming.src.endsWith('/'+file)){incoming.src='assets/audio/'+file;incoming.currentTime=0}
-    incoming.volume=crossfade?0:(muted?0:MUSIC_VOLUME);incoming.play().catch(()=>{});
-    if(!crossfade){outgoing.pause();active=1-active;return}
-    const started=performance.now();
-    function fade(now){if(token!==fadeToken)return;const p=Math.min(1,(now-started)/FADE_MS),soft=p*p*(3-2*p),target=muted?0:fighting?.053:MUSIC_VOLUME;incoming.volume=target*soft;outgoing.volume=target*(1-soft);if(p<1)requestAnimationFrame(fade);else{outgoing.pause();outgoing.currentTime=0;active=1-active}}
-    requestAnimationFrame(fade);
+  // Preserve all audible stems through fast border crossings. Resume each from its own playhead.
+  function startTrack(file){
+    if(!players.has(file)){
+      const p=new Audio('assets/audio/'+file);p.loop=true;p.volume=0;
+      players.set(file,p)
+    }
+    active=players.get(file);
+    if(!muted)active.play().catch(()=>{})
+  }
+  function mood(name,dt){
+    if(!ctx)return;
+    const goal=fighting?.19:({fire:1.08,story:.42,fight:.63,rest:.55,sky:1.03})[name]||1;
+    level+=(goal-level)*(1-Math.exp(-dt*2.7));
+    const rate=1-Math.exp(-dt*4100/FADE_MS);
+    for(const p of players.values()){
+      const gain=muted||p!==active?0:MUSIC_VOLUME*level;
+      const v=p.volume+(gain-p.volume)*rate;
+      if(!gain&&v<.001){p.volume=0;if(!p.paused)p.pause()}
+      else p.volume=v
+    }
   }
   function env(time,duration,volume){const g=ctx.createGain();g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(volume,time+.018);g.gain.exponentialRampToValueAtTime(.0001,time+duration);g.connect(sfxBus);return g}
   function tone(freq,duration,type='sine',volume=.18,slide=0,delay=0){init();const now=ctx.currentTime+delay,o=ctx.createOscillator(),g=env(now,duration,volume);o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),now+duration);o.connect(g);o.start(now);o.stop(now+duration+.02)}
@@ -95,7 +106,7 @@
     if(!ctx)return;
     if(fighting!==on){
       fighting=on;beat=0;nextBeat=ctx.currentTime;
-      players[active].volume=muted?0:on?.053:MUSIC_VOLUME
+      level=Math.max(.15,level)
     }
     if(!on||muted)return;
     nextBeat=Math.max(ctx.currentTime,nextBeat);
@@ -111,5 +122,5 @@
       beat++;nextBeat+=.167
     }
   }
-  window.GameAudio={init,battle,play(name){if(!muted&&sounds[name])sounds[name]()},setRegion(next){if(!musicFiles[next]||next===region)return names[region];region=next;if(ctx)startTrack(musicFiles[region],true);return names[region]},trackName(){return names[region]},toggle(){init();muted=!muted;fadeToken++;for(const p of players)p.volume=muted?0:(p===players[active]?(fighting?.053:MUSIC_VOLUME):0);if(!muted)players[active].play().catch(()=>{});return !muted}};
+  window.GameAudio={init,mood,battle,play(name){if(!muted&&sounds[name])sounds[name]()},setRegion(next){if(!musicFiles[next]||next===region)return names[region];region=next;if(ctx)startTrack(musicFiles[region],true);return names[region]},trackName(){return names[region]},toggle(){init();muted=!muted;if(muted){for(const p of players.values()){p.volume=0;p.pause()}}else startTrack(musicFiles[region]);return !muted}};
 })();

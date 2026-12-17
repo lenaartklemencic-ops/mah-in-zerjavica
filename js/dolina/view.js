@@ -39,6 +39,11 @@ Dolina.start=function(G){
   let smoothPitch=pitch,aimHeight=0,rideWas=false,savedPitch=pitch,drag=null;
   let distance=zoom,menuWasOpen=true,lastScene='',clock=0,cloud=0;
   let mazeEntry=0,orbit=0;
+  // Offsets accumulate the actor's turn so the input axes stay in camera space.
+  function face(dir){
+    circle(dir-G.state.dir);
+    G.state.dir=dir
+  }
   let indoor=false,maze=false,viewRange=44,first=true,lost=false,disposed=false;
   const ac=new AbortController();
   function on(el,event,fn,opts={}){el.addEventListener(event,fn,{...opts,signal:ac.signal})}
@@ -122,7 +127,7 @@ Dolina.start=function(G){
   $('continueBtn').textContent=sessionStorage.getItem('mah-save-current')?'Nadaljuj pot':'Začni pot';
   body.classList.add('three','at-menu');
   function reset(){plants.reset();orbit=0;flashes.length=0;lastScene='';first=true}
-  const flightRange=()=>[61,73,82][quality];
+  const flightRange=()=>[73,87,104][quality];
   function see(x,z,pad){
     const dx=x-camera.position.x,dz=z-camera.position.z,along=dx*forward.x+dz*forward.z;
     const altitude=max(0,camera.position.y-look.y);
@@ -165,6 +170,7 @@ Dolina.start=function(G){
     return true
   }
   function caption(x,y,z,str,ink='#fff2ca',sz=15){
+    str=Dolina.i18n.t(str);
     if(!point(x,y,z)||!visibleLabel(x,y,z))return;
     const {x:u,y:v}=projected;
     ctx.font='600 '+sz+'px "Alegreya Sans", Georgia, serif';ctx.textAlign='center';
@@ -390,6 +396,7 @@ Dolina.start=function(G){
     size();placed.length=0;ctx.clearRect(0,0,screenW,screenH);
     // The arrows change only the orbit. Keep its offset on release, even while walking backwards.
     const ride=g.ride,snap=changed||menu||reduce||!!ride!==rideWas;
+    if(changed||!!ride!==rideWas||G.player.lock)orbit=0;
     rideWas=!!ride;
     if(!menu&&!G.map&&!bagOpen()&&!G.dialogue&&!G.lore.look){
       circle((Number(!!G.keys.arrowleft)-Number(!!G.keys.arrowright))*dt*1.84);
@@ -474,7 +481,7 @@ Dolina.start=function(G){
     scene.fog.density=indoor?(maze?.054:.024):((ride||vista?1.41:1.72)*(1-.32*fair)+cloud*(.43+.58*morning))/range;
     if(indoor)scene.fog.color.set(maze?0x131e25:0x493120);
     if(!indoor){
-      if(hypot(x-131,z-76)<22)scene.fog.density*=.57;
+      if(Dolina.east.shore(x,z)<15)scene.fog.density*=.47;
       const haze=Dolina.wilds.bog(x,z)*(ride?.31:1);
       scene.fog.density+=.031*haze;
       if(haze)scene.fog.color.lerp(color(0x193845).lerp(color(0x96a799),day),haze*.76)
@@ -552,13 +559,18 @@ Dolina.start=function(G){
         }
         for(const portal of G.portals){
           const a=portal.x/32,b=portal.y/32;
-          if(G.target?.o===portal&&hypot(a-x,b-z)<1.76)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
+          if(G.lore.mazes[portal.id]&&hypot(a-x,b-z)<12)diamond(a,land.ground(a,b)+2.36,b,portal.name);
+          else if(G.target?.o===portal&&hypot(a-x,b-z)<1.76)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
         }
       }
     }else{
       scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position,occluded,rooms);
-      if(!menu&&G.lore.known(g.scene)?.cellar)diamond(G.lore.stairs.x/32,1.52,G.lore.stairs.y/32,'Labirint v kleti');
-      if(!menu&&g.scene==='kresnikInn')for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
+      if(!menu&&maze&&G.lore.room().mode&&G.lore.room().mode!=='lava'){
+        const zone=G.lore.room();
+        for(const [i,[a,b]] of zone.pads.entries())if(zone.mode==='flame'?!(g.braziers&1<<i):zone.order[g.chimes||0]===i)diamond(a,2.28,b)
+      }
+      if(!menu&&G.lore.known(g.scene)?.cellar)diamond(G.lore.stairs.x/32,1.52,G.lore.stairs.y/32,'↓  Stopnice v klet');
+      if(!menu&&(g.scene==='kresnikInn'||G.lore.known(g.scene)?.inn))for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
       const king=g.scene==='matjazCave',home=G.lore.known(g.scene)?.home,own=g.scene==='hearthHome';
       if(own){
         extra.home(clock,occluded);
@@ -632,5 +644,5 @@ Dolina.start=function(G){
   function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:names[quality],size:[canvas.width,canvas.height],frame,hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
-  return {settings,centre,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}
+  return {settings,centre,face,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}
 };

@@ -58,7 +58,11 @@ Dolina.ognjisce=function(G,ops){
     frost:['Ledeni ajd',15,191,49,265]
   };
   const packs=[['pack','wolf',31,109],['sentry','goblin',115,39],['sentry','goblin',123,54],['stone','caveTroll',233,69],
-    ['stone','caveTroll',222,98],['frost','mountainTroll',149,18],['frost','mountainTroll',123,13]];
+    ['stone','caveTroll',222,98],['frost','mountainTroll',149,18],['frost','mountainTroll',123,13],
+    ['pack','wolf',89,164],['pack','wolf',139,212],['sentry','goblin',175,179],['pack','wolf',231,225],
+    ['sentry','goblin',258,196],['pack','wolf',334,228],['stone','caveTroll',377,119],
+    ['pack','wolf',448,134],['pack','wolf',357,85],['frost','mountainTroll',371,35],
+    ['frost','mountainTroll',429,34],['pack','wolf',337,20]];
   function tune(e,variant){
     const row=beasts[variant||e.id]||beasts[e.type];if(!row||e.passive)return e;
     const [name,level,hp,force,xp]=row;

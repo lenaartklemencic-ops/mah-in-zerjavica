@@ -24,6 +24,7 @@ Dolina.paths=(()=>{
     [[155,72.1],[148,79],[144,87],[137,90],[130,88]],
     [[188,35.9],[204,40],[219,53],[228,68],[240,72],[246,82],[232,106],[219,124],[204,134],[189,141],[157,141],[125,135]]
   ];
+  routes.push(...Dolina.east.paths);
   const bins=new Map(),lines=[],grades=new Map(),climbs=[];
   for(const [j,route] of routes.entries()){
     const points=[],radius=j===0?1.13:j===3?.92:.81;lines.push(points);
@@ -36,7 +37,7 @@ Dolina.paths=(()=>{
         const [x,z,h]=b.map((v,q)=>v+.5*t*(c[q]-a[q]+t*(2*a[q]-5*v+4*c[q]-d[q]+t*(3*v-a[q]-3*c[q]+d[q]))));
         points.push([x,z,h]);
         for(let u=Math.floor((x-2.6)/4);u<=Math.floor((x+2.6)/4);u++)for(let v=Math.floor((z-2.6)/4);v<=Math.floor((z+2.6)/4);v++){
-          const key=u+64*v;
+          const key=u+160*v;
           if(!bins.has(key))bins.set(key,[]);
           bins.get(key).push(x,z,radius)
           if(h!==undefined){
@@ -48,7 +49,7 @@ Dolina.paths=(()=>{
     }
   }
   function distance(x,z){
-    const pts=bins.get(Math.floor(x/4)+64*Math.floor(z/4));
+    const pts=bins.get(Math.floor(x/4)+160*Math.floor(z/4));
     let nearest=12;
     if(pts)for(let i=0;i<pts.length;i+=3){
       const sq=(x-pts[i])**2+(z-pts[i+1])**2;
@@ -69,7 +70,7 @@ Dolina.paths=(()=>{
   // Interpolate elevation along the very same switchbacks inked on both maps.
   // Blend into the existing rock faces outside the walking corridor.
   function grade(x,z,base){
-    const pts=grades.get(Math.floor(x/4)+64*Math.floor(z/4));
+    const pts=grades.get(Math.floor(x/4)+160*Math.floor(z/4));
     if(!pts)return base;
     let weight=0,total=0;
     for(let i=0;i<pts.length;i+=3){
@@ -91,7 +92,7 @@ Dolina.land = function (K,G,scene) {
   const nearBridge=(x,z)=>gates.some(([cx,cz])=>abs(z-cz)<1.55 && abs(x-cx)<4.4);
   function shore(x,z){
     const coast=min(x,z,WW-x,WH-z)-3.4-sin((x+z)*.16)*.7-sin((x-z)*.071)*1.15;
-    return min(coast,abs(x-riverCenter(z)-.4)-2.15, max(hypot((x-131.5)/1.2,z-76.5)-10,(1-hypot((x-126)/3.42,(z-78)/2.7))*3.4))
+    return min(coast,abs(x-riverCenter(z)-.4)-2.15, Dolina.east.shore(x,z))
   }
   // One continuous ridge. A broad northern approach curls around two south-facing scarps.
   function ridgeHeight(x,z){
@@ -104,20 +105,15 @@ Dolina.land = function (K,G,scene) {
     return bank*((3.05+west*.68+east*.74)*rim+summit*(4.67+east*1.25)*ease(2.46,1.28,face))
   }
   function height(x,z) {
-    const island=hypot((x-126)/3.42,(z-78)/2.7);
-    if(island<1.32)return -.36+1.53*ease(1.27,.55,island);
     const d=shore(x,z), ridge=ease(37,13,z)*ease(60,77,x)*ease(126,101,x);
     const hills=.22*sin(x*.38+z*.27)+.14*sin(z*.51)+.12*cos(x*.73-z*.13)+.03*sin(z*2+x);
     const level=1-ease(0,6,max(0,10-x,x-52,41-z,z-65));
     const surface=ease(-1,1.8,d)*(.82+hills*(1-level*.87)+ridge*(1.9+1.2*sin(x*.33)+.45*sin(z*.77)))-.41;
     const base=ridgeHeight(x,z)+max(surface,min(.105,(d-.33)*.15)),bog=wild.bog(x,z);
     if(bog)return base+(wild.mireLevel(x,z)-base)*bog;
-    if(x>128&&x<151&&z>51&&z<70){
-      const rock=ease(8.7,3.8,hypot(x-139,(z-62)*.83))*ease(69,65,z);
-      return base+(8.8-base)*rock
-    }
-    const ruins=ease(13,4,hypot(x-28,z-99));
-    if(ruins)return base+(5.8-base)*ruins;
+    const ruins=ease(21,7.5,hypot(x-28,(z-99)*.92));
+    if(ruins)return base+(13.6-base)*ruins;
+    if(x>210)return Dolina.east.height(x,z,base);
     return wild.mountain(x,z,base);
   }
   const ground=(x,z)=>nearBridge(x,z)?.51:height(x,z);
@@ -136,7 +132,8 @@ Dolina.land = function (K,G,scene) {
         vec3 meadow=texture2D(map,vMapUv).rgb;
         vec3 path=texture2D(dirt,vMapUv*1.36).rgb*vec3(2.5,2.1,1.68);
         vec3 stonePath=texture2D(stone,vMapUv*1.7).rgb;
-        vec3 cliff=texture2D(rocks,vMapUv*.7).rgb;
+        vec3 cliff=texture2D(rocks,vMapUv*.48).rgb;
+        cliff=mix(cliff,texture2D(rocks,vMapUv*1.73+.13*cliff.rg).rgb,.29);
         float gravel=smoothstep(.15,.83,vMasks.x+.6*path.g-.07);
         vec3 ground=mix(meadow*vec3(.76,1.54,.79),mix(path,stonePath,vMasks.y),gravel);
         diffuseColor.rgb*=mix(ground,cliff*vec3(.84,.94,1.04),vMasks.z);
@@ -156,20 +153,22 @@ Dolina.land = function (K,G,scene) {
     };
     const holder=new T.Group();scene.add(holder);
     // 16 x 16 tile bounding boxes keep off-screen valleys off the GPU.
-    for(let oz=0;oz<WH;oz+=16)for(let ox=0;ox<WW;ox+=16){
+    const ready=new Set();
+    function patch(ox,oz){
+      ready.add(oz*WW+ox);
       const sizeX=min(16,WW-ox),sizeZ=min(16,WH-oz);
       const geo=new T.PlaneGeometry(sizeX,sizeZ,sizeX*2,sizeZ*2).rotateX(-pi/2).translate(ox+sizeX/2,0,oz+sizeZ/2);
       const {position:p,uv}=geo.attributes,colors=[],masks=[],zones=[];
       for(let i=0;i<p.count;i++){
         const x=p.getX(i),z=p.getZ(i),h=height(x,z),d=shore(x,z);
-        const village=ease(1,0,max((abs(x-41)-7)/3,(abs(z-53)-9)/3));
+        const village=max(ease(1,0,Dolina.east.city(x,z)*.4),ease(1,0,max((abs(x-41)-7)/3,(abs(z-53)-9)/3)));
         const alpine=wild.snow(x,z),bog=wild.bog(x,z);
-        const steep=alpine||x<58&&z<44&&z>17?ease(.46,1.39,hypot(height(x,z+.41)-height(x,z-.41),height(x+.41,z)-height(x-.41,z))):0;
-        const ice=x<58?steep*.26:ease(1.7,4.7,h)*(1-.81*alpine),bank=ease(1.2,-.18,d);
+        const steep=alpine||h>1.3?ease(.46,1.39,hypot(height(x,z+.41)-height(x,z-.41),height(x+.41,z)-height(x-.41,z))):0;
+        const ice=steep*.18,bank=ease(1.2,-.18,d);
         const heath=bog*.91;
         const brightness=(1+.22*sin(x*.82+z*.36)+.18*cos(z*1.27-x*.42))*(.94+.14*sin(x*.3+z*.43));
         colors.push(brightness*(1+heath*.07+ice*1.9),brightness*(1-heath*.25+ice*1.85),brightness*(.94+heath*.19+ice*2.15));
-        masks.push(max(road(x,z),bank,village*.78),village,max(x<58?steep:ease(1,2.4,h)*.88,bank*.54));
+        masks.push(max(road(x,z),bank,village*.78),village,max(steep,bank*.54));
         zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog);
         p.setY(i,h);
         uv.setXY(i,x/4+(alpine?.17*h:0),z/4+(alpine?.23*h:steep*h*.16));
@@ -187,7 +186,28 @@ Dolina.land = function (K,G,scene) {
         indices.push(a,b,a+2,b,b+2,a+2)
       }
       air.setIndex(indices);air.boundingSphere=geo.boundingSphere;
-      mesh.landscape=geo;mesh.airscape=air;
+      mesh.landscape=geo;mesh.airscape=air;mesh.layers.enable(1);
+    }
+    // Draw the complete visible disk first. Warm one nearby patch per frame up to
+    // flight distance so walking across a boundary never builds a whole row at once.
+    let prevX=-999,prevZ=-999,lastDist=-1,queue=[];
+    holder.ensure=(x,z,dist)=>{
+      if(dist!==lastDist||abs(x-prevX)>3||abs(z-prevZ)>3){
+        prevX=x;prevZ=z;lastDist=dist;queue=[];
+        const r=max(128,dist+22);
+        for(let oz=max(0,floor((z-r)/16)*16);oz<min(WH,z+r);oz+=16){
+          for(let ox=max(0,floor((x-r)/16)*16);ox<min(WW,x+r);ox+=16){
+            if(ready.has(oz*WW+ox))continue;
+            const d=hypot(ox+8-x,oz+8-z);
+            if(d<=dist+19)patch(ox,oz);
+            else if(d<=r)queue.push({ox,oz,d})
+          }
+        }
+        queue.sort((a,b)=>b.d-a.d)
+      }
+      if(queue.length){
+        const {ox,oz}=queue.pop();patch(ox,oz)
+      }
     }
     return holder
   }
@@ -317,7 +337,7 @@ Dolina.land = function (K,G,scene) {
   }
   // Reflect the sky, distant ridges, trees and buildings in a small linear buffer.
   // Clip everything below the water plane in the reflected camera's view space.
-  const water=new T.Mesh(new T.PlaneGeometry(510,410).rotateX(-pi/2),new T.MeshLambertMaterial({color:0xffffff}));
+  const water=new T.Mesh(new T.PlaneGeometry(WW+260,WH+260).rotateX(-pi/2),new T.MeshLambertMaterial({color:0xffffff}));
   const mirror=new T.PerspectiveCamera(),vp=new T.Matrix4(),target=new V();
   mirror.layers.set(1);
   for(const m of [sky,...mountains,...field.children])m.layers.enable(1);
@@ -357,8 +377,8 @@ Dolina.land = function (K,G,scene) {
       stream=max(stream,53.8-max(max(39.-wp.z,wp.z-47.),0.)*.65);
       stream=mix(stream,56.96,smoothstep(0.,9.2,11.-abs(wp.z-90.45)));
       float riverEdge=2.15-abs(wp.x-stream-.4);
-      float edge=min(riverEdge,10.-length((wp.xz-vec2(131.5,76.5))/vec2(1.2,1.)));
-      edge=min(edge,(length((wp.xz-vec2(126.,78.))/vec2(3.42,2.7))-1.)*2.7);
+      float edge=min(riverEdge,34.-length((wp.xz-vec2(303.,150.))*vec2(.68,1.)));
+      edge=min(edge,(length((wp.xz-vec2(286.,152.))/vec2(11.,8.))-1.)*8.);
       float bay=1.-smoothstep(-.4,1.85,edge+.28*ripple.y);
       float surf=(1.-smoothstep(.0,.17,abs(edge+.15+.09*sin(clock*2.+wp.z*4.)+.24*ripple.x)))*(.55+.4*ripple.y);
       float ribbons=pow(max(0.,sin(dot(current,vec2(3.,7.))+6.*ripple.y-clock*1.6)),7.);
@@ -425,6 +445,7 @@ Dolina.land = function (K,G,scene) {
       m.visible=true;m.scale.y=1+spread/(.49*[158,129,106][i]);
       m.position.set(cam.position.x*(.977-i*.024),cam.position.y*.86-spread*.86,cam.position.z*(.977-i*.024))
     });
+    field.ensure(cam.position.x,cam.position.z,dist);
     for(const mesh of field.children){
       mesh.geometry=G.state.ride||G.detail===0&&mesh.landscape.boundingSphere.center.x>25&&mesh.landscape.boundingSphere.center.z>46?mesh.airscape:mesh.landscape;
       const c=mesh.geometry.boundingSphere.center;
@@ -669,13 +690,14 @@ Dolina.grove = function(K,G,L){
   // Cache 4 x 4 patches and retain a bounded neighbourhood on long walks.
   const patches=new Map();
   function patchAt(bx,bz,budget){
-    const id=(bz*100+bx)*7+budget;
+    const id=(bz*160+bx)*7+budget;
     if(patches.has(id))return patches.get(id);
     const values=[];
     for(let j=max(1,bz*4);j<min(WH,bz*4+4);j++)for(let i=max(1,bx*4);i<min(WW,bx*4+4);i++){
       const dice=rand(i*72547+j*89657);
       for(let f=0;f<budget;f++){
         const u=i+dice(),v=j+dice(),a=dice()*6.28,scale=.48+dice()*.85,type=dice();
+        if(Dolina.east.city(u,v)<1)continue;
         if(u>33&&u<49&&v>43&&v<64&&type>.08)continue;
         if(G.bridgeRoad(u,v)||L.shore(u,v)<.62)continue;
         if(Dolina.wilds.bog(u,v)>.18||Dolina.wilds.snow(u,v)>.24)continue;

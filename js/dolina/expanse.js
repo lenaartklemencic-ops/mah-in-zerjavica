@@ -1,0 +1,131 @@
+// The east road opens onto Bled, the walled town of Zvezdograd and the high passes.
+Dolina.east=(()=>{
+  const {min,max,sin,cos,hypot,abs}=Math;
+  const smooth=(a,b,x)=>{const u=max(0,min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
+  const island=(x,z)=>hypot((x-286)/11,(z-152)/8);
+  const shore=(x,z)=>max(hypot((x-303)*.68,z-150)-34,(1-island(x,z))*8);
+  const city=(x,z)=>max(abs(x-408)-50,abs(z-214)-38);
+  const snow=(x,z)=>x<211||z>104?0:smooth(211,246,x)*smooth(103,77,z+sin(x*.23)*2+cos(x*.08)*3)*smooth(3,10,z);
+  const ridges=[[248,52,21,28,14],[269,61,24,17,17],[300,61,28,24,26],[330,54,23,23,22],
+    [365,59,25,25,16],[391,65,21,19,21],[426,51,28,23,23],[458,62,18,16,14]];
+  function height(x,z,h){
+    if(x>=350&&z>170)return h+(.64-h)*smooth(7,0,city(x,z));
+    if(x>230&&z>=94&&z<192){
+      const q=island(x,z);
+      if(q<1.17)return -.4+4.4*smooth(1.13,.53,q);
+      const bluff=hypot((x-316)/16,(z-110)/10);
+      if(bluff<2.1){
+        const edge=min(smooth(2.03,.64,bluff),smooth(-.4,3.8,shore(x,z)));
+        const bank=h+(15.1-h)*edge;
+        return Dolina.paths.grade(x,z,bank)
+      }
+    }
+    const a=snow(x,z);
+    if(!a)return h;
+    let crest=0;
+    for(const [u,v,w,d,k] of ridges){
+      const dx=abs(x-u)/w,dz=abs(z-v)/d;
+      const r=dx**2.5+dz**2.5;if(r<1.9)crest=max(crest,k*smooth(1.9,.024,r))
+    }
+    const ripple=.67*sin(x*.32+z*.14)+.49*cos(z*.47-x*.21)+.17*sin(x*.78+z*.86);
+    const base=3.6+crest+ripple*smooth(26,13,crest)+1.62*sin(x*.117)*cos(z*.16);
+    const l=max(abs(x-281)-8,abs(z-82)-5);
+    const plateau=base+(4.2-base)*smooth(6,0,l);
+    return Dolina.paths.grade(x,z,h+(plateau-h)*a)
+  }
+  const paths=[
+    [[178,49.6],[194,55],[220,62],[243,75],[265,87],[280,84],[292,94],[297,105],[289,113],[268,117],[254,128],[246,151],[258,174],[281,184],[301,186]],
+    [[301,186],[325,185],[345,173],[360,158],[358,137],[344,118],[333,112],[327,99],[308,96],[297,105]],
+    [[301,186],[304,204],[319,218],[341,212],[358,214],[408,214],[459,214],[469,201]],
+    [[360,158],[384,147],[410,142],[443,153],[460,170],[459,200],[459,214]],
+    [[408,142],[408,176],[408,214],[408,254],[409,264]],
+    [[241,74],[239,95],[232,106],[219,124],[232,142],[246,151]],
+    [[20,136],[26,163],[39,179],[48,182.5],[58,182.5],[78,181],[98,196],[125,194],[153,209],[194,196],[221,211],[252,204],[280,219],[304,204]],
+    [[26,163],[12,196],[26,224],[48,234.5],[58,234.5],[72,232],[126,248],[165,234],[203,247],[258,239],[293,250],[316,218]],
+    [[67,182],[70,174],[65,165]],[[69,233],[64,228],[59,221]],
+    [[78,181],[83,151],[86,137]],[[126,248],[117,220],[125,194],[111,169],[106,142]],
+    [[189,141],[205,164],[194,196],[203,247]],[[221,211],[240,185],[258,174]],
+    [[443,153],[440,118],[416,98],[393,91],[371,88],[345,94],[327,99]],
+    [[371,88],[356,71],[348,56],[355,41],[369,28],[394,19],[427,25],[451,12]],
+    [[369,28],[331,25],[305,33],[278,22],[250,31],[226,47],[219,53]],
+    [[157,26],[175,17],[205,12],[226,21],[250,31]],
+    [[28,101],[34,107],[41,121],[35,140]],[[128,113],[157,141],[143,168],[153,209]],
+    [[297,105,2.7],[299,99,4.35],[308,95,7],[321,96,10],[322,99,12],[317,101,14.4],[316,104,15.1],[316,108,15.1],[316,112,15.1]],
+    [[286,158.8],[286,155],[286,153.4]],
+    [[281,84,4.2],[289,82,5],[299,83,8],[312,80,11],[320,74,16],[312,71,21],[302,70,25],[297,66,28.1],[300,61,29.6]]
+  ];
+  const districts=['Lončarska četrt','Knežji breg','Trg tkalcev','Kovaška četrt'];
+  const villages=[[277,82,'Podorlica'],[125,194,'Lipovec'],[203,247,'Brinov Dol'],[404,141,'Jesenik'],[232,141,'Višnje'],[26,224,'Dobrava']];
+  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[347,18,'Ledena krajina'],[389,69,'Srebrno gorovje'],...villages];
+  const buildings=[],people=[],gates=[],stalls=[],pins=[];
+  const home=(x,z,i,w,name,kind='house')=>buildings.push({x,z,i,w,name,kind});
+  for(const z of [190,202,226,238])paths.push([[361,z],[389,z],[431,z],[455,z]]);
+  for(const x of [372,390,426,444])paths.push([[x,179],[x,214],[x,250]]);
+  for(const [j,z] of [186,198,210,222,234,246].entries()){
+    for(const [i,x] of [365,379,385,397,403,413,419,432,438,451].entries()){
+      if((j===2||j===3)&&x>390&&x<426)continue;
+      if(j===0&&x>390&&x<426)continue;
+      const k=(i*3+j*5)%4;
+      home(x,z,k,1.08+((i*3+j*7)%7)*.078,['Pekarna','Hiša steklarja','Usnjarjev dom','Meščanska hiša','Izba tkalke','Lončarija'][(i+j*3)%6])
+    }
+  }
+  for(const [x,z,name] of villages){
+    paths.push([[x-8,z+2],[x,z+2],[x+8,z+2]]);
+    for(const [i,[u,v]] of [[-6,0],[0,0],[6,0],[-5,7],[5,7]].entries())home(x+u,z+v,i%4,1,name+' · '+['Pastirska izba','Hiša pod gabrom','Čebelarska hiša','Domačija','Hiša pri lipi'][i]);
+    const i=people.length;
+    people.push([['Lovka Neža','Mizar Cene','Zeliščarka Jera','Pastir Gaber','Tkalka Urša','Ribič Tilen'][i],x-2,z+2,[
+      'Sledi serpentinam na vzhodu. Ko se steza obrne nazaj proti zahodu, boš že videl orlovo gnezdo.',
+      'Med koreninami starih dreves včasih najdem pozabljene bisage.',
+      'Na severu rastejo mesečnice. Njihovi cvetovi se odprejo šele v mraku.',
+      'V Zvezdogradu poskusi remi. Pri zlatem jelenu se zbirajo najboljši igralci.',
+      'Na drugi strani gozda leži Bled. Pletnarji čakajo ob južni obali.',
+      'Kadar reka naraste, se zatečem v mlin pri vrbah. Poišči most vzhodno od tod.'
+    ][i]])
+  }
+  for(const [id,x,z,name] of [['crown',399,211,'Pri zlatem jelenu'],['stag',93,189,'Krčma pod hrastom'],['bear',227,102,'Medvedji brlog'],['pine',375,143,'Pri rdečem boru'],['snow',289,90,'Gorska krčma'],['owl',156,203,'Pri čuku'],['star',33,80,'Krčma pod gradom']]){
+    home(x,z,3,1.34,name,'inn');const h=buildings.at(-1);h.id=id;pins.push(h)
+  }
+  for(const x of [398,403,413,418])for(const z of [217,209])if(x!==398||z!==209)stalls.push([x,z]);
+  for(const [x,z,rot] of [[358,214,1],[458,214,1],[408,176,0],[408,252,0]])gates.push([x,z,rot]);
+  people.push(['Pek Urban',401,215,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317,111,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
+  function setup(G){
+    for(const [i,z] of [162,218].entries()){
+      const x=G.riverCenter(z)+4.54;
+      home(x,z+1.55,0,1.12,i?'Mlin pri vrbah':'Mlin pod bukvijo','mill');
+      const h=buildings.at(-1);h.id='mill'+i;pins.push(h);
+
+    }
+    for(const [i,h] of buildings.entries()){
+      h.id??='east'+i;
+      G.portals.push({id:h.id,name:h.name,x:h.x*32,y:h.z*32,style:h.i,home:h.kind==='house',extension:true,inn:h.kind==='inn',mill:h.kind==='mill'})
+    }
+  }
+  function name(x,z){
+    if(city(x,z)<0)return 'Zvezdograd · '+districts[(x>408?1:0)+(z>214?2:0)];
+    if(x>231&&z<37)return 'Ledena krajina';
+    if(x>231&&z<75)return abs(x-300)<19?'Orlov vrh':'Srebrno gorovje';
+    for(const [u,v,n] of villages)if(hypot(x-u,z-v)<11)return n;
+    if(shore(x,z)<5)return island(x,z)<1.07?'Blejski otok':'Blejsko jezero'
+  }
+  function clear(x,z){
+    return city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
+      villages.some(([a,b])=>abs(a-x)<9&&abs(b+2-z)<8)
+  }
+  function caches(G){
+    const boxes=[];
+    for(let i=0;i<78;i++){
+      const tx=14+(i*83%448),tz=13+(i*137%244);
+      for(let j=0;j<20;j++){
+        const x=tx+cos(j*2.4)*j*.62,z=tz+sin(j*2.4)*j*.62;
+        if(x<8||z<9||x>472||z>264||city(x,z)<4||clear(x,z)||G.waterTile(Math.floor(x),Math.floor(z))||
+          G.portals.some(p=>hypot(x-p.x/32,z-p.y/32)<5)||Dolina.paths.distance(x,z)<1.9||
+          x<221&&z<128||x>232&&z<80)continue;
+        boxes.push({id:'bagCache'+i,name:'Skrite bisage',shape:'cache',x:x*32,y:z*32});break
+      }
+    }
+    for(const [x,z] of [[25,68],[74,79],[227,112],[221,62],[244,79],[170,57],[139,112],[118,83],[40,100],[80,111],[218,92],[68,35],[35,127],[375,32],[432,37],[267,44],[359,90],[313,29]])
+      boxes.push({id:'pouch'+x,name:'Skrite bisage',shape:'cache',x:x*32,y:z*32});
+    return boxes
+  }
+  return {caches,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
+})();

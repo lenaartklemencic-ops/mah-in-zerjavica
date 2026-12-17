@@ -131,7 +131,7 @@ Dolina.travel=function(G,ops){
       const x=o.x-s.x,y=o.y-s.y,d=hypot(x,y);
       if(d>=maxDist)return;
       // Sample the reach line. Targets such as a door or altar have a solid base themselves.
-      const end=kind==='npc'||kind==='resource'||kind==='loot'?6:o.shape==='fire'?33:kind==='portal'?24:21;
+      const end=kind==='npc'||kind==='resource'||kind==='loot'?6:o.shape==='fire'||o.shape==='aerie'?33:kind==='portal'?24:21;
       for(let j=7;j<d-end;j+=4)if(ops.wall((s.x+x*j/d)/T,(s.y+y*j/d)/T,.036))return;
       const front=(x*dx+y*dy)/max(1,d);
       const score=d-22*front-bonus-(kind==='portal'&&d<31?28:0)-(q.id&&q.id===o.id?9:0);
@@ -139,7 +139,7 @@ Dolina.travel=function(G,ops){
     }
     for(const o of G.npcs)candidate(o,'npc',o.merchant?o.name:'Pogovor · '+o.name,o.merchant?16:4);
     for(const o of G.portals)candidate(o,'portal','Vstopi · '+o.name,8);
-    for(const o of G.lore.places)if(!o.reward||!s.discoveries[o.id])
+    for(const o of G.lore.places)if(!(o.reward||o.shape==='cache')||!s.discoveries[o.id])
       candidate(o,'place',o.shape==='plot'?a.plotLabel(o):o.reward?'Vzemi · '+G.items[o.reward].name:o.name,o.reward?22:5);
     for(const o of G.exploreSites)candidate(o,'site',o.name);
     if(!foe&&!G.player.attack&&!keys.f&&!keys.primary)for(const o of resources(s.x,s.y))if(!s.harvested[o.id]&&(!['tree','rock'].includes(o.type)||G.player.tool===o.type))

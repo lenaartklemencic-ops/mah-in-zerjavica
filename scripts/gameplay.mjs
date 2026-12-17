@@ -69,9 +69,12 @@ try{
     const behind=()=>Math.abs(Math.cos(view.yaw()+s.dir+Math.PI/2)-1)<.036;
     draw();check(behind(),'initial camera');
     key('d',true);tick(18);key('d',false);draw();
-    check(s.dir===dir&&behind()&&Math.hypot(s.x-x,s.y-y)>22&&Math.abs((s.x-x)*Math.cos(dir)+(s.y-y)*Math.sin(dir))<.02,'strafe right without drift');
+    check(Math.sin(s.dir-dir)>.999&&Math.cos(view.yaw()+dir+Math.PI/2)>.999&&Math.hypot(s.x-x,s.y-y)>22&&Math.abs((s.x-x)*Math.cos(dir)+(s.y-y)*Math.sin(dir))<.02,'strafe right without drift');
     key('a',true);tick(18);key('a',false);
-    check(Math.hypot(s.x-x,s.y-y)<.1,'return with left strafe');
+    check(Math.sin(s.dir-dir)<-.999&&Math.hypot(s.x-x,s.y-y)<.1,'turn and return with left');
+    key('w',true);key('d',true);tick(15);key('w',false);key('d',false);
+    check(Math.abs(Math.hypot(s.x-x,s.y-y)-23.1)<.01&&Math.cos(s.dir-dir-Math.PI/4)>.999,'diagonal speed and yaw');
+    Object.assign(s,{x,y,dir});view.centre();draw();
     tap('i');document.querySelector('[data-tab="bestiary"]').click();tap('i');
     check(view.bagOpen()&&document.getElementById('bag').classList.contains('active'),'return to bag');tap('i');
     document.getElementById('questReward').classList.remove('hidden');tap('e');
@@ -84,16 +87,16 @@ try{
     tap('r');draw();check(behind(),'reset orbit');
     const heading=s.dir;
     key('s',true);tick(3);key('s',false);draw();
-    check(behind()&&Math.abs(s.dir-heading)<.001&&s.y>y,'reverse without flipping');
-    Object.assign(s,{x,y,dir});
+    check(Math.cos(s.dir-heading)<-.999&&Math.cos(view.yaw()+heading+Math.PI/2)>.999&&s.y>y,'reverse turns actor only');
+    Object.assign(s,{x,y,dir});view.centre();
     key('w',true);tick(3);key('w',false);
     const walk=Math.hypot(s.x-x,s.y-y);
-    Object.assign(s,{x,y,dir});tap('c');tick(22);draw();
+    Object.assign(s,{x,y,dir});view.centre();tap('c');tick(22);draw();
     check(p.crouched&&p.stance>.95&&behind(),'crouch');
     key('w',true);tick(3);key('w',false);
     check(Math.abs(Math.hypot(s.x-x,s.y-y)/walk-.46)<.001,'crouched movement');
     tap('c');tick(30);check(!p.crouched&&p.stance<.01,'stand');
-    Object.assign(s,{x,y,dir});
+    Object.assign(s,{x,y,dir});view.centre();
     Object.assign(enemy,{x:x+39*Math.cos(dir),y:y+39*Math.sin(dir),hp:20,maxHp:20,hit:0});
     point('pointerdown',2);check(!p.attack,'right click');
     tap(' ');tick(31);check(p.jumpHeight>.91&&!p.attack,'jump');draw();tick(39);check(!p.jumpHeight,'landing');
@@ -150,10 +153,10 @@ try{
     check(view.wall(47,55.25,.25),'balcony rail is solid');
     // The sweep must stop at a fence on foot, then clear it on the same heading.
     Object.assign(enemy,old);
-    Object.assign(s,{x:18.54*32,y:53.13*32,dir:-Math.PI/2});
+    Object.assign(s,{x:18.54*32,y:53.13*32,dir:-Math.PI/2});view.centre();
     key('w',true);tick(29);check(s.y>52*32,'rail on foot');
     tap(' ');tick(70);key('w',false);check(s.y<51.6*32&&!test.solidAt(s.x,s.y),'vault');
-    Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});
+    Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});view.centre();
     Object.assign(enemy,{x:s.x,y:s.y-90,hp:100});
     s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1,'magic cooldown');
     tick(50);check(enemy.hp===89,'magic damage');
@@ -175,7 +178,7 @@ try{
     for(let i=0;i<96;i++)test.update(.01);
     check(p.lock===enemy&&enemy.hp===beforeWait,'no automatic damage while locked');
     tap('r');check(!p.lock,'unlock');s.hp=wasHp;p.invuln=0;p.release=0;
-    Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.reset();
+    Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.centre();view.reset();
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
     check(document.getElementById('prompt').textContent.startsWith('E'),'interaction prompt');
@@ -185,7 +188,7 @@ try{
     // End the test conversation without advancing quests.
     document.getElementById('dialogue').classList.add('hidden');
     test.endDialogue();
-    Object.assign(s,{x,y,dir});nearest();
+    Object.assign(s,{x,y,dir});view.centre();nearest();
     const pitch=view.stats().pitch;key('arrowdown',true);draw();key('arrowdown',false);
     check(view.stats().pitch>pitch,'tilt');
     const before=g.npcs.map(n=>[n.x,n.y]);for(let i=0;i<100;i++)test.update(.025);
@@ -207,7 +210,7 @@ try{
     check(s.ride.speed>=0&&Math.abs(s.x-stopped)<.1,'no reverse');tap('c');tick(22);
     check(s.ride.roll>.1,'roll');tick(94);
     const end={x:s.x,y:s.y};
-    s.x=131*32;s.y=76*32;tap('q');
+    s.x=318*32;s.y=150*32;tap('q');
     check(s.ride?.phase==='fly','cannot land in the middle of the lake');
     Object.assign(s,end);tap('q');tick(134);
     check(!s.ride&&!test.solidAt(s.x,s.y),'safe landing');
@@ -217,13 +220,13 @@ try{
       const before=s.x;tick(10);
       check(s.ride.height===37&&Math.abs((s.x-before)/32-1.44)<.001,'ridge crossing at constant altitude and speed')
     }
-    key('w',false);delete s.ride;Object.assign(s,{x,y,dir});
+    key('w',false);delete s.ride;Object.assign(s,{x,y,dir});view.centre();
     tap('q');tick(286);key('c',true);tick(143);check(s.ride?.phase==='land','automatic descent');tick(133);key('c',false);
     check(!s.ride&&!test.solidAt(s.x,s.y),'feet on ground');
-    Object.assign(s,{x:41*32,y:35*32,dir:Math.PI/2});tap(' ');key('w',true);tick(149);key('w',false);
+    Object.assign(s,{x:41*32,y:35*32,dir:Math.PI/2});view.centre();tap(' ');key('w',true);tick(149);key('w',false);
     check(s.hp===0&&!document.getElementById('death').classList.contains('hidden'),'fatal drop off lookout');
     document.getElementById('wakeBtn').click();check(s.hp>0,'recover after a fall');
-    Object.assign(s,{x,y,dir});nearest();
+    Object.assign(s,{x,y,dir});view.centre();nearest();
     // The same nearby merchant must disappear behind a cottage, even if its roof
     // is omitted from the camera-to-hero line to prevent clipping.
     const merchant=g.npcs.find(n=>n.id==='rok'),orig={...merchant};
@@ -237,7 +240,7 @@ try{
     }
     check(faceMerchant(17,58),'nearby merchant label');
     check(!faceMerchant(13,48),'occluded merchant name');
-    labels.fillText=text;Object.assign(merchant,orig);Object.assign(s,{x,y,dir});view.reset();nearest();
+    labels.fillText=text;Object.assign(merchant,orig);Object.assign(s,{x,y,dir});view.centre();view.reset();nearest();
     return true
   });
   assert(inputChecks);
@@ -256,7 +259,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),15+await p.evaluate(()=>test.game.lore.steps.length));
+  assert.equal(await p.locator('#questIndex .story-row').count(),29+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -306,7 +309,7 @@ try{
     }
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
-    ok(G.portals.length===44&&t.mazeReachable(),'maze or portal count');
+    ok(G.portals.length===44+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
     // Flood-fill the outdoor collision grid at quarter-tile resolution. Keep candidates
     // only if a player can actually stand there and choose the correct interaction.
     const stride=G.WW*4,cells=stride*G.WH*4,seen=new Uint8Array(cells),reachable=[];
@@ -323,21 +326,25 @@ try{
     // The island forms a second component. Test both legs of the actual crossing.
     const ferry=G.lore.known('ferry');
     ok(reachable.some(i=>Math.hypot(i%stride*8-ferry.x,Math.floor(i/stride)*8-ferry.y)<38),'pier off the network');
-    use(ferry);ok(!t.solidAt(S().x,S().y)&&S().y<81*32,'ferry arrival');
+    use(ferry);ok(!t.solidAt(S().x,S().y)&&Dolina.east.island(S().x/32,S().y/32)<1,'ferry arrival');
     const before=reachable.length;visit(Math.round(S().y/8)*stride+Math.round(S().x/8));
     for(let i=before;i<reachable.length;i++){
       const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
     }
-    use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>86*32,'ferry return');
+    use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>184*32,'ferry return');
     const failures=[];
     for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       if(o.id==='rescue'||o.id==='trail')S().tales.lumi=o.id==='trail'?1:2;
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
-      if(!reachable.some(i=>{
-        const x=i%stride*8,y=Math.floor(i/stride)*8;
-        if(Math.abs(x-o.x)>=55||Math.abs(y-o.y)>=55)return false;
-        S().dir=Math.atan2(o.y-y,o.x-x);warp(x,y);return special?G.target?.kind===special:G.target?.o===o
-      }))failures.push(special||o.id)
+      const x0=Math.floor(o.x/8),y0=Math.floor(o.y/8);
+      let found=false;
+      search:for(let u=x0-7;u<=x0+7;u++)for(let v=y0-7;v<=y0+7;v++){
+        const x=u*8,y=v*8;
+        if(!seen[v*stride+u]||t.solidAt(x,y)||Math.hypot(x-o.x,y-o.y)>=55)continue;
+        S().dir=Math.atan2(o.y-y,o.x-x);warp(x,y);
+        if(special?G.target?.kind===special:G.target?.o===o){found=true;break search}
+      }
+      if(!found)failures.push(special||o.id)
     }
     delete S().tales.lumi;
     ok(!failures.length,'no connected interaction cell '+failures.join(', '))
@@ -360,7 +367,7 @@ try{
     ok(Math.abs(G.riverCenter(90.45)+.4-59.04)<2.15,'paddles in water');
     for(const portal of G.portals){
       use(portal);ok(S().scene===portal.id,'enter '+portal.id);
-      if(!portal.home||portal.id==='dom1')draw();
+      if(!portal.home||portal.id==='dom1'||portal.id==='east1')draw();
       const outside=[S().returnX,S().returnY];
       if(portal.id==='riverMill'){
         for(const [x,z] of [[11.45,7.68],[12.22,11.06],[15,7.88],[19.22,8.52],[7,10]])ok(t.solidAt(x*32,z*32),'mill furnishings');
@@ -375,7 +382,24 @@ try{
       const room=G.lore.room(),maze=portal.id==='shadowMaze';
       const goal=room?.goal||{x:615,y:300};
       const exit=room?.start||{x:480,y:523};
-      if(room){
+      if(room?.mode){
+        mazesChecked++;
+        if(room.mode==='lava'){
+          t.view.centre();G.keys.w=true;
+          for(let i=1;i<=6;i++){
+            window.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));window.dispatchEvent(new KeyboardEvent('keyup',{key:' '}));
+            for(let j=0;j<68;j++)t.updatePlayer(.01);
+            ok(S().lavaPad===i,'missed stepping stone '+i)
+          }
+          G.keys.w=false
+        }else{
+          warp(goal.x,goal.y);t.interact();ok(!S().chests[portal.id],'locked trial');
+          for(const i of room.order||[0,1,2]){
+            const [x,z]=room.pads[i];warp(x*32,(z+1)*32);ok(G.target?.kind==='rite','trial point');t.interact()
+          }
+        }
+        warp(goal.x,goal.y);t.interact();finish();ok(S().chests[portal.id],'trial reward')
+      }else if(room){
         mazesChecked++;
         ok(t.solidAt(room.prop.x*32,room.prop.z*32),'reward collision');
         if(!maze)ok(room.length>20,'trivial maze');
@@ -406,20 +430,23 @@ try{
     }
     for(const site of G.exploreSites)approach(site);
     ok(mazesChecked===37,'expected all seven caves and 30 cellars');
+    const cache=G.lore.places.find(o=>o.shape==='cache'),roll=S().cacheRolls[cache.id];
+    ok(G.items[roll],'valid stash');use(cache);finish();ok(S().discoveries[cache.id],'open cache');t.saveSlot(2);t.loadSlot(2);ok(S().cacheRolls[cache.id]===roll&&S().discoveries[cache.id],'persistent loot');
     ok(G.resources.filter(o=>o.snag).length>20&&G.resources.some(o=>o.frost),'regional trees');
     ok(Dolina.wilds.mountain(100,10.6,0)>21&&Dolina.wilds.mountain(82,17,0)>6,'mountain relief');
     // Walk the switchbacks with normal collision and movement, stopping within reach
     // of the nest instead of teleporting to the summit.
-    const climb=Dolina.paths.climbs.at(-1),summit=G.lore.known('aerie');
+    for(const [climb,summit] of [[Dolina.paths.climbs.at(-2),G.lore.known('castle')],[Dolina.paths.climbs.at(-1),G.lore.known('aerie')]]){
     warp(climb[0][0]*32,climb[0][1]*32);G.keys.w=true;
     for(const [x,z] of climb.slice(1)){
       if(Math.hypot(x*32-summit.x,z*32-summit.y)<36)break;
       for(let j=0;j<20&&Math.hypot(x*32-S().x,z*32-S().y)>1.65;j++){
-        S().dir=Math.atan2(z*32-S().y,x*32-S().x);t.updatePlayer(.01)
+        S().dir=Math.atan2(z*32-S().y,x*32-S().x);t.view.centre();t.updatePlayer(.01)
       }
-      ok(Math.hypot(x*32-S().x,z*32-S().y)<=1.65,'blocked on climb '+x+','+z)
+      ok(Math.hypot(x*32-S().x,z*32-S().y)<=1.65,'blocked on climb '+x+','+z+' at '+S().x/32+','+S().y/32)
     }
-    G.keys.w=false;t.nearest();draw();ok(G.target?.o===summit,'reach nest on foot');
+    G.keys.w=false;t.nearest();draw();ok(G.target?.o===summit,'climb on foot '+summit.id+' '+Math.hypot(summit.x-S().x,summit.y-S().y)+' '+G.target?.o?.id);
+    }
     let shallow=0;
     for(let x=149;x<208;x++)for(let z=77;z<119;z++)if(Dolina.wilds.wet(x,z)&&!t.solidAt(x*32,z*32))shallow++;
     ok(shallow>1200,'large wadeable shallows');
@@ -512,7 +539,7 @@ try{
     const a=G.adventure;
     ok(S().tales.lumi===4,'Lumi quest');t.update(.01);ok(a.dog,'Lumi follows');
     const enemy=G.enemies.find(e=>e.type==='goblin'&&!e.dead),oldEnemy={...enemy};
-    Object.assign(S(),{x:17*32,y:59*32,dir:-Math.PI/2});G.player.lock=null;
+    Object.assign(S(),{x:17*32,y:59*32,dir:-Math.PI/2});t.view.centre();G.player.lock=null;
     Object.assign(enemy,{hp:80,speed:0,x:S().x+35,y:S().y,attack:30});
     for(let i=0;i<120;i++)a.update(.016,false);
     ok(enemy.hp<80,'Lumi assists');
@@ -552,7 +579,7 @@ try{
     S().inventory=inventory;t.updateUI();t.save();
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length,damage.join('/')]
   });
-  console.log('PASS 37 mazes, 12 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 34 mazes, 3 trials, 12 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);
