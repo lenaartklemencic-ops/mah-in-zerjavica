@@ -183,11 +183,69 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   share(styles,[0,1,2,3],['glass','plain','metal']);
   share(styles,[0,1,2],['stone']);
   share(styles,[1,2],['lime']);
-  function house(x,z,i=0,w=1,enter=false){
+  // Trenta: a masonry byre, timber ganjk, overlapping larch shakes and a hipped ridge.
+  const alpineHomes=[0,1,2].map(style=>model(({b,pole,line,part})=>{
+    const wood=[0x72422c,0x563325,0x875a3a][style],trim=[0x466050,0x803b2d,0x44606b][style];
+    const snow=0xeeeef1,random=rand(753+style);
+    b('stone',0xb7b2a1,0,.32,0,3.04,1.98,2.38,0,0,0,2,1.5);
+    b('lime',0xf3e7d2,0,1.77,0,3,1.15,2.33);
+    for(const side of [-1,1]){
+      for(let j=0;j<4;j++)b('stone',j%2?0xa99984:0xd9cfbc,side*1.41,.2+.31*j,1.185,j%2?.28:.36,.274,.087);
+      b('wood',wood,side*1.511,1.77,0,.052,1.15,2.3);
+      for(let j=-5;j<=5;j++)b('wood',j%3?wood:oak,side*1.54,2.28,.19*j,.06,1.37-.146*Math.abs(j),.177);
+      for(const x of [-.98,.02,1.02]){
+        if(x===.02&&side>0)continue;
+        b('wood',wood,x,1.8,side*1.18,.52,.65,.065);
+        b('glass',0xffd695,x,1.8,side*1.23,.38,.51,.054);
+        b('wood',wood,x,1.8,side*1.27,.043,.55,.035);
+        b('wood',wood,x,1.81,side*1.27,.41,.039,.035);
+        for(const k of [-1,1])b('wood',trim,x+k*.309,1.8,side*1.215,.145,.617,.06)
+      }
+    }
+    for(const y of [.53,1.74]){
+      b('wood',0x34251c,0,y,1.193,.71,1.13,.14);
+      for(let j=-2;j<=2;j++)b('wood',j%2?wood:beam,j*.108,y,1.279,.104,1,.045);
+      b('metal',gold,.18,y,1.335,.07,.07,.06)
+    }
+    b('wood',wood,0,1.18,1.43,3.37,.136,.66);
+    for(let i=-3;i<=3;i++)b('wood',beam,.483*i,1.08,1.41,.096,.112,.724);
+    for(const i of [-1,1])b('wood',wood,1.45*i,1.71,1.64,.084,1.49,.084);
+    b('wood',oak,.62,1.78,1.741,1.99,.062,.063);
+    for(let j=0;j<12;j++)b('wood',wood,1.54-j*.166,1.5,1.741,.074,.54,.035);
+    for(let j=0;j<9;j++)b('wood',j%2?wood:beam,-1.55+j*.16,.09+.13*j,1.94,.178,.1,.414);
+    line('wood',wood,[-1.64,.59,2.12],[-.2,1.78,2.12],.039);
+    for(let j=0;j<4;j++)b('wood',wood,-1.55+j*.42,.36+.35*j,2.12,.044,.6,.046);
+    for(const side of [-1,1]){
+      const depth=side>0?2.16:1.55,rise=2.04,slope=Math.atan2(rise,depth)*side;
+      const len=hypot(depth,rise);
+      // Successive courses widen from the clipped gable to the deep front eave.
+      for(let j=0;j<14;j++){
+        const f=(j+.5)/14,z=side*f*depth,y=4.26-f*rise,w=1.1+Math.min(.78,f*1.61);
+        b('wood',wood,0,y,z,w*2,.113,len/14+.042,slope);
+        const cols=Math.floor(w*9);
+        for(let i=0;i<cols;i++){
+          const x=w*((i+.5)*2/cols-1),coat=j<9+1.6*sin(3*x+style)+1.4*random();
+          b(coat?'plain':'wood',coat?(random()<.33?0xd4e1e9:snow):random()<.5?0x997458:0x73543e,
+            x,y+.098+(coat?.057:0),z,2*w/cols-.004,.071,len/14+.031+random()*.022,slope)
+        }
+      }
+      for(let j=0;j<7;j++){
+        const f=(j+.5)/7;
+        b('wood',wood,side*(1.09+.77*f),4.29-.99*f,.145*f,.21,.122,1.87*f,0,0,-side*.91);
+        b('plain',snow,side*(1.09+.77*f),4.42-.99*f,.145*f,.21,.113,1.87*f,0,0,-side*.91)
+      }
+      b('wood',wood,0,2.19,side*depth,3.91,.146,.1);
+      for(let i=-3;i<=3;i++)b('wood',beam,.55*i,2.16,side*(depth-.18),.086,.12,.58,slope)
+    }
+    b('plain',snow,0,4.41,0,2.31,.123,.23);
+    b('stone',0xbdb6a3,.78,3.74,-.33,.33,1.61,.39);
+    b('slate',0x766356,.78,4.54,-.33,.47,.13,.5)
+  }));
+  function house(x,z,i=0,w=1,enter=false,alpine=false){
     const y=L.ground(x,z);
-    const house={x,z:z-1.33*w,i,w,y,enter,hidden:false};
+    const house={x,z:z-1.33*w,i,w,y,enter,alpine,hidden:false};
     house.dye=[0xffffff,0xfee8d3,0xe4ddca,0xd8e6e3,0xffdfca][Math.floor(x*27+z*41)%5];
-    houses.push(house);smoke.push([x+.78*w,y+(i===3?4.65:3.81)*w,z-1.66*w,house]);
+    houses.push(house);smoke.push([x+.78*w,y+(alpine?4.6:i===3?4.65:3.81)*w,z-1.66*w,house]);
     if(!G.cityPlots.some(h=>h[0]===x&&h[1]===z))solid.push([x,z-1.39*w,1.34*w,1.11*w]);
   }
   for(const [x,z,c,i] of G.cityPlots)house(x,z,(x===40&&z===57||x===36&&z===61)?3:i,.815+.045*Math.sin(x*5+z*2));
@@ -196,7 +254,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   house(82,17,3,1.37,true);house(172,32,1,1.22,true);house(61,92,0,1.17,true);house(194,19,3);
   house(47,55,3,.94,true);house(49,47,1,.91,true);house(41,47,3,.9,true);house(47,45,2,.97,true);
   for(const [x,z,i] of Dolina.wilds.huts)house(x,z,i,1,true);
-  for(const {x,z,i,w} of Dolina.east.buildings)house(x,z,i,w,true);
+  for(const {x,z,i,w,alpine} of Dolina.east.buildings)house(x,z,i,w,true,alpine);
   const snowCap=model(({b,pole})=>{
     for(const dir of [-1,1]){
       b('plain',0xe2edf7,0,.718,dir*.812,3.44,.14,2.25,dir*.732);
@@ -643,6 +701,13 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
   }
   for(const {x,z,kind} of Dolina.east.pins)if(kind==='mill')obstacle(x-2.06,z-1.55,.37,1.14,2.28);
+  const trailBarriers={kiln:[.94,.94,1.26],hives:[1.24,.64,1.88],signal:[.38,.38,1.9],anvil:[.38,.33,1.08],blossom:[.18,.16,2.4]};
+  for(const [,x,z,shape] of Dolina.places.trail){
+    if(shape==='kiln')smoke.push([x,L.ground(x,z)+1.2,z,{kiln:true}]);
+    if(shape==='anvil')obstacle(x+.6,z-1.23,.94,.58,2.98);
+    if(trailBarriers[shape])obstacle(x,z,...trailBarriers[shape]);
+    if(shape==='rope')obstacle(x,z,1.09,.078,1.07,0,true)
+  }
   const renderLandmarks=Dolina.landmarks(K,G,L,obstacle);
   obstacle(59.04,90.45,.38,1.22,2.31);
   obstacle(162,108,.68,.56,1.53);
@@ -651,7 +716,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   obstacle(89,11.38,.49,.33,1.48);
   for(const o of boundaryTrees)obstacle(o.x/32,o.y/32,.18,.18,2.4);
   for(const [x,z,w,h] of solid)obstacle(x,z,w,h,2.4);
-  for(const {x,z,w,i} of houses){
+  for(const {x,z,w,i,alpine} of houses){
+    if(alpine){
+      obstacle(x,z,1.51*w,1.21*w,4.22*w);
+      obstacle(x-.93*w,z+1.88*w,.73*w,.26*w,1.42*w);
+      continue
+    }
     obstacle(x,z,1.39*w,1.275*w,(i===3?4.1:3.26)*w);
     if(i===3){
       // Keep the gallery posts and the projecting front rail clear of a jumping hero.
@@ -777,7 +847,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       const {x,z,y,w,i}=h;
       if(!see(x,z,3*w)){h.offscreen=true;continue}
       h.offscreen=false;
-      h.hidden=occluded(x,z,1.42*w,y+(i===3?4.6:3.81)*w,1.34*w,h.hidden,y-.61);
+      h.hidden=occluded(x,z,(h.alpine?1.83:1.42)*w,y+(h.alpine||i===3?4.6:3.81)*w,(h.alpine?1.85:1.34)*w,h.hidden,y-.61);
       const step=min(.08,max(0,t-(h.when??t-.02)));h.when=t;
       const opacity=h.alpha=K.sat((h.alpha??1)+(h.hidden?-6.5:3.8)*step);
       if(opacity<.04)continue;
@@ -785,6 +855,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       // Window occupancy belongs to the plot. Only the sky changes its brightness.
       h.lit=sin(.73*x+z)>-.51||x===61;
       const far=!!G.state.ride;
+      if(h.alpine){
+        houseParts(alpineHomes[i],h,opacity);
+        if(h.lit&&strength>.015)for(const side of [-1,1])if((eye.z-z)*side>1.3*w)
+          for(const j of [-1,1])add(glow,x+j*w,y+1.78*w,z+side*1.31*w,0,w*1.31*opacity*strength,w*.81*opacity*strength,1,0xffbc70);
+        continue
+      }
       if(h.lit&&strength>.015){
         const rad=w*strength*opacity*(1.76+.18*cloud);
         for(const side of [-1,1])for(const j of [-1,1]){

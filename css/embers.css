@@ -135,3 +135,9 @@
 @media(min-width:761px){
   .three :is(#quickFood,#quickSpell,#quickDew,#quickPick,#quickAxe){left:368px}
 }
+
+.three #actClue{display:block;color:#ecdabb;font:400 15px/1.18 var(--copy);margin:0 0 8px;text-wrap:pretty}
+.three #actClue:empty{display:none}
+.three #quest .resume-main{display:block;width:100%;margin:12px 0;padding:11px 15px;text-align:left;background:#272a20;color:#ffda8a;border:1px solid #d5ab59;font:600 19px/1.2 Jelsa,Georgia,serif;cursor:pointer}
+.three #quest .resume-main small{display:block;margin-top:3px;color:#faecd3;font:16px/1.2 var(--copy)}
+@media(max-height:560px),(max-width:640px){.three #actClue{display:none}}

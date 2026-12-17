@@ -67,13 +67,13 @@ Dolina.light=function(T,renderer){
       float z=min(22.,zAt(p));
       float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
       float forward=max(0.,dot(normalize(ray),key));
-      float phase=.055+.32*forward*forward+.425*pow(forward,6.);
+      float phase=.073+.49*forward*forward+.34*pow(forward,6.);
       float intensity=0.;
       if(hasAtlas>.5){
         vec3 a=(toShadow*vec4(eye,1.)).xyz;
         vec3 b=(toShadow*vec4(ray,0.)).xyz;
         float stride=z/steps;
-        float volume=0.;
+        float volume=0.,total=0.;
         for(int i=0;i<36;i++){
           if(float(i)>=steps)break;
           float d=(float(i)+seed)*stride;
@@ -87,9 +87,11 @@ Dolina.light=function(T,renderer){
           float haze=.81+.12*sin(dot(w,vec3(.69,.34,.47))+clock*.61)
                        +.07*sin(dot(w,vec3(-1.51,.15,.91))-clock*.41);
           float weight=haze*edge*smoothstep(.35,2.4,d)*(1.-smoothstep(12.,22.,d));
-          volume+=weight*lit;
+          volume+=weight*lit;total+=weight;
         }
-        intensity=phase*volume*stride*.052;
+        float blocked=1.-volume/max(.001,total);
+        float dapple=smoothstep(.018,.28,blocked);
+        intensity=phase*volume*stride*mix(.019,.103,dapple);
       }
       // During flight there is no local shadow atlas. Use only partial sky
       // openings here so looking directly into clear sky adds no second halo.
@@ -245,7 +247,7 @@ Dolina.light=function(T,renderer){
     sunUV.copy(origin).addScaledVector(key,100).project(camera).multiplyScalar(.5).addScalar(.5);
     const outside=Math.max(0,Math.abs(sunUV.x-.5)-.49,Math.abs(sunUV.y-.5)-.49);
     sunUV.z=facing<.25?0:Math.max(0,1-outside*4.5);
-    common.strength.value=indoor?0:energy*clear*clear*(.15+.065*day+.125*heat*day);
+    common.strength.value=indoor?0:energy*clear*clear*(.154+.126*day+.11*heat*day);
     shaftColor.set(.059+.242*day+.18*heat*day,.112+.152*day-.024*heat*day,.219-.05*day-.063*heat*day);
     common.day.value=day;common.warmth.value=indoor?0:heat*day;common.outdoor.value=indoor?0:1;
     try{

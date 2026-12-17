@@ -124,6 +124,8 @@ try{
     const ore={x:x+28,y:y-27,id:'qaOre',type:'rock',hp:4,max:4};
     test.indexResource(tree);test.indexResource(ore);nearest();
     tap('e');tick(22);check(!p.action&&ore.hp===4&&tree.hp===4&&g.target?.kind!=='resource','no work without a tool');
+    tap('4');tap('4');check(!p.tool&&s.weapon==='sword','toggle off pickaxe');
+    tap('4');tap('6');check(!p.tool&&s.weapon==='sword','weapon shortcut');
     tap('5');check(g.target?.o===tree&&g.travelChoices===1,'axe filters ore');
     tap('4');check(g.target?.o===ore,'pick filters trees');
     key('e',true);tick(13);nearest();
@@ -163,7 +165,7 @@ try{
     tick(50);check(enemy.hp===89,'magic damage');
     tap('f');tick(60);check(enemy.hp===85,'wand damage');
     s.weapon='yewBow';s.dir=.07;tap('f');tick(8);
-    check(p.lock===enemy&&enemy.hp===85,'bow acquires lateral target before release');
+    check(!p.lock&&enemy.hp===85,'bow assist without hard lock');
     tick(52);check(enemy.hp===82,'arrow damage');
     s.weapon='sword';enemy.x=s.x;enemy.y=s.y-45;
     key('w',true);tick(41);key('w',false);
@@ -174,7 +176,7 @@ try{
     const wasHp=s.hp;
     Object.assign(enemy,{x:s.x+29,y:s.y,passive:false,attack:0,speed:0});p.invuln=0;
     test.update(.01);test.update(.01);
-    check(p.lock===enemy&&Math.abs(s.dir)<.06&&enemy.wind>0&&s.hp===wasHp,'lock before impact');
+    check(!p.lock&&enemy.wind>0&&s.hp===wasHp,'windup leaves camera free');tap('t');check(p.lock===enemy,'manual target');
     const beforeWait=enemy.hp;
     for(let i=0;i<96;i++)test.update(.01);
     check(p.lock===enemy&&enemy.hp===beforeWait,'no automatic damage while locked');
@@ -260,7 +262,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),38+await p.evaluate(()=>test.game.lore.steps.length));
+  assert.equal(await p.locator('#questIndex .story-row').count(),41+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -282,12 +284,11 @@ try{
       }
       throw Error('Cannot interact with '+(kind||o.id)+' at '+o.x/32+','+o.y/32)
     }
-    function finish(){
+    function finish(choice=0){
       for(let j=0;G.dialogue&&j<12;j++){
         if(G.dialogue.riddle){
           const q=G.lore.steps.find(q=>q.id===S().track);
-          ok(q?.quiz&&S().tales[q.id]===1,'unexpected story question');
-          G.dialogue.riddle(q.quiz[3])
+          G.dialogue.riddle(q?.quiz&&S().tales[q.id]===1?q.quiz[3]:choice)
         }else t.interact()
       }
       ok(!G.dialogue,'dialogue still open');
@@ -344,7 +345,7 @@ try{
     }
     use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>184*32,'ferry return');
     const failures=[];
-    for(const o of [...G.portals,...G.lore.places,G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
+    for(const o of [...G.portals,...G.lore.places.filter(o=>o.id!=='minaHome'),G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       if(o.id==='rescue'||o.id==='trail')S().tales.lumi=o.id==='trail'?1:2;
       const special=o===G.standard?'standard':o===G.perunShrine?'perun':o===G.riverAltar?'river':null;
       const x0=Math.floor(o.x/8),y0=Math.floor(o.y/8);
@@ -459,7 +460,9 @@ try{
     ok(Dolina.wilds.mountain(100,10.6,0)>21&&Dolina.wilds.mountain(82,17,0)>6,'mountain relief');
     // Walk the switchbacks with normal collision and movement, stopping within reach
     // of the nest instead of teleporting to the summit.
-    for(const [climb,summit] of [[Dolina.paths.climbs.at(-2),G.lore.known('castle')],[Dolina.paths.climbs.at(-1),G.lore.known('aerie')]]){
+    for(const summit of [G.lore.known('castle'),G.lore.known('aerie')]){
+    const climb=Dolina.paths.climbs.find(c=>Math.hypot(c.at(-1)[0]-summit.x/32,c.at(-1)[1]-summit.y/32)<.5);
+    ok(climb,'marked switchbacks for '+summit.id);
     warp(climb[0][0]*32,climb[0][1]*32);G.keys.w=true;
     for(const [x,z] of climb.slice(1)){
       if(Math.hypot(x*32-summit.x,z*32-summit.y)<36)break;
@@ -506,12 +509,16 @@ try{
       }
       $('closeShop').click()
     }
-    talk('mira',1);talk('grub',2);talk('nib',5);ok(S().inventory.banner===1&&S().truce==='loaf','banner and peace offering');
+    use(G.lore.known('minaRibbon'));talk('mira',1);
+    ok(G.questTarget().id==='axle','cart before goblins');
+    approach(G.lore.known('jurij'));t.interact();ok(G.dialogue?.riddle,'tracking choice');finish(1);
+    ok(!S().track&&G.questTarget().id==='axle','side story must not change active goal');
+    use(G.lore.known('axle'));talk('grub',2);talk('nib',5);ok(S().inventory.banner===1&&S().truce==='loaf','banner and peace offering');
     t.saveSlot(1);
     approach(G.standard,'standard');$('quickFood').click();finish();
     ok(S().quest===7&&S().truce==='peace'&&!G.enemies.some(e=>e.id==='boglug'),'peaceful ending');
     t.loadSlot(1);ok(S().truce==='loaf','restore choice');
-    use(G.standard,'standard');slay('boglug',7);talk('mira',9);
+    approach(G.standard,'standard');t.interact();finish(1);slay('boglug',7);talk('mira',9);
     talk('lada',10);gather('flower',6);
     use(G.portals.find(o=>o.id==='velesCave'));const cave=G.lore.room();warp(cave.goal.x,cave.goal.y);t.interact();finish();
     warp(cave.start.x,cave.start.y);t.interact();talk('lada',13);talk('bor',14);gather('rock',5);
@@ -526,6 +533,7 @@ try{
     talk('radovan',20);talk('miller',21);gather('tree',3);gather('mushroom',4);
     use(G.riverAltar,'river');ok(G.weather==='rain','rain');draw();
     slay('povodni',24);talk('miller',25);
+    use(G.lore.known('minaRibbon'));ok(S().embers.ending,'final choice at the fire');
     ok(S().inventory.dragonSword&&S().inventory.waterPearl&&S().inventory.runeSword,'rewards');
     const boss=G.enemies.find(o=>o.id==='lesnik');t.kill(boss);finish();
     ok(S().worldBosses.lesnik,'elite');
@@ -620,7 +628,7 @@ try{
     S().inventory=inventory;t.updateUI();t.save();
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length,damage.join('/')]
   });
-  console.log('PASS 34 mazes, 3 trials, 18 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 34 mazes, 3 trials, 22 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

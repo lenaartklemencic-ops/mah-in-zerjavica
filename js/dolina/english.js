@@ -243,7 +243,7 @@
     "Pogled": "Camera",
     "Navzgor": "Up",
     "Navzdol": "Down",
-    "Poravnaj / sprosti tarčo": "Recenter / unlock",
+    "Izvleci orožje":"Draw weapon","Zakleni / sprosti tarčo":"Lock / release target","Poravnaj / sprosti tarčo": "Recenter / unlock",
     "Dejanja": "Actions",
     "Uporabi / potrdi": "Use / confirm",
     "Zamenjaj cilj": "Cycle targets",

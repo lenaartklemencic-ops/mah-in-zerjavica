@@ -59,7 +59,7 @@ Dolina.lore=function(G,ops){
        ['seal','Položi pero na znamenje ob Matjaževi jami','S peresom ometeš sneg. V skali zažari sonce in globoko pod goro trikrat udari po mizi. Z doline ti odgovori zvonec.'],
        ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
   ];
-  steps.push(...Dolina.province.tales,path.dogStory);
+  steps.push(...Dolina.province.tales,path.dogStory,...Dolina.places.routes());
   // New scenes are adaptations. Field notes distinguish the sources from the game.
   const echoes=Dolina.places.echoes();
   steps.push(...echoes);
@@ -99,8 +99,20 @@ Dolina.lore=function(G,ops){
     return arc.main({...main,id:ids[s.quest]})
   }
   let cached=null;
+  function offer(q,play){
+    const keep=focus(ops.main()).label;
+    ops.choose(q.name,L('Stranska naloga. Želiš spremeniti cilj?','Side quest. Change your objective?'),[
+      [L('Sledi tej nalogi','Track this quest'),now(q)[1],()=>{
+        G.state.track=q.id;updateUI();save();if(play)play()
+      }],
+      [L('Ostani na trenutni poti','Keep current objective'),keep,()=>notify(keep)]
+    ])
+  }
   function advance(q,solved=false){
     const s=G.state,[id,goal,line]=now(q),o=known(id);
+    if(!solved&&s.track!==q.id&&!arc.done()){
+      offer(q,()=>advance(q));return
+    }
     if(q.choice&&progress(q)===1&&!solved){
       ops.choose(o.name,q.choice[0],q.choice.slice(1).map(([answer,detail,text],i)=>[answer,detail,()=>{
         s.decisions??={};s.decisions[q.id]=i;
@@ -125,6 +137,10 @@ Dolina.lore=function(G,ops){
         s.inventory.coin+=q.reward;s.track=null;
         if(q.choice&&s.decisions?.[q.id]===0)s.prayer=Math.max(s.prayer||0,3);
         if(q.choice&&s.decisions?.[q.id]===1)s.inventory.bread+=2;
+        if(q.bonus){
+          s.inventory[q.bonus]=(s.inventory[q.bonus]||0)+q.count;
+          if(s.quest===14&&s.inventory.ore>=5&&s.inventory.scrap>=3)s.quest=15
+        }
         if(q.id==='lumi')GameAudio.play('lumi');
         if(q.id==='glade')s.blessing=true;
         if(q.id==='king')s.inventory.bread+=2;
@@ -136,6 +152,7 @@ Dolina.lore=function(G,ops){
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
         $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='lumi'?' · Lumi te spremlja in ti pomaga v boju':q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
+        if(q.bonus)$('rewardText').textContent+=' · '+q.count+' × '+G.items[q.bonus].name;
         if(q.choice){
           const bonus=s.decisions?.[q.id]===0?L('Zaščita za tri udarce','Ward for three hits'):s.decisions?.[q.id]===1?L('2 hlebca','2 loaves'):'';
           if(bonus)$('rewardText').textContent+=' · '+bonus;
@@ -169,8 +186,10 @@ Dolina.lore=function(G,ops){
     const j=arc.chapter(),map=G.state.scene==='world';
     const name=q?.name||known(a.track)?.name||(!main?L('Pripovedke doline','Valley tales'):chapters[j][0]);
     const tag=main?(j+1)+' / 6':q?n+' / '+total:arc.done()?'✓':'◇';
-    const id=[name,n,total,tag].join('|');
+    const tip=main&&map&&a.quest!==25?arc.clue():'';
+    const id=[name,n,total,tag,tip].join('|');
     if(barSignature!==id){
+      $('actClue').textContent=tip;
       barSignature=id;$('storyName').textContent=name;$('actNumber').textContent=tag;
       const line=$('actLine');line.setAttribute('aria-valuenow',n);line.setAttribute('aria-valuemax',total);
       line.innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i<n?'past':i===n?'here':'')+'"></i>').join('');
@@ -179,7 +198,9 @@ Dolina.lore=function(G,ops){
     }
     const npc=q&&G.npcs.some(v=>v.id===goal.id);
     const desc=!map?key('m')+L('  Načrt','  Plan'):main?arc.guidance():key('e')+(npc?L('  Pogovor','  Talk'):L('  Uporabi','  Interact'))+'    ·    '+key('m')+L('  Zemljevid','  Map');
-    const d=map?Math.round(Math.hypot(goal.x-a.x,goal.y-a.y)/T)+' m':'';
+    const distance=Math.round(hypot(goal.x-a.x,goal.y-a.y)/T);
+    const bearing=(Math.round(Math.atan2(goal.y-a.y,goal.x-a.x)*4/Math.PI)+8)%8;
+    const d=map?(distance>2?(en?['E','SE','S','SW','W','NW','N','NE']:['V','JV','J','JZ','Z','SZ','S','SV'])[bearing]+' · ':'')+distance+' m':'';
     const text=desc+'|'+d+'|'+key('j');
     if(text!==hintSignature){
       hintSignature=text;$('actHint').textContent=desc;$('journalKey').textContent=key('j');
@@ -199,10 +220,11 @@ Dolina.lore=function(G,ops){
     const row=(id,title,sub,done,chosen,disabled=false)=>'<button data-track="'+id+'" class="story-row'+(chosen?' chosen':'')+'" '+(disabled||done?'disabled':'')+'><i>'+(done?'✓':chosen?'◆':disabled?'◇':'✦')+'</i><span>'+title+'<small>'+sub+'</small></span></button>';
     const shortcuts='<nav class="quest-jumps">'+(Dolina.i18n.en?['Main','Side quests','Six tales','Places']:['Glavna pot','Pripovedke','Šest zgodb','Kraji']).map((name,i)=>'<button data-chapter="'+i+'">'+name+'</button>').join('')+'</nav>';
     const currentGoal=focus(ops.main()),stage=arc.chapter(),finished=arc.done();
-    const b=s.embers,entry=finished?arc.epilogue[b.ending]:arc.plot[stage];
+    const b=s.embers,entry=finished?arc.epilogue[b.ending]:arc.clue();
     const record=[
+      b.oldErrand&&s.quest===5&&L('Jagode in rudo lahko obdržiš. Črnomir ti je dal vabo za Bogluga.','Keep your berries and ore. Črnomir gave you bait for Boglug.'),
       b.signal&&L('Zapomnil si si Minin znak.','You know Mina’s signal.'),
-      b.debt&&L('Poznaš dolg do reke.','You know the river’s debt.'),
+      b.bridge&&L('Voznik je videl, kako se je zvonček razbil.','The driver saw the bell break.'),
       b.witness&&L('Rešil si Gromoborovega sina.','You saved Gromobor’s son.'),
       s.truce==='peace'&&L('Boglug ti zaupa.','Boglug trusts you.'),
       s.truce==='fight'&&s.quest>=7&&L('Boglug je padel.','Boglug has fallen.'),
@@ -210,7 +232,7 @@ Dolina.lore=function(G,ops){
       b.oath&&L('Svoje ime si zastavil reki.','You pledged your name to the river.')
     ].filter(Boolean);
     $('kresnikStory').innerHTML='<h3>'+arc.title+'</h3><p>'+entry+'</p>'+record.map(t=>'<p>◆ '+t+'</p>').join('');
-    $('questIndex').innerHTML=shortcuts+'<h3 id="chapter0">'+L('Končana poglavja','Completed chapters')+' · '+(finished?6:stage)+'/6</h3>'+
+    $('questIndex').innerHTML=(s.track&&!finished?'<button class="resume-main" data-track="main">◆ '+L('Nadaljuj iskanje Mine','Resume the search for Mina')+'<small>'+arc.main(ops.main()).label+'</small></button>':'')+shortcuts+'<h3 id="chapter0">'+L('Končana poglavja','Completed chapters')+' · '+(finished?6:stage)+'/6</h3>'+
       (record.length?'<p class="choicesMade">'+record.slice(-2).join(' ')+'</p>':'')+
       chapters.map(([name,start,end],i)=>row('main',(i+1)+'. '+name,finished||s.quest>=end?L('Opravljeno','Completed'):s.quest<start?L('Nadaljuj glavno pot','Continue the story'):arc.main(ops.main()).label,finished||s.quest>=end,!s.track&&!finished&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
       '<h3 id="chapter1">Pripovedke doline</h3>'+steps.map(q=>(q===echoes[0]?'<h3 id="chapter2">'+(Dolina.i18n.en?'Six tales':'Šest zgodb')+'</h3>':'')+row(q.id,q.region?(echoes.indexOf(q)+1)+' · '+q.name:q.name,now(q)?(q.region?q.region+' · ':'')+now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
@@ -224,11 +246,12 @@ Dolina.lore=function(G,ops){
     const main=!s.track&&!finished;
     $('quest').querySelector('.quest-head span').textContent=main?L('GLAVNA ZGODBA','MAIN STORY')+'  ·  '+(stage+1)+' / 6':active?L('PRIPOVEDKA','TALE'):finished?L('EPILOG','EPILOGUE'):L('KRAJ','PLACE');
     $('questTitle').textContent=active?.name||known(s.track)?.name||arc.title;
-    $('questText').textContent=active?.region?active.region+' · '+active.effect:known(s.track)?.name||entry;
+    $('questText').textContent=active?.region?active.region+' · '+active.effect:
+      active?(progress(active)?active.path[progress(active)-1][2]:L('Stranska naloga. V dnevniku se lahko kadar koli vrneš na glavno pot.','Side quest. Resume the main story from the journal at any time.')):known(s.track)?.name||entry;
     $('objectives').textContent=currentGoal.label+(active?' · '+progress(active)+'/'+active.path.length:main?'  ·  '+arc.guidance():'');
     if(main&&[3,14,21].includes(s.quest)){
       const pairs=({3:[['berry',5],['ore',3]],14:[['ore',5],['scrap',3]],21:[['wood',3],['mushroom',4]]})[s.quest];
-      if(s.quest===14&&s.inventory.scrap<3&&s.tales.krpan!==3)$('objectives').append(document.createElement('br'),L('Zaponke dobiš tudi pri Krpanu na Vrhu.','Krpan in Vrh also has buckles.'));
+      if(s.quest===14&&s.inventory.scrap<3&&!s.tales.smokeRoad)$('objectives').append(document.createElement('br'),L('Brez boja jih dobiš pri Lovru na Kresni poljani. V dnevniku izberi »Ogenj pod rušo«.','For a peaceful route, find Lovro in Bonfire Meadow. Track “Fire under the turf” in the journal.'));
       $('objectives').append(document.createElement('br'),pairs.map(([k,n])=>G.items[k].name+' '+Math.min(n,s.inventory[k]||0)+'/'+n).join('   ·   '))
     }
     $('pinText').textContent=hint(currentGoal);status(currentGoal)
@@ -459,7 +482,8 @@ Dolina.lore=function(G,ops){
     else if(inn.includes(o)){clearControls();Dolina.inn.open(o.id,s,()=>{updateUI();save()},building?.inn?building.name:'Srebrni petelin')}
     else{
       const tale=steps.find(a=>a.path.some(([id])=>id===o.id));
-      if(tale&&now(tale)){s.track=tale.id;updateUI();save();notify(now(tale)[1])}
+      if(tale&&now(tale)&&s.track!==tale.id&&!arc.done())offer(tale);
+      else if(tale&&now(tale)){s.track=tale.id;updateUI();save();notify(now(tale)[1])}
       else if(o.shape==='aerie')panorama({...o,focus:[281,82]});
       else notify(o.shape==='goat'?'Zlatorog je spet na nogah.':o.shape==='seal'?'Pod kamnom še čutiš utrip gore.':'Tu je zdaj mir.')
     }
@@ -471,7 +495,13 @@ Dolina.lore=function(G,ops){
     const keep=[];
     for(const o of resources){
       const u=o.x/T,v=o.y/T,zone=Dolina.wilds;
-      if(o.type==='tree'&&Dolina.places.clearing(u,v))continue;
+      if((o.type==='tree'||o.type==='rock')&&Dolina.places.clearing(u,v))continue;
+      if(o.type==='rock'&&!o.id.startsWith('ore')){
+        // Keep mineable seams along broken slopes, away from village squares and busy roads.
+        const mountain=zone.snow(u,v)>.18,vein=Math.sin(u*.32+v*.23)+Math.cos(v*.24-u*.13);
+        if(vein<(mountain?-.3:.93)||Dolina.paths.distance(u,v)<1.45||
+           G.npcs.some(n=>Math.abs(n.x-o.x)<147&&Math.abs(n.y-o.y)<147))continue
+      }
       if(Dolina.places.solid(u,v,1.15)||Dolina.province.clear(u,v)||path.lots.some(o=>abs(o.x/T-u)<3.3&&abs(o.y/T-1-v)<3.37))continue;
       if(zone.bog(u,v)>.19){
         // Widely spaced bare trunks are still physical, harvestable trees.
@@ -491,7 +521,7 @@ Dolina.lore=function(G,ops){
       if(fixed.some(p=>abs(p.x-o.x)<119&&abs(p.y-o.y)<119&&hypot(p.x-o.x,p.y-o.y)<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:52)))continue;
       if(o.type==='rock'||o.type==='tree'){
         if(zone.snow(u,v)>.19&&Dolina.paths.distance(u,v)<.49)continue;
-        if(Dolina.paths.distance(o.x/T,o.y/T)<.35&&!o.id.startsWith('ore'))continue;
+        if(Dolina.paths.distance(o.x/T,o.y/T)<.68&&!o.id.startsWith('ore'))continue;
         if(o.type==='tree'&&ledges.some(l=>{
           const dz=o.y/T-l.y/T;
           return dz>-.5&&dz<12&&abs(o.x/T-l.x/T-dz*(l.focus[0]-l.x/T)/(l.focus[1]-l.y/T))<2.1+dz*.23

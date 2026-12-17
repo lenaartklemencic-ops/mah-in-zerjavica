@@ -7,14 +7,68 @@ Dolina.places=(()=>{
     ['klepec','Peter Klepec','Osilnica · Kolpa',67,201,'peter','Peter Klepec',0x697944,'wildPear','Vila pod hruško','Fairy under the pear tree',59,207,'pear'],
     ['ajdovska','Ajdovska deklica','Vršič · Prisank',135,21,'guide','Vodnik s prelaza',0x745e44,'alpineMask','Obraz v steni Prisanka','The face of Prisank',146,23,'mask'],
     ['veronika','Veronika Deseniška','Grad Ojstrica',344,100,'scribe','Celjski pisar',0x853734,'waxSeal','Sodba na Ojstrici','The verdict at Ojstrica',357,106,'sealBook'],
-    ['savica','Krst pri Savici','Bohinj · Savica',248,116,'fisher','Bohinjski ribič',0x41676c,'pledge','Slap Savica','Savica Falls',238,105,'veil'],
+    ['savica','Krst pri Savici','Bohinj · Savica',248,116,'fisher','Bohinjski ribič',0x41676c,'pledge','Slap Savica','Savica Falls',238,107.1,'veil'],
     ['iztok','Pod svobodnim soncem','Pot proti Bizancu',462,215,'iztokScout','Iztok',0xa34533,'beacon','Straža na vzhodni poti','Eastern watch',464,197,'horn']
   ];
   const byId=id=>settings.find(o=>o[0]===id);
   function name(x,z){
     for(const a of settings)if(Math.min(Math.hypot(x-a[3],z-a[4]),Math.hypot(x-a[11],z-a[12]))<8.5)return a[2]
   }
+  // Numbered seals are reserved for the six literary settings. These routes use
+  // named people and trail landmarks so the atlas, journal and prompts agree.
+  const guides=[
+    ['burner','Oglar Lovro','Lovro the charcoal burner',187,144,'Pri kopi najprej poglej, kam piha veter.','Check the wind before you tend the charcoal mound.'],
+    ['keeper','Čebelarka Neža','Neža the beekeeper',185,213,'Pri nas panjem obračamo žrela proti jutranjemu soncu.','We turn the hives to greet the morning sun.'],
+    ['orchard','Sadjar Rok','Rok the grower',204,249,'Včasih je treba za jabolko poskrbeti že takrat, ko je na veji še cvet.','An apple needs care long before the petals fall.'],
+    ['warden','Pastirica Ana','Ana the shepherd',278.37,83.05,'Čez Orlov vrh prideš v Trento. Tam mi vsako jesen spravijo sir.','Beyond Eagle Peak lies Trenta. They store my cheese each autumn.'],
+    ['dairy','Sirar Jože','Jože the cheesemaker',336,27.7,'Zjutraj zakurim, zvečer obrnem hlebce sira. Vmes pa gledam čez prelaz.','Morning fire, evening cheese turns. In between, I watch the pass.'],
+    ['lampKeeper','Vodnica Vida','Vida the guide',329,27.5,'Na grebenu ni opornih točk. Drži se rdečih znamenj.','Keep to the red markings on the ridge.'],
+    ['trentaBoy','Pastir Jaka','Jaka the herder',324,21,'Ko pritisne mraz, smo vsi pri peči v Trentarskem domu.','When the frost comes, we gather by the stove in Trenta lodge.'],
+    ['ranger','Lovec Tine','Tine the ranger',410,60,'Volkovi hodijo mimo lovske koče po sledi divjadi.','Wolves pass the lodge on the trail of deer.']
+  ];
+  const trail=[
+    ['kiln',178.9,173.7,'kiln','Oglarska kopa','Charcoal mound'],
+    ['forgeClasp',201.35,184.4,'anvil','Kovačnica ob poti','Roadside forge'],
+    ['hives',180.1,216.7,'hives','Poslikani panji','Painted hives'],
+    ['blossom',197.1,225.7,'blossom','Cvetoča jablana','Apple blossom'],
+    ['hoof',293,80.8,'hoof','Sled v snegu','Tracks in the snow'],
+    ['lostEwe',306,58,'lostEwe','Ovca z rdečim trakom','Ewe with a red ribbon'],
+    ['westLamp',249.1,29,'signal','Zahodna straža','West beacon'],
+    ['saddleLamp',278,24,'signal','Straža na sedlu','Saddle beacon'],
+    ['eastLamp',369,25.7,'signal','Vzhodna straža','East beacon'],
+    ['rope',426,22.72,'rope','Strgana vrv','Frayed rope'],
+    ['refuge',451,14.3,'signal','Zadnja straža','Last beacon']
+  ];
+  function routes(){
+    const leg=(id,a,b,c,d)=>[id,L(a,b),L(c,d)];
+    return [
+      {id:'smokeRoad',name:L('Ogenj pod rušo','Fire under the turf'),skill:'mining',reward:52,bonus:'scrap',count:3,path:[
+        leg('burner','Na Kresni poljani poišči Lovra','Find Lovro in Bonfire Meadow','Poglej, kakšen črn dim se vali od koče. Če vleče skozi razpoko, bo oglje zgorelo. Na poti proti jugu zavij desno.','See the black smoke by the cabin? Air is leaking into the mound. Take the right fork south.'),
+        leg('kiln','Zatesni kopo ob oglarski koči','Seal the mound beside the hut','Na privetrni strani odkriješ luknjo. Pritisneš nanjo kos ruše in dim se stanjša. Suho oglje odnesi h kovaču ob poti.','You press turf into a gap on the windy side. The smoke thins. Take the dry charcoal to the roadside forge.'),
+        leg('forgeClasp','Z ogljem razžari kovaško peč','Fire the roadside forge','V žerjavici pordečijo tri stare zaponke. S kladivom jim povrneš obliko. Železo bo prav prišlo pri izdelavi ključa.','Three bent buckles glow in the coals. You hammer them straight. The smith can use them to forge a key.')]},
+      {id:'appleRoad',name:L('Ko zacveti Brinov Dol','Blossom in Brinov Dol'),skill:'forage',reward:65,bonus:'herbStew',count:3,path:[
+        leg('keeper','Poišči Nežo v Čebeljem lazu','Find Neža in the apiary meadow','Rok čaka na čebele. Če zamudiva cvetenje, jeseni ne bo jabolk. Vzemi panj s poslikano sončnico.','Rok needs bees before the blossoms fade. Take the hive painted with a sunflower.'),
+        leg('hives','Vzemi panj s sončnico','Pick up the sunflower hive','Žrelo zapreš z mrežico. Na poti proti Brinovemu Dolu ga odloži ob prvi cvetoči jablani.','You fit a mesh screen. Set the hive by the first blossoming apple tree on the road to Brinov Dol.'),
+        leg('blossom','Postavi panj pod jablano','Set the hive under the apple tree','Mrežico snameš, brenčanje se razlije med veje. Roku v Brinovem Dolu sporoči, da so čebele prispele.','The mesh comes off and the branches fill with humming. Tell Rok the bees have arrived.'),
+        leg('orchard','Poišči sadjarja v Brinovem Dolu','Find Rok in Brinov Dol','Slišiš? Lani je bilo tu tiho. Vzemi kaj toplega za pot. Do naslednje krčme je daleč.','Hear that? Last year it was silent. Take some hot stew for the long road.')]},
+      {id:'flock',name:L('Zvon izza Orlovega vrha','A bell beyond Eagle Peak'),skill:'forage',reward:72,bonus:'bread',count:4,path:[
+        leg('warden','Vprašaj pastirico v Podorlici','Talk to Ana in Podorlica','V snegu sem izgubila ovco z rdečim trakom. Vodi jo zvon. Preglej sledi ob prvi serpentini.','My ewe with a red ribbon is missing. She follows a bell. Check the first bend above the village.'),
+        leg('hoof','Preveri sledi nad Podorlico','Inspect the tracks above Podorlica','Par ozkih odtisov vodi po robu grebena na severno stran Orlovega vrha. V daljavi nekaj zacinglja.','Split hoofprints lead over the crest to the north side of Eagle Peak. A bell rings in the distance.'),
+        leg('lostEwe','Pokliči ovco na severni strani vrha','Call the ewe on the north slope','Ovca dvigne glavo in priteče k tebi. Zdaj ti sledi. Po poti čez sedlo jo pospremi v Trento k sirarju Jožetu.','The ewe lifts her head and trots up to you. Lead her over the saddle to Jože in Trenta.'),
+        leg('dairy','Pripelji ovco do sirarne v Trenti','Lead the ewe to the dairy in Trenta','Že sem se bal, da je ne bomo več videli. Vida te išče pri gostišču. Na zahodu so ugasnile luči.','I thought we’d lost her. Vida needs you by the lodge. The western beacons have gone dark.')]},
+      {id:'watchfires',name:L('Straže v snegu','Watchfires in the snow'),skill:'spirit',reward:120,bonus:'ore',count:5,path:[
+        leg('lampKeeper','Poišči Vido pred Trentarskim domom','Find Vida outside Trenta lodge','S snegom je izginila pot. V zavetišču zahodno od tod je suh les. Začni pri zahodni straži in prižigaj ognje nazaj proti vzhodu.','Snow buried the trail. The western shelter has dry wood. Start there and relight the beacons eastward.'),
+        leg('westLamp','Prižgi ogenj ob zahodnem zavetišču','Light the west beacon by the shelter','Plamen se prime. Zavetje najde še zadnji nosač. Na sedlu vzhodno od tod je drugo kurišče.','The last porter finds shelter. The next beacon stands on the saddle to the east.'),
+        leg('saddleLamp','Prižgi ogenj na sedlu','Light the saddle beacon','Iz Trente pomahajo z baklo. Nadaljuj mimo vasi do vzhodne straže.','A torch waves in Trenta. Continue past the village to the eastern beacon.'),
+        leg('eastLamp','Prižgi ogenj vzhodno od Trente','Light the beacon east of Trenta','Zadnja straža ne odgovori. Na poti tja v snegu opaziš konec vrvi.','The last post stays dark. A length of rope lies in the snow ahead.'),
+        leg('rope','Popravi varovalno vrv na prelazu','Repair the pass rope','Vrv pripneš na klin. Izza zadnje skale se zasliši klic. Prižgi še zadnji ogenj.','You tie the rope to an iron pin. A voice calls beyond the rocks. Light the last fire.'),
+        leg('refuge','Prižgi zadnji ogenj na vzhodu','Light the last eastern fire','Iz megle pride stražar s poškodovano nogo. Zdaj vidi pot do lovske koče. Tine naj pripravi posteljo.','An injured watchman emerges. He can see the way to the lodge now. Ask Tine for a bed.'),
+        leg('ranger','Opozori lovca na Volčjem sedlu','Warn Tine at Wolf Saddle','Postelja je pripravljena, v peči gori. Ko bo prihodnjič snežilo, bom videl vse štiri ognje. Rudo s prelaza vzemi za trud.','The bed is ready and the stove is warm. Next snowfall I’ll be able to see all four fires. Take this ore for your trouble.')]}
+    ]
+  }
   function populate(npcs,T){
+    for(const [id,n,en,x,z,sl,line] of guides)npcs.push({id,name:L(n,en),x:x*T,y:z*T,regional:true,body:'#4b6864',hair:'#654033',ambient:L(sl,line)});
+
     const roles=['Martin Krpan','Peter Klepec','Pass guide','Scribe of Celje','Bohinj fisherman','Iztok'];
     const after=[
       L('Za Dunaj je dolga pot. Za takšno kobilico pa še vedno prekratka.','Vienna is far away. Still too close for a mare like mine.'),
@@ -27,7 +81,7 @@ Dolina.places=(()=>{
     settings.forEach((v,i)=>npcs.push({id:v[5],name:L(v[6],roles[i]),x:v[3]*T,y:v[4]*T,body:'#'+v[7].toString(16),hair:['#402a1d','#a07c4a','#504236','#715033','#d3c4a9','#513629'][i],ambient:after[i],regional:true}))
   }
   function props(point){
-    return [point('minaRibbon',L('Minin trak ob ognju','Mina’s ribbon by the fire'),17,55.55,'ribbon'),
+    return [...trail.map(([id,x,z,shape,n,en])=>({...point(id,L(n,en),x,z,shape),storyProp:true,fixedProp:true})),point('minaRibbon',L('Minin trak ob ognju','Mina’s ribbon by the fire'),17,55.55,'ribbon'),
       {...point('minaHome','Mina',15.8,53.95,'sister'),body:0x9a4537,hair:0x633721,facing:.4},
       point('axle',L('Prevrnjeni voz','Overturned cart'),60.5,50.4,'cart'),
       ...settings.map(v=>({...point(v[8],L(v[9],v[10]),v[11],v[12],v[13]),storyProp:true}))]
@@ -105,14 +159,15 @@ Dolina.places=(()=>{
       [L('Tri utripe. Toliko mi daj, pa ti obrnem bitko.','Three heartbeats. Enough to turn a battle.'),L('Pot brez bitke je vredna še enega dneva na cesti.','A road without battle is worth another day’s march.')])
     ]
   }
-  const solids=[[105,152,2.26,1.72],[107.86,155.43,.79,.37],[146,20.8,4.6,1.28],[354.42,102,1.3,1.3],[359.58,102,1.3,1.3],[238,101,4.8,1.4],[465.1,195.6,1.41,.4]];
+  const solids=[[105,152,2.26,1.72],[107.86,155.43,.79,.37],[146,20.8,4.6,1.28],[354.42,102,1.3,1.3],[359.58,102,1.3,1.3],[238,100,4.4,1.57],[465.1,195.6,1.41,.4]];
   const solid=(x,z,r=0)=>solids.some(([a,b,w,h])=>Math.abs(a-x)<w+r&&Math.abs(z-b)<h+r);
   function visible(o,s){
+    if(o.id==='lostEwe'&&s.tales?.flock>=3)return false;
     if(o.id==='minaRibbon')return !s.embers?.heard||s.quest===25&&!s.embers?.ending;
     if(o.id==='minaHome')return !!s.embers?.ending;
     return true
   }
-  const clearing=(x,z)=>settings.some(a=>
+  const clearing=(x,z)=>trail.some(([,u,v])=>Math.abs(x-u)<2.1&&Math.abs(z-v)<2.1)||settings.some(a=>
     Math.abs(x-a[3])<5.6&&z>=a[4]-3&&z<a[4]+9||Math.abs(x-a[11])<5.4&&z>a[12]-3&&z<a[12]+8);
-  return {settings,populate,props,name,echoes,solid,visible,clearing}
+  return {settings,routes,trail,populate,props,name,echoes,solid,visible,clearing}
 })();

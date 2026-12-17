@@ -141,6 +141,7 @@ Dolina.start=function(G){
   });
   on(canvas,'pointermove',e=>{
     if(!drag)return;
+    if(G.player.lock&&Math.abs(drag[0]-e.clientX)>1)G.player.lock=null;
     circle((drag[0]-e.clientX)*.006);tilt((e.clientY-drag[1])*.004);
     drag[0]=e.clientX;drag[1]=e.clientY
   });
@@ -265,7 +266,8 @@ Dolina.start=function(G){
     const air=G.state.ride||G.lore.look;
     ctx.save();
     for(const [u,h,v,house] of buildings.smoke){
-      if(house.offscreen||house.hidden||!house.lit||sin(u*6.37+v+G.hour*.82)<-.19)continue;
+      if(!house.kiln&&(house.offscreen||house.hidden||!house.lit||sin(u*6.37+v+G.hour*.82)<-.19))continue;
+      const vent=house.kiln?G.state.tales.smokeRoad>=2?.29:1.75:1;
       const dist=hypot(camera.position.x-u,camera.position.z-v,camera.position.y-h);
       if(dist>(air?flightRange():viewRange)||!see(u,v,4))continue;
       const count=dist>17?3:quality?6:5;
@@ -274,7 +276,7 @@ Dolina.start=function(G){
         const f=(j/count+clock*.117+u*.36)%1;
         if(!point(u+f*f*1.41,h+f*2.88,v+.16*sin(4*f+clock)))continue;
         const s=(.129+.7*f)*width;
-        ctx.globalAlpha=(air?.44:.29)*(1-f)*(1-ease(44,80,dist));
+        ctx.globalAlpha=vent*(air?.44:.29)*(1-f)*(1-ease(44,80,dist));
         ctx.drawImage(mist,projected.x-s,projected.y-s,s*2,s*2)
       }
     }
@@ -435,6 +437,7 @@ Dolina.start=function(G){
     placed.length=0;ctx.clearRect(0,0,screenW,screenH);
     // The arrows change only the orbit. Keep its offset on release, even while walking backwards.
     const ride=g.ride,snap=changed||menu||reduce||!!ride!==rideWas;
+    if(G.player.lock&&(G.keys.arrowleft||G.keys.arrowright))G.player.lock=null;
     if(changed||!!ride!==rideWas||G.player.lock)orbit=0;
     rideWas=!!ride;
     if(!menu&&!G.map&&!bagOpen()&&!G.dialogue&&!G.lore.look){
@@ -536,7 +539,7 @@ Dolina.start=function(G){
     Object.assign(skyLight,{heat,clear,energy:direct,day});
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
     light.color.set(0x9bbfff).lerp(color(0xfffaf0).lerp(color(0xff8848),heat),handoff);
-    light.intensity=(1.03+day*2.93+.47*heat*day)*direct*(1-cloud*.89);
+    light.intensity=(1.03+day*3.13+.66*heat*day)*direct*(1-cloud*.89);
     hemi.color.set(0x668ac5).lerp(color(0xdce9ff).lerp(color(0xffb486),heat),day);
     hemi.groundColor.set(0x44567e).lerp(color(0xb49571).lerp(color(0xca784d),heat),day);
     hemi.intensity=.78+day*.87+cloud*.35;
@@ -544,11 +547,11 @@ Dolina.start=function(G){
       hemi.groundColor.set(0xb49571);light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
       hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
     }
-    scene.fog.color.set(0x203758).lerp(color(0x8c9f96).lerp(color(0xe29264),heat),day).lerp(color(0x758890),cloud*(.12+.4*day));
+    scene.fog.color.set(0x203758).lerp(color(0x80999a).lerp(color(0xe29264),heat),day).lerp(color(0x758890),cloud*(.12+.4*day));
     const range=ride||vista?flightRange():viewRange;
     horizon=range;K.horizon.value=indoor?500:range;
     // Clear foreground at all times. Only fade into the sky as the render range ends.
-    scene.fog.near=indoor?(maze?13:19):range*(.68-.14*cloud);
+    scene.fog.near=indoor?(maze?13:19):range*(.795-.17*cloud);
     scene.fog.far=indoor?(maze?35:48):range+2;
     if(indoor)scene.fog.color.set(maze?0x131e25:0x493120);
     airTint.lerp(scene.fog.color,fade);scene.fog.color.copy(airTint);

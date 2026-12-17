@@ -57,12 +57,12 @@ Dolina.ognjisce=function(G,ops){
     pack:['Sivi čuvaj',5,38,19,66],sentry:['Goblinski stražar',7,56,25,93],stone:['Kamniti ajd',12,139,41,182],
     frost:['Ledeni ajd',15,191,49,265]
   };
-  const packs=[['pack','wolf',31,109],['sentry','goblin',115,39],['sentry','goblin',123,54],['stone','caveTroll',233,69],
+  const packs=[['pack','wolf',31,109],['sentry','goblin',116,36],['sentry','goblin',131,55],['stone','caveTroll',233,69],
     ['stone','caveTroll',222,98],['frost','mountainTroll',149,18],['frost','mountainTroll',123,13],
     ['pack','wolf',89,164],['pack','wolf',139,212],['sentry','goblin',175,179],['pack','wolf',231,225],
     ['sentry','goblin',258,196],['pack','wolf',334,228],['stone','caveTroll',377,119],
     ['pack','wolf',448,134],['pack','wolf',357,85],['frost','mountainTroll',371,35],
-    ['frost','mountainTroll',429,34],['pack','wolf',337,20]];
+    ['frost','mountainTroll',429,34],['pack','wolf',349,17],['pack','wolf',274,43],['stone','caveTroll',391,58],['pack','wolf',448,50],['frost','mountainTroll',318,64],['pack','wolf',164,197],['sentry','goblin',217,219]];
   function tune(e,variant){
     const row=beasts[variant||e.id]||beasts[e.type];if(!row||e.passive)return e;
     const [name,level,hp,force,xp]=row;
@@ -154,9 +154,10 @@ Dolina.ognjisce=function(G,ops){
   }
   function tool(kind){
     if(!ops.control()||s().ride||s().scene!=='world')return;
-    if(kind&&(ops.threat()||p().attack)){notify('Najprej končaj boj.');return}
-    ops.stop();p().tool=p().tool===kind?null:kind;toolHud();
-    if(kind){GameAudio.play('ui');notify(p().tool?(kind==='rock'?'Kramp':'Sekira')+' · drži '+key('e'):'Orodje pospravljeno')}
+    const next=p().tool===kind?null:kind,en=Dolina.i18n.en;
+    if(next&&(ops.threat()||p().attack)){notify('Najprej končaj boj.');return}
+    ops.stop();p().tool=next;p().lock=null;toolHud();GameAudio.play('ui');
+    notify(next?(next==='rock'?'Kramp':'Sekira')+(en?' · Hold ':' · Drži ')+key('e')+'    '+key('6')+(en?' · Weapon':' · Orožje'):items[s().weapon]?.name||'Meč');
     ops.nearest()
   }
   $('quickPick').onclick=()=>tool('rock');$('quickAxe').onclick=()=>tool('tree');

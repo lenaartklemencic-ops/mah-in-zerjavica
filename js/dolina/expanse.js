@@ -20,10 +20,20 @@ Dolina.east=(()=>{
     return d<30?max(edge,(1-island(x,z))*8):edge
   }
   const city=(x,z)=>max(abs(x-408)-50,abs(z-214)-38);
+  // The Savica pool uses the same water surface as the lake and river.
+  const pool=(x,z)=>abs(x-238)>10||abs(z-104)>9?20:
+      hypot((x-238)*.74,z-103.8)-2.04-.18*sin(2.4*x+z)-.14*cos(3*z);
   const snow=(x,z)=>x<211||z>104?0:smooth(211,246,x)*smooth(103,77,z+sin(x*.23)*2+cos(x*.08)*3)*smooth(3,10,z);
   const ridges=[[248,52,21,28,14],[269,61,24,17,17],[300,61,28,24,26],[330,54,23,23,22],
     [365,59,25,25,16],[391,65,21,19,21],[426,51,28,23,23],[458,62,18,16,14]];
   function height(x,z,h){
+    if(abs(x-238)<19&&z<111&&z>76){
+      const ridge=smooth(18,3,abs(x-238))*smooth(77,96,z)*smooth(103,99.4,z);
+      const ravine=smooth(3.55,.61,abs(x-238))*smooth(97,100,z);
+      const lip=8.9+1.5*sin(x*.53)+.81*cos(z*.74)+abs(x-238)*.21;
+      const back=h+(lip+(7.65-lip)*ravine-h)*ridge;
+      h=back+(h-back)*smooth(101,102.8,z)
+    }
     if(x>=350&&z>170)return h+(.64-h)*smooth(7,0,city(x,z));
     if(x>230&&z>=94&&z<192){
       const q=island(x,z);
@@ -46,7 +56,12 @@ Dolina.east=(()=>{
     const base=3.6+crest+ripple*smooth(26,13,crest)+1.62*sin(x*.117)*cos(z*.16);
     const l=max(abs(x-281)-8,abs(z-82)-5);
     const plateau=base+(4.2-base)*smooth(6,0,l);
-    return Dolina.paths.grade(x,z,h+(plateau-h)*a)
+    const terrace=smooth(7,0,max(abs(x-331)-10.5,abs(z-24)-9));
+    const village=plateau+(5.12-plateau)*terrace;
+    const level=Dolina.paths.grade(x,z,h+(village-h)*a);
+    if(abs(x-251)<6&&abs(z-32.7)<6)return level+(15.6-level)*smooth(5.8,2.1,max(abs(x-251),abs(z-32.7)));
+    if(abs(x-410)<6&&abs(z-56.8)<6)return level+(26-level)*smooth(5.8,2.1,max(abs(x-410),abs(z-56.8)));
+    return level
   }
   const paths=[
     [[178,49.6],[194,55],[220,62],[243,75],[265,87],[280,84],[292,94],[297,105],[289,113],[268,117],[254,128],[246,151],[258,174],[281,184],[301,186]],
@@ -62,16 +77,26 @@ Dolina.east=(()=>{
     [[189,141],[205,164],[194,196],[203,247]],[[221,211],[240,185],[258,174]],
     [[443,153],[440,118],[416,98],[393,91],[371,88],[345,94],[327,99]],
     [[371,88],[356,71],[348,56],[355,41],[369,28],[394,19],[427,25],[451,12]],
-    [[369,28],[331,25],[305,33],[278,22],[250,31],[226,47],[219,53]],
-    [[157,26],[175,17],[205,12],[226,21],[250,31]],
+    [[369,28],[344,27],[338,28],[331,28],[324,31],[305,33],[278,22],[250,30.42],[226,47],[219,53]],
+    [[157,26],[175,17],[205,12],[226,21],[250,30.42]],
     [[28,101],[34,107],[41,121],[35,140]],[[128,113],[157,141],[143,168],[153,209]],
     [[297,105,2.7],[299,99,4.35],[308,95,7],[321,96,10],[322,99,12],[317,101,14.4],[316,104,15.1],[316,108,15.1],[316,112,15.1]],
     [[286,158.8],[286,155],[286,153.4]],
     [[281,84,4.2],[289,82,5],[299,83,8],[312,80,11],[320,74,16],[312,71,21],[302,70,25],[297,66,28.1],[300,61,29.6]]
   ];
+  paths.push(
+    [[300,61,29.6],[308,55,29.7],[319,51,25.9],[322,43,22],[316,38,16],[314,33,12],[319,30,8.5],[324,31,5.12],[331,28,5.12]],
+    [[281,84,4.2],[270,84,6.6],[266,81,10],[267,74,16],[253,66,19.5],[255,49,18.3],[247,40,16.8],[246.9,32,16],[248.35,30.64,15.75],[250,30.42,15.6]],
+    [[331,28],[335,32],[346,37],[355,41]],
+    [[393,91,1],[384,82,6.8],[392,77,13.4],[401,72,21],[410,62,25.7],[401,54,21.7],[410,43,23.7],[427,25,8.9]],
+    [[410,62],[424,55],[435,55],[449,65],[460,60]],
+    [[189,141],[179,159],[181,171],[199,183],[194,196],[184,204],[184,214],[194,226],[203,247]],
+    [[181,171],[168,176],[153,209]],[[184,214],[166,219],[165,234]],
+    [[194,226],[211,228],[221,211]],[[326,28],[331,28],[338,28]],
+    [[326,28],[321,27],[321,23],[326,21],[336,21],[341,24],[341,27],[338,28]]);
   const districts=['Lončarska četrt','Knežji breg','Trg tkalcev','Kovaška četrt'];
   const villages=[[277,82,'Podorlica'],[125,194,'Lipovec'],[203,247,'Brinov Dol'],[404,141,'Jesenik'],[232,141,'Višnje'],[26,224,'Dobrava']];
-  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[347,18,'Ledena krajina'],[389,69,'Srebrno gorovje'],...villages];
+  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[353,12,'Ledena krajina'],[331,17,'Trenta'],[181,171,'Pri oglarjih'],[184,214,'Čebelji laz'],[415,52,'Volčje sedlo'],[389,69,'Srebrno gorovje'],...villages];
   const buildings=[],people=[],gates=[],stalls=[],pins=[];
   const home=(x,z,i,w,name,kind='house')=>buildings.push({x,z,i,w,name,kind});
   for(const z of [190,202,226,238])paths.push([[361,z],[389,z],[431,z],[455,z]]);
@@ -88,7 +113,7 @@ Dolina.east=(()=>{
     paths.push([[x-8,z+2],[x,z+2],[x+8,z+2]]);
     for(const [i,[u,v]] of [[-6,0],[0,0],[6,0],[-5,7],[5,7]].entries())home(x+u,z+v,i%4,1,name+' · '+['Pastirska izba','Hiša pod gabrom','Čebelarska hiša','Domačija','Hiša pri lipi'][i]);
     const i=people.length;
-    people.push([['Lovka Neža','Mizar Cene','Zeliščarka Jera','Pastir Gaber','Tkalka Urša','Ribič Tilen'][i],x-2,z+2,[
+    people.push([['Lovka Neža','Mizar Cene','Zeliščarka Jera','Pastir Gaber','Tkalka Urša','Ribič Tilen'][i],x-2,z+(i===0?3.41:2),[
       'Sledi serpentinam na vzhodu. Ko se steza obrne nazaj proti zahodu, boš že videl orlovo gnezdo.',
       'Med koreninami starih dreves včasih najdem pozabljene bisage.',
       'Na severu rastejo mesečnice. Njihovi cvetovi se odprejo šele v mraku.',
@@ -153,6 +178,19 @@ Dolina.east=(()=>{
       const h=buildings.at(-1);h.id='mill'+i;pins.push(h);
 
     }
+    // Append only. Existing east IDs refer to the same doors in every slot.
+    for(const [i,[x,z,w,sl,en]] of [
+      [324,26,1.08,'Pri pastirju','Shepherd’s house'],[330,26,1.18,'Trentarski dom','Trenta lodge'],
+      [337,26,1.02,'Sirarna','Dairy'],[326,19,.98,'Hiša vodnice','Guide’s cottage'],
+      [334,19,1.06,'Pod grebenom','Ridge cottage'],[339,32,.98,'Pri treh macesnih','Three larches'],
+      [251,34,.97,'Zavetišče na prelazu','Pass shelter'],[410,58,.92,'Lovska koča','Hunting lodge'],
+      [178,169,1.03,'Oglarska koča','Charcoal burner’s hut'],[188,212,1.06,'Pri čebelarju','Beekeeper’s house'],
+      [209,229,1.04,'Jablana','Apple Tree Inn']
+    ].entries()){
+      home(x,z,i%3,w,Dolina.i18n.en?en:sl,i===1||i===10?'inn':'house');
+      const h=buildings.at(-1);h.id='trailHouse'+i;h.alpine=i<8;
+      if(h.kind==='inn')pins.push(h)
+    }
     for(const [i,h] of buildings.entries()){
       h.id??='east'+i;
       G.portals.push({id:h.id,name:h.name,x:h.x*32,y:h.z*32,style:h.i,home:h.kind==='house',extension:true,inn:h.kind==='inn',mill:h.kind==='mill'})
@@ -160,13 +198,15 @@ Dolina.east=(()=>{
   }
   function name(x,z){
     if(city(x,z)<0)return 'Zvezdograd · '+districts[(x>408?1:0)+(z>214?2:0)];
+    if(abs(x-331)<12&&abs(z-25)<10)return 'Trenta';
+    if(abs(x-415)<11&&abs(z-52)<10)return 'Volčje sedlo';
     if(x>231&&z<37)return 'Ledena krajina';
     if(x>231&&z<75)return abs(x-300)<19?'Orlov vrh':'Srebrno gorovje';
     for(const [u,v,n] of villages)if(hypot(x-u,z-v)<11)return n;
     if(shore(x,z)<5)return island(x,z)<1.07?'Blejski otok':'Blejsko jezero'
   }
   function clear(x,z){
-    return city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
+    return (abs(x-331)<11&&abs(z-25)<9)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
       villages.some(([a,b])=>abs(a-x)<9&&abs(b+2-z)<8)
   }
   function caches(G){
@@ -185,5 +225,5 @@ Dolina.east=(()=>{
       boxes.push({id:'pouch'+x,name:'Skrite bisage',shape:'cache',x:x*32,y:z*32});
     return boxes
   }
-  return {outline,caches,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
+  return {outline,caches,pool,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
 })();

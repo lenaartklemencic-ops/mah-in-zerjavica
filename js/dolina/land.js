@@ -29,7 +29,7 @@ Dolina.paths=(()=>{
     [[67,201],[61,203],[59,207]],
     [[128,23,9.3],[135,21,11.25],[140,23,11.25],[146,23,11.25],[150,22,10],[157,26,4.2]],
     [[344,100],[350,103],[357,106]],
-    [[232,106],[238,105],[243,112],[248,116]],
+    [[232,106],[238,107.1],[243,112],[248,116]],
     [[457,214],[462,215],[464,197]]);
   const bins=new Map(),lines=[],grades=new Map(),climbs=[];
   for(const [j,route] of routes.entries()){
@@ -98,7 +98,7 @@ Dolina.land = function (K,G,scene) {
   const nearBridge=(x,z)=>gates.some(([cx,cz])=>abs(z-cz)<1.55 && abs(x-cx)<4.4);
   function shore(x,z){
     const coast=min(x,z,WW-x,WH-z)-3.4-sin((x+z)*.16)*.7-sin((x-z)*.071)*1.15;
-    return min(coast,abs(x-riverCenter(z)-.4)-2.15, Dolina.east.shore(x,z))
+    return min(Dolina.east.pool(x,z),coast,abs(x-riverCenter(z)-.4)-2.15, Dolina.east.shore(x,z))
   }
   // One continuous ridge. A broad northern approach curls around two south-facing scarps.
   function ridgeHeight(x,z){
@@ -120,6 +120,17 @@ Dolina.land = function (K,G,scene) {
     const ruins=ease(21,7.5,hypot(x-28,(z-99)*.92));
     if(ruins)return base+(13.6-base)*ruins;
     if(x>210)return Dolina.east.height(x,z,base);
+    if(z>144&&x>142){
+      const edge=ease(145,165,z)*ease(142,169,x)*ease(210,201,x);
+      const mound=(u,v,r)=>ease(r,0,hypot(x-u,z-v));
+      const bank=4.3*mound(170,165,18)+5.9*mound(190,176,14)+6.2*mound(176,216,17)+4.8*mound(204,231,15);
+      const ground=base+edge*bank*(1-.82*ease(5,.25,Dolina.paths.distance(x,z)));
+      const patio=(u,v,h)=>ground+(h-ground)*ease(5,2.2,max(abs(x-u),abs(z-v)));
+      if(z<177)return patio(178,167.6,.79);
+      if(z>205&&z<219)return patio(188,210.6,.96);
+      if(z>220)return patio(209,227.6,.51);
+      return ground
+    }
     const mountain=wild.mountain(x,z,base);
     // A continuous shelf beneath the face, connected to the switchbacks on both sides.
     if(x>128&&x<154&&z>17&&z<33){
@@ -301,113 +312,54 @@ Dolina.land = function (K,G,scene) {
       #include <colorspace_fragment>
     }`
   }));sky.renderOrder=8;scene.add(sky);
-  // Bake three continuous, eroded alpine skylines once, with separate parallax.
-  // Elevation, snow cover and rock aspect are packed into a single texture per ridge.
-  const mountains=[];
-  for(let layer=0;layer<3;layer++){
-    const width=3072,rows=252,heights=new Float32Array(width),lightness=new Float32Array(width);
-    const dice=rand(5143+layer*104);
-    const field=Array.from({length:10},(_,i)=>Float32Array.from({length:4<<i},()=>dice()*2-1));
-    function noise(u,i){
-      const samples=field[i],x=u*samples.length,k=floor(x),f=x-k,mask=samples.length-1;
-      return samples[k&mask]*(1-f)+samples[(k+1)&mask]*f
+  // Static distant relief. Sample playable peaks from the walkable terrain.
+  const relief=new T.PlaneGeometry(WW+320,WH+320,Math.ceil((WW+320)/4),Math.ceil((WH+320)/4));
+  relief.rotateX(-pi/2).translate(WW/2,0,WH/2);
+  const pts=relief.attributes.position;
+  for(let i=0;i<pts.count;i++){
+    const x=pts.getX(i),z=pts.getZ(i),rim=max(-x,x-WW,-z,z-WH);
+    let h;
+    if(rim<=0)h=height(x,z)-.66;
+    else{
+      const k=rim+6*sin(x*.084+z*.094)+5*cos(z*.14-x*.065);
+      const near=ease(27,4,abs(k-43)),far=ease(55,5,abs(k-108));
+      const crest=1-.29*abs(sin(x*.076+z*.12))+.17*cos(x*.081-z*.061)+.15*sin(x*.16+z*.173);
+      h=-1+ease(14,32,rim)*max(.8,near*12*crest,far*(37*crest+2.8*sin(x*.38-z*.31)))
     }
-    const relief=(u)=>.34*noise(u,0)+.29*noise(u,1)-.37*abs(noise(u,2))+.18*noise(u,3)+.09*noise(u,4)
-        +.067*noise(u,5)+.043*noise(u,6)+.02*noise(u,7)+.014*noise(u,8)+.012*noise(u,9);
-    for(let i=0;i<width;i++){
-      const u=i/width,lobe=.5+.5*cos(6*pi*u+.83*layer);
-      heights[i]=max(9,([129,88,60][layer]+[106,75,38][layer]*relief(u)+[44,24,17][layer]*lobe))
-    }
-    if(layer===2)for(let i=0;i<width;i++){
-      const u=i/width;
-      heights[i]=max(52,heights[i]+17+6*noise(u,7)+4*noise(u,9))
-    }
-    const h=i=>heights[(i+width)%width];
-    for(let i=0;i<width;i++)lightness[i]=.21*(h(i+1)-h(i-1))+.088*(h(i+5)-h(i-5))+.031*(h(i+18)-h(i-18));
-    const tex=canvas(width,rows,c=>{
-      const image=c.createImageData(width,rows),data=image.data;
-      // Column-dependent runout makes the ridges fan out as they descend.
-      for(let x=0;x<width;x++){
-        const flow=noise(x/width,3)*.65+noise(x/width,0)*.62,top=heights[x];
-        for(let y=0;y<top;y++){
-          const v=y/top,u=1+(x+(top-y)*flow+5*noise((x+y*.22)/width,5))/width;
-          const i=floor(u*width)%width;
-          const slope=.58*lightness[i]+.36*lightness[(i+2)%width]+noise(u-y*.00013,7)+.42*noise(u,9);
-          const cut=abs(h(i-2)+h(i+2)-2*h(i)),grain=dice()-.5;
-          const snow=layer===0?ease(111,153,y+grain*21-slope*6+noise(u,6)*22-cut*2+v*18):0;
-          const rock=clampShade(.43+.15*slope+grain*.19+.09*noise(u,6));
-          const p=4*((rows-y-1)*width+x);
-          data[p]=rock*255;data[p+1]=snow*255;data[p+2]=y;data[p+3]=255*min(1,top-y)
-        }
-      }
-      c.putImageData(image,0,0)
-    });
-    function clampShade(v){return max(.05,min(.95,v))}
-    tex.colorSpace='';tex.wrapS=T.RepeatWrapping;
-    const r=[158,129,106][layer],geometry=new T.CylinderGeometry(r,r,r*.49,96,1,true);
-    geometry.translate(0,r*.192,0);
-    const uniforms={ridge:{value:tex},haze:{value:scene.fog.color},day:skyUniforms.day,cloud:skyUniforms.cloud,
-      low:{value:color([0x465b70,0x405569,0x28463e][layer])},high:{value:color([0xb4a69a,0x758380,0x53695a][layer])},
-      depth:{value:[.36,.31,.25][layer]}};
-    const m=new T.Mesh(geometry,new T.ShaderMaterial({side:T.BackSide,uniforms,
-      vertexShader:`varying vec2 v;varying float altitude;
-        void main(){
-          v=uv;altitude=(modelMatrix*vec4(position,1.)).y;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }`,
-      fragmentShader:`varying vec2 v;varying float altitude;uniform sampler2D ridge; uniform vec3 low,high,haze;
-        uniform float day,cloud,depth;
-        void main(){
-          vec4 info=texture2D(ridge,v);
-          if(info.a<.42) discard;
-          vec3 rock=mix(low,high,info.r);
-          vec3 snow=mix(vec3(.43,.54,.69),vec3(1.,.945,.84),info.r);
-          vec3 mountain=mix(rock,snow,info.g)*mix(vec3(.064,.12,.199),vec3(1.),day);
-          // Overlapping tree belts continue through the old mist band.
-          float grove=1.-smoothstep(.19,.42,info.b+.045*info.r);
-          vec3 forest=mix(vec3(.021,.069,.061),vec3(.155,.24,.135),info.r);
-          mountain=mix(mountain,forest*mix(vec3(.067,.12,.19),vec3(1.),day),grove*.88);
-          float foothill=smoothstep(.0,12.,altitude);
-          float air=mix(1.,depth,smoothstep(.05,.241,info.b)*foothill)+.16*cloud;
-          gl_FragColor=vec4(mix(mountain,haze,min(air,1.)),1.);
-          #include <colorspace_fragment>
-        }`
-    }));
-    m.renderOrder=7;scene.add(m);mountains.push(m)
+    pts.setY(i,h)
   }
-  // A low belt of conifers blends the last terrain tiles into the taller ridges.
-  // Bake the tree line once. Its lower edge dissolves into the same ground mist.
-  const spurTexture=canvas(4096,160,c=>{
-    const seed=rand(7057);
-    for(let i=0;i<4096;i++){
-      const a=i*2*pi/4096;
-      const h=57+16*sin(8*a)+21*sin(5*a+.6)+9*sin(17*a)+6*cos(41*a)+seed()*7;
-      const light=.29+.18*cos(a*27)+.19*seed();
-      c.fillStyle='rgba(255,255,255,'+light+')';c.fillRect(i,160-h,1,h);
-      if(seed()>.51)continue;
-      c.beginPath();c.moveTo(i-2,168-h);c.lineTo(i,156-h-seed()*14);
-      c.lineTo(i+2,168-h);c.closePath();c.fill()
-    }
-  });
-  const spurs=new T.Mesh(new T.CylinderGeometry(1,1,1,112,1,true),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.BackSide,
-    uniforms:{woods:{value:spurTexture},day:skyUniforms.day,haze:{value:scene.fog.color}},
-    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 v;uniform sampler2D woods;uniform float day;uniform vec3 haze;
+  relief.computeVertexNormals();
+  const peaks=new T.Mesh(relief,new T.ShaderMaterial({
+    uniforms:{day:skyUniforms.day,key:skyUniforms.key,heat:skyUniforms.heat,cloud:skyUniforms.cloud,haze:{value:scene.fog.color},range:K.horizon,bounds:{value:new T.Vector2(WW,WH)}},
+    vertexShader:`varying vec3 wp,n;
+      void main(){wp=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 wp,n;uniform vec3 key,haze;uniform vec2 bounds;uniform float heat,day,cloud,range;
       void main(){
-        float density=texture2D(woods,v).a;
-        vec3 pine=mix(vec3(.003,.011,.018),vec3(.048,.112,.081),day);
-        gl_FragColor=vec4(mix(haze,pine,.78),smoothstep(.0,.32,v.y)*density*.81);
+        float d=length(wp.xz-cameraPosition.xz);
+        vec2 rim=max(-wp.xz,wp.xz-bounds);
+        float edge=range*(1.-smoothstep(1.,16.,max(rim.x,rim.y)));
+        if(d<edge-1.||d>193.)discard;
+        vec3 N=normalize(n);
+        float ribs=sin(wp.x*.94+wp.z*.44+wp.y*.29)*.57+sin(wp.x*1.41-wp.z*.8+wp.y*.61)*.43;
+        float snow=smoothstep(13.,20.,wp.y+3.1*ribs-12.*(1.-N.y));
+        vec3 hill=mix(vec3(.048,.112,.067),vec3(.195,.215,.247),smoothstep(4.,15.,wp.y-8.*(N.y-.9)+ribs));
+        vec3 base=mix(hill,vec3(.78,.865,.93),snow);
+        float lit=smoothstep(-.14,.91,dot(N,key)+.095*ribs);
+        vec3 direct=mix(vec3(.91,.935,.96),vec3(1.15,.62,.34),heat);
+        vec3 tint=mix(vec3(.05,.101,.2),vec3(.4,.5,.68)+direct*lit*(1.-cloud*.7),day);
+        float weight=smoothstep(edge-1.,edge+13.,d)*(1.-smoothstep(114.,190.,d));
+        weight*=mix(.42,.81,smoothstep(.1,10.,wp.y))*(1.-.52*cloud);
+        gl_FragColor=vec4(mix(haze,base*tint,weight),1.);
         #include <colorspace_fragment>
       }`
   }));
-  scene.add(spurs);
+  peaks.renderOrder=7;scene.add(peaks);
   // Reflect the sky, distant ridges, trees and buildings in a small linear buffer.
   // Clip everything below the water plane in the reflected camera's view space.
   const water=new T.Mesh(new T.PlaneGeometry(WW+260,WH+260).rotateX(-pi/2),new T.MeshLambertMaterial({color:0xffffff}));
   const mirror=new T.PerspectiveCamera(),vp=new T.Matrix4(),target=new V();
   mirror.layers.set(1);
-  for(const m of [sky,spurs,...mountains,...field.children])m.layers.enable(1);
+  for(const m of [sky,peaks,...field.children])m.layers.enable(1);
   const clipPlane=new T.Plane(),plane4=new T.Vector4(),q=new T.Vector4();
   const waves={value:map('trail-n')},reflected={value:null},blend={value:0};
   let reservoir=null,refreshAt=-1,reflectionActive=false;
@@ -433,17 +385,20 @@ Dolina.land = function (K,G,scene) {
       uniform mat4 reflectionVP;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 wp=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;
-      vec2 uv=wp.xz*vec2(.13,.21);
-      vec2 ripple=texture2D(waves,uv+clock*vec2(.01,.048)).xy+
-        texture2D(waves,uv.yx*2.7+clock*vec2(.064,-.012)).yx-1.;
-      ripple+=.115*vec2(sin(wp.x*6.+wp.z*9.+clock*2.),sin(wp.z*13.+clock*3.));
-      vec3 N=normalize(vec3(ripple.x*.205,1.,ripple.y*.148));
+      vec2 waterUV=wp.xz*vec2(.085,.146);
+      vec2 wA=texture2D(waves,waterUV+clock*vec2(.008,-.029)).xy-.5;
+      vec2 wB=texture2D(waves,waterUV.yx*2.17+clock*vec2(-.063,.017)).yx-.5;
+      float nearWater=1.-smoothstep(6.,26.,length(cameraPosition-wp));
+      vec2 ripple=wA+wB*(.27+.54*nearWater);
+      vec2 swell=sin(vec2(dot(wp.xz,vec2(.67,1.63))-.85*clock,dot(wp.xz,vec2(1.7,-.94))+.52*clock));
+      ripple+=.16*swell;
+      vec3 N=normalize(vec3(ripple.x*.205,1.,ripple.y*.164));
       vec3 V=normalize(cameraPosition-wp),R=reflect(-V,N);
       float angle=1.-clamp(dot(N,V),0.,1.);
-      float fresnel=.155+.74*pow(angle,2.);
+      float fresnel=.14+.74*angle*angle*angle;
       vec3 skyColour=mix(vec3(.016,.043,.082),vec3(.29,.446,.556),sunPower);
       skyColour=mix(skyColour,vec3(.793,.215,.082),heat*sunPower*.86);
-      vec3 reflectedSky=skyColour*(.72+.35*ripple.x);
+      vec3 reflectedSky=skyColour*(.67+.27*angle+.21*ripple.x);
       if(blend>.001){
         vec4 proj=reflectionVP*vec4(wp,1.);
         vec2 st=(proj.xy/max(proj.w,.0001))*.5+.5;
@@ -451,19 +406,24 @@ Dolina.land = function (K,G,scene) {
         reflectedSky=mix(reflectedSky,texture2D(reflected,st+ripple*vec2(.022,.055)).rgb,blend*bounds);
       }
       float glitter=pow(max(0.,dot(R,sunlight)),320.)*.96+pow(max(0.,dot(R,sunlight)),25.)*.14;
-      vec2 current=wp.xz*vec2(.13,.21);
+
       float stream=sin(wp.z*.13)*5.+54.;
       stream+=smoothstep(80.,101.,wp.z)*6.7*sin(wp.z*.169+.7)+smoothstep(103.,118.,wp.z)*3.1*cos(wp.z*.341);
       stream=max(stream,53.8-max(max(39.-wp.z,wp.z-47.),0.)*.65);
       stream=mix(stream,56.96,smoothstep(0.,9.2,11.-abs(wp.z-90.45)));
       float riverEdge=2.15-abs(wp.x-stream-.4);
       float pondEdge=(texture2D(lakeDepth,(wp.xz-vec2(239.,102.))/vec2(128.,96.)).r-.5)*10.;
-      float edge=max(riverEdge,pondEdge);
-      float bay=1.-smoothstep(-.4,1.85,edge+.28*ripple.y);
-      float surf=(1.-smoothstep(.0,.17,abs(edge+.15+.09*sin(clock*2.+wp.z*4.)+.24*ripple.x)))*(.55+.4*ripple.y);
-      float ribbons=pow(max(0.,sin(dot(current,vec2(3.,7.))+6.*ripple.y-clock*1.6)),7.);
-      vec3 lake=outgoingLight*mix(vec3(.009,.077,.089),vec3(.059,.214,.158),bay)*(1.+.45*ripple.y);
-      lake+=vec3(.52,.81,.73)*(.24*surf+bay*.061*ribbons)*(.19+sunPower);
+      float poolEdge=2.04+.18*sin(2.4*wp.x+wp.z)+.14*cos(3.*wp.z)-length((wp.xz-vec2(238.,103.8))*vec2(.74,1.));
+      float edge=max(poolEdge,max(riverEdge,pondEdge));
+      float bay=1.-smoothstep(-.4,1.75,edge+.22*ripple.y);
+      float edgeWave=edge+.32+.13*swell.x+.18*ripple.y;
+      float shoreWidth=.07+.12*(1.-nearWater);
+      float surf=(1.-smoothstep(.0,shoreWidth,abs(edgeWave)))*smoothstep(-.43,.48,wA.x+wB.y+.14);
+      vec2 loom=wp.xz*vec2(4.5,6.)+1.9*ripple+.61*swell;
+      float cells=abs(sin(loom.x+clock*.52)+cos(loom.y-clock*.39)+.63*sin(.8*loom.y+loom.x));
+      float shafts=(1.-smoothstep(.025,.25,cells))*nearWater*bay*sunPower*(1.-cloudy);
+      vec3 lake=outgoingLight*mix(vec3(.009,.077,.106),vec3(.097,.284,.211),bay)*(1.+.26*ripple.y+.21*shafts);
+      lake+=vec3(.52,.81,.73)*(.24*surf+.035*shafts)*(.19+sunPower);
       float marsh=smoothstep(141.,151.,wp.x)*smoothstep(70.,80.,wp.z)*(1.-smoothstep(210.,215.,wp.x))*(1.-smoothstep(119.,124.,wp.z));
       lake=mix(lake,outgoingLight*vec3(.017,.046,.032)*(1.+ripple.y*.72),marsh);
       reflectedSky=mix(reflectedSky,reflectedSky*vec3(.55,.82,.65),marsh);
@@ -474,7 +434,7 @@ Dolina.land = function (K,G,scene) {
       float path=exp(-92.*side*side)*smoothstep(.71,.97,dot(viewDir,bearing));
       float slope=V.y-sunlight.y;
       float wave=sin(dot(wp.xz,bearing)*15.8+10.*ripple.y+1.6*clock);
-      float sparkle=smoothstep(.63,.995,wave*.71+.55*ripple.x+.35*ripple.y+.16);
+      float sparkle=smoothstep(.63,.995,wave*.71+.55*ripple.x+.35*ripple.y+.16)*(.31+.69*nearWater);
       glitter+=path*exp(-6.3*slope*slope)*(.046+.52*sparkle)*(1.-.84*bay);
       vec3 sheen=mix(vec3(.44,.77,1.43),mix(vec3(2.3,1.98,1.55),vec3(3.1,.884,.19),heat),sunPower);
       outgoingLight=mix(lake,reflectedSky,fresnel)+sheen*glitter*(1.-.82*marsh)*energy*(1.-cloudy);
@@ -525,22 +485,12 @@ Dolina.land = function (K,G,scene) {
     }
   }
   function update(cam,source,day,cloud,indoor,dist){
-    sky.visible=water.visible=spurs.visible=!indoor;field.visible=!indoor;
-    if(indoor){for(const m of mountains)m.visible=false;return}
+    sky.visible=water.visible=peaks.visible=!indoor;field.visible=!indoor;
+    if(indoor)return;
     const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(source.solar);
     u.moon.value.copy(source.lunar);u.key.value.copy(source.key);
     u.heat.value=source.heat;u.energy.value=source.energy;
-    u.haze.value.copy(scene.fog.color).convertLinearToSRGB().lerp(color(0xe4e9e9),day*.73*(1-source.heat));sky.position.copy(cam.position);
-    mountains.forEach((m,i)=>{
-      // Bring the foothills below the airborne horizon while keeping snow lines stable.
-      const lift=max(0,cam.position.y-3),spread=lift*[.76,1.29,1.61][i];
-      m.visible=true;m.scale.y=1+spread/(.49*[158,129,106][i]);
-      m.position.set(cam.position.x*(.977-i*.024),cam.position.y*.86-spread*.86,cam.position.z*(.977-i*.024))
-    });
-    const ring=dist*.963;
-    spurs.scale.set(ring,ring*.165,ring);
-    spurs.rotation.y=.00047*(cam.position.x+cam.position.z);
-    spurs.position.set(cam.position.x,ring*.0825,cam.position.z);
+    u.haze.value.copy(scene.fog.color).convertLinearToSRGB().lerp(color(0xc9dce6),day*.31*(1-source.heat));sky.position.copy(cam.position);
     field.ensure(cam.position.x,cam.position.z,dist);
     for(const mesh of field.children){
       mesh.geometry=G.state.ride||G.detail===0&&mesh.landscape.boundingSphere.center.x>25&&mesh.landscape.boundingSphere.center.z>46?mesh.airscape:mesh.landscape;
@@ -567,9 +517,9 @@ Dolina.grove = function(K,G,L){
         #include <begin_vertex>
         vec3 stem=instanceMatrix[3].xyz;
         transformed.x+=sin(clock*1.72+stem.x*.83+stem.z*.73+position.y*1.6)*${wind}*max(0.,position.y);
-        vec3 N=normalize(mat3(instanceMatrix)*normal+vec3(.2,2.1,.19));
+        vec3 N=normalize(mat3(instanceMatrix)*(normal*.44+vec3(position.x*.54,1.36,position.z*.54)));
         float scatter=max(0.,dot(normalize(cameraPosition-stem),-sunVec));
-        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.24*scatter*scatter*scatter);
+        vColor.rgb*=canopy*(.64+.53*max(0.,dot(N,sunVec))+.29*scatter*scatter*scatter);
       `)
     };
     m.customProgramCacheKey=()=>key+'-leaf'
@@ -578,19 +528,20 @@ Dolina.grove = function(K,G,L){
     c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke()
   }
   const bough=canvas(512,512,c=>{
-    const twig=(x,y,len,a,l)=>{
-      const x2=x+cos(a)*len,y2=y+sin(a)*len;
-      stroke(c,x,y,x2,y2,l*1.25,'#4e4932');
-      if(l>0)for(let i=0;i<4;i++){
-        const f=.24+.245*i;twig(x+cos(a)*len*f,y+sin(a)*len*f,len*(.51+r()*.21),a+(i%2?1:-1)*(.35+r()*.96),l-1)
+    const dice=rand(453);
+    c.lineCap='round';
+    stroke(c,255,510,246,167,6,'#645437');
+    for(let i=0;i<42;i++){
+      const angle=i*2.4,radius=182*Math.sqrt(1-i/43);
+      const x=251+radius*cos(angle),y=242+radius*.93*sin(angle);
+      stroke(c,252,408,x,y,1.9,'#565238');
+      const tone=48+(405-y)*.051+dice()*8;
+      for(let j=0;j<93;j++){
+        const a=j*2.4,l=51*Math.sqrt(dice()),u=x+l*cos(a),v=y+l*.84*sin(a);
+        c.fillStyle='hsl('+(74+22*dice())+' 34% '+(tone+(y-v)*.25+dice()*12-6)+'%)';
+        c.beginPath();c.ellipse(u,v,6+7*dice(),4+3*dice(),a*.73,0,2*pi);c.fill()
       }
-      else for(let j=0;j<20;j++){
-        const px=x2+r()*47-23,py=y2+r()*40-20;
-        let light=32+24*r()+22*(1-py/480);
-        c.fillStyle='hsl('+(64+30*r())+' 45% '+light+'%)';c.beginPath();c.ellipse(px,py,2+r()*5,1.5+r()*2,r()*pi,0,2*pi);c.fill()
-      }
-    };
-    twig(255,510,200,-pi/2,4);twig(245,450,157,-2.16,3);twig(252,422,162,-.98,3)
+    }
   });
   const pine=canvas(512,512,c=>{
     for(let i=0;i<78;i++){
@@ -682,12 +633,13 @@ Dolina.grove = function(K,G,L){
     }
     for(let i=0;i<3;i++)part(plane,'pine',0xa2b685,0,5.36,0,1.17,1.85,1,0,i*pi/3);
   });
-  const midFir=model(({pole,part,plane})=>{
-    pole('bark',0xd3c2a7,0,2.5,0,.149,.029,5.11,6);
-    for(let i=0;i<3;i++)part(plane,'pine',0x879879,0,3.54,0,3.78,5.62,1,0,i*pi/3);
-    for(let j=0;j<4;j++)for(let i=0;i<5;i++){
-      const a=i*1.257+j*2.39,l=1.54-.253*j;
-      part(fan,'spray',j<2?0x688362:0x9dab6e,0,2.08+j*.94,0,l,l,l,.21-j*.073,a,.3)
+  const midFir=model(({pole,part,plane,line})=>{
+    pole('bark',0xd3c2a7,0,2.79,0,.159,.024,5.72,7);
+    for(let i=0;i<4;i++)line('bark',0xa99074,[0,.36,0],[.5*sin(1.61*i),-.04,.47*cos(1.61*i)],.102,.023,4);
+    for(let i=0;i<3;i++)part(plane,'pine',0xa2b685,0,4.52,0,1.97,3.54,1,0,i*pi/3);
+    for(let j=0;j<6;j++)for(let i=0;i<4;i++){
+      const a=i*1.571+j*2.39,l=(1.74-.21*j)*(.91+.14*sin(a*7));
+      part(fan,'spray',j<2?0x708571:j<5?0x849e76:0xaebc83,0,1.52+j*.664+.105*cos(a*3),0,l*1.12,l,l,.31-j*.081,a,.42*sin(a*4))
     }
   });
   const crownlet=new T.PlaneGeometry(1,1,2,2),cp=crownlet.attributes.position;
@@ -714,9 +666,14 @@ Dolina.grove = function(K,G,L){
   // Off-axis cards fill the crown from above without a second full-detail tree.
   const midOak=model(({pole,part,line})=>{
     pole('bark',0xd1c9a9,0,1.58,0,.209,.071,3.2,6);
-    for(let j=0;j<9;j++){
-      const a=j*2.395,u=sin(a)*(1.23-j*.094),v=cos(a)*(1.23-j*.094),h=2.5+j*.23;
-      if(j<5)line('bark',0xcdb795,[0,1.29+.17*j,0],[u,h,v],.089,.03,4);
+    for(let j=0;j<4;j++)line('bark',0xa89176,[0,.51,0],[.61*sin(j*2.4),.01,.57*cos(j*2.4)],.12,.032,4);
+    for(let j=0;j<10;j++){
+      const a=j*2.395,u=sin(a)*(1.23-j*.094),v=cos(a)*(1.23-j*.094),h=2.41+j*.23+.171*sin(a*4);
+      if(j<6){
+        const elbow=[u*.61,h-.64,v*.61];
+        line('bark',0xcdb795,[0,1.27+.15*j,0],elbow,.102,.062,5);
+        line('bark',0xd3bc95,elbow,[u,h,v],.067,.023,4)
+      }
       for(let i=0;i<2;i++)part(crownlet,'leaf',j<4?0x8e9a54:j<7?0xb7bd67:0xd9da87,u,h+i*.17,v,2.28,2.11,1.15,i?-.98:-.21,a+i*1.64,.32*sin(j))
     }
   });
@@ -750,7 +707,7 @@ Dolina.grove = function(K,G,L){
     pole('cliff',0xa2acae,-.05,.29,.03,.69,.38,.84,5,.24,.31,-.27);
     pole('cliff',0x89817b,.34,.19,-.24,.39,.27,.68,4,.28,.81,.19);
     pole('cliff',0xb7bbb3,-.24,.11,.32,.46,.33,.41,5,.13,-.31,-.29);
-    for(let i=0;i<4;i++)part(smallRock,'metal',0x59bad1,r()*.58-.24,.69+r()*.11,r()*.38-.17,.17,.41,.13,0,0,r()-.5)});
+    for(let i=0;i<5;i++)part(smallRock,'metal',i%2?0xa58055:0xd9ab72,-.31+.119*i,.678+.037*sin(i*1.6),.113+.062*cos(i),.21,.098,.127,.1,.2,-.18+.36*sin(i))});
   const stone=model(({part})=>part(smallRock,'cliff',0xc2bdb2,0,.04,0,.67,.42,.55,.18,.4));
   const picks={};
   for(const id of ['flower','berry','mushroom']){
@@ -771,7 +728,7 @@ Dolina.grove = function(K,G,L){
     part(plane,'moon',0xffffff,0,.058,0,1.44,1.44,1,-pi/2)
   });
   aura[0].far=true;
-  const trunkTints=[0xe1e7db,0xf0e39a,0xfffae9,0xcac89d,0xcce6cf,0xffb75f];
+  const trunkTints=[0xd4e1cf,0xf1dfac,0xfff9e8,0xe3dcad,0xbfdcc8,0xe8c992];
   const grove=[];
   // Frame the original starting clearing with a few non-harvestable boundary trees.
   for(const [x,z] of [[10,50],[8,55],[9,53],[10,56],[8.6,58],[11,61],[24.6,56],[25,57],[25.7,53],[27,52],[26,47],[18.8,46],[8,43],[8.5,46],[22,44.5],[16,45.9],[27,60],[29,43],[26,59]]){
@@ -886,7 +843,7 @@ Dolina.grove = function(K,G,L){
     sunVec.value.copy(source.key);
     const fire=source.heat*day;
     streaks.uniforms.lightTint.value.set(.31+.69*day,.6+.32*day-.36*fire,1.-.27*day-.51*fire);
-    streaks.uniforms.power.value=source.clear**2*source.energy*(.027+.027*fire+.012*day);
+    streaks.uniforms.power.value=source.clear**2*source.energy*(.027+.035*fire+.025*day);
     tint.value.setRGB(.064+day*1.22+fire*.39,.135+day*1.08-fire*.47,.315+day*.77-fire*.59).multiplyScalar(1-cloud*.38);
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
@@ -902,7 +859,7 @@ Dolina.grove = function(K,G,L){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
       if(G.state.harvested[o.id])continue;
       const d=(u-x)**2+(v-z)**2;
-      if(quality===0&&o.type==='tree'&&!o.snag&&!o.frost&&!air&&!G.lore.look&&d<324&&yaw<.53&&streaks.uniforms.power.value>.006){
+      if(quality===0&&o.type==='tree'&&!o.snag&&!o.frost&&!air&&!G.lore.look&&d<324&&yaw<.67&&streaks.uniforms.power.value>.006){
         const fadeOut=1-K.ease(81,324,d);
         add(shafts,u,h,v,0,size,(conifer?4.63:3.85)*size,(tree.alpha??1)*fadeOut)
       }
@@ -919,7 +876,8 @@ Dolina.grove = function(K,G,L){
           }
           continue
         }
-        const r=(conifer?1.04:1.56)*size;
+        const width=size*(conifer?.97+.19*sin(3*yaw):1.03+.16*cos(4*yaw));
+        const r=(conifer?1.04:1.56)*width;
         const alpha=fade(tree,occluded(u,v,.195*size,h+3.1*size,.195*size,tree.hidden,h)||
           occluded(u,v,r,h+size*(conifer?6.51:5.46),r,tree.hidden,h+size*(conifer?1.33:1.97)));
         if(alpha<.04)continue;
@@ -928,7 +886,7 @@ Dolina.grove = function(K,G,L){
         const crown=air||G.lore.look?(conifer?farFir:farOak):detailed?(conifer?fir:oak):(conifer?midFir:midOak);
         const near=tree.near=d<(tree.near?324:256);
         const mesh=near||air||!quality?crown:K.unshadowed(crown);
-        add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,conifer?0xb5c4aa:tone,0,o.bump*.055||0);
+        add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,width,size*(conifer?1.13:.99),width,conifer?0xc2d5bf:tone,0,o.bump*.055||0);
         if(d<324&&size>1.08&&quality&&!air)add(K.fadeModel(shrub,alpha*(1-K.ease(144,324,d))),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near&&alpha>.6)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
       }else{
