@@ -3,8 +3,8 @@
 // depth and shadow passes always see the same pose as the colour pass.
 Dolina.lintvern=function(K){
   const {T,pi,put,sat,ease}=K,{sin,cos,abs,min,max}=Math;
-  const fir=0x193f31,deep=0x112f29,fern=0x366844,leaf=0x56834b,moss=0x6a8c54;
-  const straw=0xafac75,chin=0x989d62,horn=0x4d523d,bone=0xd4c59a,coal=0x101b19;
+  const fir=0x124638,deep=0x0b2928,fern=0x268052,leaf=0x65a557,moss=0x85a961;
+  const straw=0xa7a77b,chin=0x859560,horn=0x334538,bone=0xd4c59a,coal=0x101b19;
   const sides=[-1,1],Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0);
   const V=p=>new T.Vector3(...p);
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -64,135 +64,132 @@ Dolina.lintvern=function(K){
     g.setIndex(idx);g.computeVertexNormals();
     return [{g,m:mat}]
   }
+  // A deep rib cage narrowing to a tucked waist and low tail. The shoulder
+  // plates lie against the body and continue into the wing's leading edge.
   const body=skin(({shell,sweep})=>{
-    shell([[-1.88,.012,.39,.39,fir],[-1.57,.026,.566,.494,fern],
-      [-1.12,-.017,.718,.604,fern],[-.64,-.047,.669,.588,fir],
-      [-.17,-.032,.603,.617,fern],[.24,-.018,.704,.669,fern],
-      [.72,-.028,.914,.778,fern],[1.08,-.033,.859,.781,fern],
-      [1.42,.021,.658,.656,fir],[1.72,.133,.436,.433,fern]],16);
+    shell([[-2.08,.114,.221,.219,fir],[-1.8,.108,.299,.294,fir],
+      [-1.46,.103,.38,.344,fern],[-1.12,.123,.414,.39,fern],
+      [-.641,.165,.357,.397,fir],[-.32,.132,.376,.453,fir],
+      [.012,.104,.414,.493,fern],[.361,.087,.455,.54,fern],
+      [.728,.068,.526,.605,fern],[1.07,.069,.495,.572,fern],
+      [1.315,.138,.37,.45,fern],[1.61,.251,.274,.296,fir]],16);
     for(const s of sides){
-      // Strong haunches, muscular wing roots and overlapping scapular plates.
-      sweep([[s*.336,.018,-1.76,.152,fir],[s*.5,-.035,-1.41,.335,fern],
-        [s*.563,-.069,-.996,.421,fern],[s*.523,-.093,-.648,.313,fir],
-        [s*.395,-.074,-.37,.122,fir]],10,1.19);
-      sweep([[s*.502,.09,.019,.24,fir],[s*.625,.07,.45,.403,fern],
-        [s*.63,.027,.88,.497,fern],[s*.58,.033,1.225,.339,fern],
-        [s*.43,.108,1.5,.143,fir]],10,1.08);
+      sweep([[s*.182,.093,-1.89,.089,fir],[s*.288,.114,-1.55,.173,fern],
+        [s*.313,.079,-1.151,.235,fern],[s*.277,.014,-.875,.164,fir],
+        [s*.207,.015,-.581,.054,fir]],9,1.35);
+      sweep([[s*.291,.219,.009,.103,fir],[s*.385,.183,.47,.22,fern],
+        [s*.397,.157,.857,.264,fern],[s*.351,.11,1.132,.174,fern],
+        [s*.262,.193,1.441,.062,fir]],9,1.21);
+      // A broken stripe along the shoulder and rear flank.
       for(let j=0;j<3;j++){
-        const z=1.36-.245*j;
-        sweep([[s*.36,.441,z,.13,fir],[s*.626,.503,z-.153,.238,j===1?fern:leaf],
-          [s*.88,.459,z-.34,.137,fern],[s*1.04,.413,z-.63,.013,fir]],6,.42);
-        sweep([[s*.34,.333,-.55-.226*j,.137,fir],[s*.546,.358,-.774-.226*j,.208,fern],
-          [s*.742,.307,-1.13-.231*j,.019,leaf]],6,.43)
+        const z=1.292-.16*j;
+        sweep([[s*.232,.462,z,.085,fir],[s*.384,.504-.046*j,z-.149,.133,j?fern:leaf],
+          [s*.474,.444-.046*j,z-.43,.088,fern],[s*.531,.38-.063*j,z-.715,.004,fir]],6,.48);
+        sweep([[s*.217,.374,-.615-.153*j,.047,fir],[s*.363,.383-.053*j,-.884-.18*j,.097,fern],
+          [s*.465,.259-.062*j,-1.391-.18*j,.004,leaf]],6,.49)
       }
-      sweep([[s*.42,.564,-.289,.046,0x483223],[s*.608,.215,-.218,.06,0x392820],
-        [s*.61,-.226,-.151,.053,0x392820],[s*.35,-.487,-.09,.042,0x483223]],5);
-      // A leather rein leads toward the rider's hand.
-      sweep([[s*.32,.831,.524,.028,0x392820],[s*.499,.574,.984,.019,0x392820],
-        [s*.441,.449,1.645,.021,0x392820]],5)
+      sweep([[s*.317,.595,-.289,.046,0x483223],[s*.423,.24,-.218,.055,0x392820],
+        [s*.358,-.189,-.151,.052,0x392820],[s*.183,-.329,-.09,.042,0x483223]],5);
+      sweep([[s*.231,.731,.367,.026,0x523924],[s*.391,.564,.846,.021,0x523825],
+        [s*.237,.408,1.365,.021,0x503824]],5)
     }
-    shell([[-.59,.671,.35,.075,0x39261e],[-.459,.689,.47,.108,0x704433],
-      [-.362,.641,.48,.099,0x543a2d],[.19,.637,.464,.092,0x432821],
-      [.39,.69,.38,.129,0x764b32],[.445,.658,.31,.056,0x352420]],12,0x39261e,.74);
-    for(const z of [-.47,.374])sweep([[-.39,.704,z,.022,0xd4a155],[0,.801,z,.022,0xb58a48],[.39,.704,z,.022,0xc39850]],5);
-    for(let i=0;i<5;i++){
-      const y=.516-.078*i,z=-.69-.237*i;
-      sweep([[0,y,z,.158,fir],[0,y+.151,z-.079,.113,fern],
-        [0,y+.253,z-.26,.006,moss]],5,1.25)
-    }
+    shell([[-.59,.608,.276,.096,0x39261e],[-.459,.664,.368,.13,0x704433],
+      [-.362,.641,.369,.115,0x543a2d],[.19,.637,.359,.099,0x432821],
+      [.39,.69,.32,.129,0x764b32],[.445,.658,.245,.056,0x352420]],12,0x39261e,.74);
+    for(const z of [-.47,.374])sweep([[-.329,.704,z,.019,0xd4a155],[0,.801,z,.019,0xb58a48],[.329,.704,z,.019,0xc39850]],5);
+    // Fused dorsal keel behind the saddle.
+    sweep([[0,.467,-.608,.063,fir],[0,.509,-.917,.117,fern],[0,.499,-1.215,.105,leaf],
+      [0,.449,-1.497,.074,fern],[0,.317,-2.059,.024,fir]],5,1.45)
   });
   const neck=skin(({shell,sweep})=>{
-    shell([[.997,.013,.59,.56,fir],[1.32,.104,.622,.632,fern],
-      [1.616,.183,.542,.554,fern],[1.994,.234,.458,.481,fern],
-      [2.32,.246,.414,.417,fern],[2.697,.273,.446,.423,fir]],12,straw);
-    for(let i=0;i<5;i++){
-      const z=1.276+i*.249,y=.646+.052*sin(i*.88);
-      sweep([[0,y,z,.166,fir],[0,y+.183,z-.112,.119,fern],
-        [0,y+.314+i*.015,z-.32,.009,moss]],5,1.36);
-      for(const s of sides){
-        const r=.5-.031*i;
-        sweep([[s*r,.204,z+.059,.118,fir],[s*(r+.046),.303,z-.086,.122,fern],
-          [s*(r+.12),.403,z-.281,.011,leaf]],5,.72)
-      }
+    shell([[1.032,.121,.378,.469,fern],[1.312,.187,.351,.422,fern],
+      [1.698,.265,.279,.351,fern],[2.033,.309,.237,.309,fern],
+      [2.386,.35,.204,.264,fern],[2.722,.438,.194,.245,fern],
+      [3.001,.512,.225,.236,fern],[3.212,.516,.251,.236,fir]],12,straw);
+    for(let i=0;i<6;i++){
+      const z=1.483+i*.292,y=.555+.052*Math.max(0,i-2);
+      sweep([[0,y,z,.082,fir],[0,y+.142,z-.11,.058,fern],
+        [0,y+.208+i*.014,z-.312-i*.025,.005,leaf]],5,2.1)
     }
+    for(const s of sides)sweep([[s*.315,.335,1.331,.031,leaf],[s*.246,.354,1.841,.039,leaf],
+      [s*.182,.415,2.407,.029,moss],[s*.225,.524,3.019,.005,leaf]],5)
   });
-  // The head is a low wedge with a flared cheek, recessed orbital socket,
-  // broad nasal bridge and a second moving piece for the mandible.
+  // Long keeled muzzle and narrow brow. A single pair of backswept horns
+  // follows the skull, dark at the base with pale weathered tips.
   const head=skin(({shell,sweep})=>{
-    shell([[-.38,.003,.31,.292,fir],[-.21,.047,.551,.423,fern],
-      [.036,.066,.661,.445,fern],[.318,.048,.584,.404,fern],[.554,.027,.47,.294,fern],
-      [.854,.004,.377,.207,fir],[1.133,.008,.427,.227,fern],[1.274,.022,.4,.213,fern],
-      [1.391,.006,.318,.139,fir]],14,deep,.72);
+    shell([[-.416,.016,.18,.18,fir],[-.251,.039,.316,.287,fern],
+      [.026,.052,.394,.337,fern],[.314,.022,.339,.278,fern],[.494,-.012,.285,.205,fern],
+      [.805,-.026,.218,.153,fir],[1.041,-.015,.227,.157,fern],[1.194,-.022,.18,.145,fern],
+      [1.283,-.072,.125,.09,deep]],14,deep,.716);
     for(const s of sides){
-      sweep([[s*.29,.306,.25,.225,fir],[s*.377,.392,-.084,.218,deep],
-        [s*.544,.479,-.377,.149,horn],[s*.754,.622,-.752,.099,0x808059],
-        [s*.812,.734,-1.056,.054,0xb4a773],[s*.805,.869,-1.242,.003,bone]],8,.83);
-      sweep([[s*.443,-.049,.463,.191,fir],[s*.578,-.036,.15,.265,fern],
-        [s*.651,.012,-.136,.186,fir],[s*.859,.098,-.524,.083,horn],
-        [s*.971,.157,-.756,.01,0x989164]],7,1.1);
-      sweep([[s*.46,.052,.654,.044,deep],[s*.548,.079,.519,.124,coal],
-        [s*.603,.114,.332,.141,deep],[s*.671,.13,.123,.064,fir]],8);
-      sweep([[s*.385,.144,.748,.073,fir],[s*.527,.238,.526,.104,leaf],
-        [s*.641,.281,.247,.155,fern],[s*.712,.366,-.054,.087,leaf],
-        [s*.754,.441,-.299,.012,horn]],7,.76);
-      sweep([[s*.363,-.079,.704,.083,fern],[s*.495,-.066,.478,.094,leaf],
-        [s*.719,-.073,.121,.043,fern]],6,.79);
-      sweep([[s*.249,.173,1.06,.062,fern],[s*.264,.203,1.189,.068,coal],
-        [s*.266,.161,1.312,.023,fir]],7,.53);
+      sweep([[s*.163,.21,.174,.124,fir],[s*.223,.255,-.071,.149,deep],
+        [s*.289,.327,-.36,.1,horn],[s*.424,.411,-.764,.065,0x586952],
+        [s*.51,.544,-1.058,.039,0x94997e],[s*.532,.696,-1.311,.003,bone]],8,.83);
+      sweep([[s*.24,-.013,.366,.123,fir],[s*.328,-.036,.123,.149,fern],
+        [s*.382,-.036,-.104,.094,fir],[s*.504,.019,-.571,.004,horn]],7,1.1);
+      sweep([[s*.238,.028,.611,.032,deep],[s*.318,.081,.423,.082,coal],
+        [s*.379,.103,.257,.099,deep],[s*.411,.124,.088,.048,fir]],8);
+      sweep([[s*.216,.108,.633,.041,fir],[s*.312,.157,.415,.059,leaf],
+        [s*.394,.223,.171,.09,fern],[s*.454,.276,-.024,.048,leaf],
+        [s*.512,.351,-.325,.004,horn]],7,.79);
+      sweep([[s*.213,-.056,.626,.037,fern],[s*.271,-.054,.412,.066,leaf],
+        [s*.421,-.09,.088,.004,fern]],6,.79);
+      sweep([[s*.147,.115,.891,.021,fern],[s*.158,.113,1.034,.046,coal],
+        [s*.137,.089,1.162,.014,fir]],7,.63);
       for(let j=0;j<4;j++){
-        const x=s*(j>1?.392:.412-j*.031),z=.617+j*.201;
-        sweep([[x,-.154,z,.044,bone],[x*1.014,-.224,z-.008,.034,0xe3d39e],
-          [x*.963,-.279-(j===2?.094:0),z-.039,.002,bone]],5)
+        const x=s*[.238,.217,.202,.193][j],z=.484+j*.187;
+        sweep([[x,-.116,z,.026,bone],[x*1.014,-.174,z-.008,.021,0xe3d39e],
+          [x*.963,-.207-(j===2?.061:0),z-.029,.002,bone]],5)
       }
     }
-    sweep([[0,.396,-.135,.225,fir],[0,.47,.037,.191,leaf],[0,.418,.319,.157,fern],
-      [0,.284,.56,.091,leaf],[0,.194,.938,.023,fir]],7,.53)
+    sweep([[0,.303,-.133,.112,fir],[0,.373,.039,.099,leaf],[0,.282,.312,.095,fern],
+      [0,.171,.521,.048,leaf],[0,.112,.874,.021,fir]],7,.53)
   });
   const gaze=skin(({sweep})=>{
     for(const s of sides){
-      sweep([[s*.572,.086,.626,.015,0xeb8837],[s*.616,.086,.561,.066,0xffcb37],
-        [s*.624,.086,.545,.071,coal],[s*.638,.089,.516,.072,coal],
-        [s*.645,.092,.501,.068,0xffcb37],[s*.67,.121,.359,.017,0xeba43e]],8,.81)
+      sweep([[s*.333,.068,.503,.009,0xffbb29],[s*.399,.078,.405,.048,0xffe953],
+        [s*.411,.081,.391,.056,coal],[s*.423,.085,.365,.054,coal],
+        [s*.432,.089,.349,.053,0xffe643],[s*.475,.115,.223,.012,0xffb52e]],8,.79)
     }
   },'lit');
   const jaw=skin(({shell})=>{
-    shell([[.042,-.144,.422,.157,fir],[.293,-.218,.461,.189,fern],
-      [.548,-.264,.404,.156,fern],[.863,-.264,.357,.14,fern],[1.095,-.252,.39,.123,fern],
-      [1.319,-.234,.306,.072,fir]],12,chin,.76);
-    shell([[.369,-.162,.45,.074,0x2a1817],[.626,-.188,.423,.064,0x2a1817],
-      [1.139,-.161,.412,.068,0x321f1d],[1.354,-.153,.265,.042,0x341e19]],10,0x301816,.67)
+    shell([[.042,-.104,.249,.109,fir],[.293,-.158,.261,.115,fern],
+      [.548,-.222,.247,.097,fern],[.863,-.217,.206,.078,fern],[1.095,-.205,.203,.068,fern],
+      [1.241,-.189,.131,.042,fir]],12,chin,.76);
+    shell([[.298,-.126,.243,.059,0x2a1817],[.626,-.143,.21,.043,0x2a1817],
+      [1.069,-.138,.19,.039,0x321f1d],[1.19,-.137,.14,.026,0x341e19]],10,0x301816,.67)
   });
-  // Four weight-bearing limbs. The elbows fold back and hocks point forward.
+  // Lean forelegs, powerful rear hocks and three articulated toes. The knees
+  // face the opposite way to the elbows and tuck under the flanks in flight.
   const feet=[false,true].map(rear=>skin(({sweep})=>{
     const d=rear?1:-1;
-    sweep([[0,.19,-.12*d,.164,fir],[0,.016,-.046*d,rear?.347:.291,fern],
-      [0,-.214,.073*d,rear?.309:.252,fern],[0,-.396,.207*d,.194,fir]],8,1.27);
-    sweep([[0,-.329,.182*d,.166,fir],[0,-.51,.123*d,.18,fern],
-      [0,-.72,-.12*d,.113,fern],[0,-.884,.016,.096,deep]],7);
-    sweep([[0,-.82,-.075,.093,fir],[0,-.889,.024,.17,fir],
-      [0,-.898,.177,.147,horn],[0,-.944,.267,.071,horn]],7,.58);
-    for(let i=-1;i<=1;i++)sweep([[i*.084,-.869,.116,.068,horn],
-      [i*.126,-.868,.218,.057,0x979065],[i*.168,-.968,.356-abs(i)*.054,.003,bone]],5)
+    sweep([[0,.249,-.078*d,.087,fir],[0,.092,-.041*d,rear?.201:.16,fern],
+      [0,-.191,.046*d,rear?.174:.139,fern],[0,-.386,.207*d,.094,fir]],8,1.31);
+    sweep([[0,-.329,.182*d,.095,fir],[0,-.51,.123*d,.094,fern],
+      [0,-.72,-.101*d,.067,fern],[0,-.881,.017,.058,deep]],7);
+    sweep([[0,-.82,-.075,.063,fir],[0,-.889,.024,.114,fir],
+      [0,-.898,.174,.092,horn],[0,-.944,.267,.047,horn]],7,.58);
+    for(let i=-1;i<=1;i++)sweep([[i*.047,-.879,.128,.043,horn],
+      [i*.081,-.861,.237,.032,0x979065],[i*.117,-.978,.354-abs(i)*.047,.003,bone]],5)
   }));
-  // The tail is a single tapered hide. Each section shares edges with the next
-  // even when Lintvern banks hard or changes direction during a climb.
+  // The tail narrows into a swept pair of steering fins joined by a fine spine.
   const tail=skin(({shell,sweep})=>{
     const rows=[];
-    for(let i=0;i<17;i++){
-      const u=i/16,r=.046+.442*(1-u)**1.43;
-      rows.unshift([-1.465-4.1*u,0,r*.98,r,u<.55?fern:fir]);
-      if(i<14&&i>0){
-        const z=-1.465-4.1*u,h=r*.87;
-        sweep([[0,h,z,r*.31,fir],[0,h+r*.334,z-.114,r*.249,fern],
-          [0,h+r*.539,z-.296,.005,u<.4?moss:leaf]],5,1.08)
+    for(let i=0;i<=20;i++){
+      const u=i/20,r=.031+.276*(1-u)**1.39,z=-1.751-4.81*u;
+      rows.unshift([z,.105-.111*u,r*.895,r,u<.68?fern:fir]);
+      if(i<11&&i%2){
+        const h=r*.9+.1-.11*u;
+        sweep([[0,h,z,r*.248,fir],[0,h+r*.291,z-.142,r*.178,fern],
+          [0,h+r*.326,z-.445,.005,leaf]],5,1.14)
       }
     }
     shell(rows,10,chin);
-    shell([[-6.319,.008,.01,.004,horn],[-5.957,0,.189,.067,fir],
-      [-5.838,0,.218,.064,fern],[-5.695,0,.135,.052,fern],
-      [-5.498,0,.052,.054,fir]],8,fir);
-    sweep([[0,.018,-5.464,.046,fir],[0,.058,-5.897,.052,leaf],
-      [0,.013,-6.315,.004,horn]],5)
+    for(const s of sides)sweep([[0,.006,-5.514,.039,fir],[s*.077,.026,-5.833,.108,leaf],
+      [s*.119,-.011,-6.11,.146,fern],[s*.239,-.026,-6.417,.075,fir],
+      [s*.382,-.037,-6.733,.003,deep]],6,.23);
+    sweep([[0,.011,-5.434,.048,fir],[0,.031,-5.897,.057,leaf],
+      [0,-.008,-6.323,.041,fern],[0,-.021,-6.97,.003,bone]],6,.873)
   });
   // CPU skinning. The weight table never changes. Each vertex needs only the
   // two adjacent rigid transforms, and lighting uses rotated rest normals.
@@ -231,13 +228,13 @@ Dolina.lintvern=function(K){
     }
     return {rotate,draw}
   }
-  const rudder=rig(tail,13,(_,h,z)=>(-z-1.465)*12/4.1);
+  const rudder=rig(tail,13,(_,h,z)=>(-z-1.751)*12/4.81);
   // Scapula, elbow, high carpal joint and a fan of long, recurved fingers.
   // The leading edge is a muscular spar. Each triangular web has continuous
   // camber and a scalloped trailing edge drawn in toward the wrist.
-  const S=[.545,.179,.913],E=[1.776,.332,.665],W=[2.825,.579,1.954],P=[4.594,.482,1.901];
-  const end=[[6.674,.188,.441],[5.547,-.094,-1.69],[3.953,-.163,-2.61],
-    [2.223,-.111,-2.716],[.516,-.038,-1.294]];
+  const S=[.345,.209,.931],E=[1.525,.352,.497],W=[2.725,.66,2.284],P=[4.269,.571,1.877];
+  const end=[[6.83,.061,-.653],[5.075,-.152,-2.163],[3.556,-.123,-2.767],
+    [1.971,-.105,-2.573],[.308,.061,-1.286]];
   K.materials.lintvern=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const wings=sides.map(side=>{
     const shape=skin(({sweep,point,idx})=>{
@@ -260,7 +257,7 @@ Dolina.lintvern=function(K){
             const p=mix(hub,mix(a,b,f),ease);
             const arched=(.183*sin(pi*g)-(curve?.066:0)*g*g)*s;
             const vein=.034*cos(6*pi*f)*(curve?g:sin(pi*g))*s;
-            const tone=j===m?0x2a5137:i===0||i===n?0x244d37:j===1?0x2d5537:j===2?0x477145:j===3?0x598451:j===4?0x6a9258:0x789964;
+            const tone=j===m?0x103d33:i===0||i===n?0x204c38:j===1?0x226044:j===2?0x3c7b4e:j===3?0x689351:j===4?0x84a85f:0x507e47;
             const k=point(side*p[0],p[1]+arched+vein,p[2],tone,1-.092*cos(f*6*pi));
             if(!i){row=k;continue}
             if(j===1)tri(root,k-1,k);
@@ -269,16 +266,16 @@ Dolina.lintvern=function(K){
         }
       }
       web(W,P,end[0],0,6);
-      for(let i=0;i<4;i++)web(W,end[i],end[i+1],[.113,.121,.133,.16][i]);
+      for(let i=0;i<4;i++)web(W,end[i],end[i+1],[.146,.167,.176,.24][i]);
       web(W,end[4],E,0,6);web(E,end[4],S,0,5);
-      spar(S,E,.259,.189,fern,fir,5);
-      spar(E,W,.169,.148,fern,fir);
-      spar(W,P,.151,.093,fern,fir);
-      spar(P,end[0],.089,.018,fir,deep);
-      for(let i=0;i<5;i++)spar(W,end[i],i===0?.077:.067,.016,fir,deep);
-      sweep([finger(mix(E,W,.81),.087,deep),finger(W,.179,fern),
-        finger([2.94,.793,2.088],.117,horn),finger([2.99,.944,2.296],.056,0xa49567),
-        finger([3.008,.985,2.435],.004,bone)],7);
+      spar(S,E,.173,.121,fern,fir,5);
+      spar(E,W,.121,.097,fern,fir);
+      spar(W,P,.101,.063,fern,fir);
+      spar(P,end[0],.068,.011,fir,deep);
+      for(let i=0;i<5;i++)spar(W,end[i],i===0?.055:.043,.011,fir,deep);
+      sweep([finger(mix(E,W,.81),.087,deep),finger(W,.121,fern),
+        finger([2.792,.819,2.375],.078,horn),finger([2.864,.917,2.534],.041,0xa49567),
+        finger([2.923,.946,2.684],.004,bone)],7);
       for(let i=0;i<4;i++){
         const p=end[i],q=mix(W,p,1.046);q[1]-=.078;
         sweep([finger(mix(W,p,.963),.041,fir),finger(p,.039,horn),finger(q,.002,bone)],5)
@@ -286,18 +283,74 @@ Dolina.lintvern=function(K){
     },'lintvern');
     return rig(shape,5,x=>{
       x=abs(x);
-      return ease(.625,1.153,x)+ease(1.379,2.029,x)+ease(2.449,3.246,x)+ease(4.21,5.235,x)
+      return ease(.38,1.076,x)+ease(1.281,1.874,x)+ease(2.449,3.246,x)+ease(4.21,5.235,x)
     })
   });
   const base=new T.Object3D(),local=new T.Object3D(),mat=new T.Matrix4(),neckFrame=new T.Object3D();
-  const pivot=new T.Vector3(0,.146,1.19),snout=new T.Vector3();
+  const pivot=new T.Vector3(0,.156,1.158),snout=new T.Vector3();
   function part(m,x,y,z,rx=0,ry=0,rz=0){
     local.position.set(x,y,z);local.rotation.set(rx,ry,rz,'YXZ');local.updateMatrix();
     put(m,mat.multiplyMatrices(base.matrix,local.matrix))
   }
   const bankLag=new Float32Array(13),pitchLag=new Float32Array(13);
+  // Three flame tongues advect from the moving jaw, sharing one dynamic buffer.
+  // A wider translucent envelope and drifting sparks fade into the sky.
+  const hot=0xffef97,fireMaterial=K.materials.dragonFire=new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,opacity:.38,side:T.DoubleSide,
+    blending:T.AdditiveBlending,depthWrite:false,fog:false
+  });
+  fireMaterial.forceSinglePass=true;
+  function plume(haze){
+    const count=haze?1:3,steps=17,n=7;
+    const mesh=skin(({point,idx})=>{
+      for(let j=0;j<count;j++)for(let i=0;i<=steps;i++){
+        const color=haze?0xff6917:j===0?i<6?hot:i<10?0xffbf34:i<15?0xff6821:0xdd3a13:i<9?0xffbc2b:0xf64414;
+        for(let k=0;k<n;k++){
+          const a=k*2*pi/n;
+          const p=point(.1*cos(a),.1*sin(a),i,color,haze?1-i/(steps+1):.89+.14*cos(j+a));
+          if(i){
+            const q=k===n-1?p-n+1:p+1;
+            idx.push(p-n,q-n,q,p-n,q,p)
+          }
+        }
+      }
+    },haze?'dragonFire':'lit');
+    mesh[0].far=true;
+    const v=mesh[0].g.attributes.position;
+    v.setUsage(T.DynamicDrawUsage);
+    return (power,t,turn)=>{
+      let index=0;
+      for(let j=0;j<count;j++)for(let i=0;i<=steps;i++){
+        const u=i/steps,u2=u*u,phase=17*u-20*t+j*2.7;
+        const x=u*(.216*sin(phase*.623)+turn*u*1.25+(j===0?0:j===1?.43:-.43));
+        const y=u*(.176*cos(phase*.763)+.53*u+(j===0?0:j===1?.14:-.21));
+        const z=u*(j?4.03+j*.51:6.25)*(1+.054*cos(3*u-11*t));
+        const r=(.044+.38*sin(pi*u**1.42)+.074*u)*(1+.24*sin(phase))*
+          (haze?1.75:j?.408:1)*(1-ease(.74,1.02,u));
+        for(let k=0;k<n;k++){
+          const a=k*2*pi/n,swell=r*(1+.17*sin(a*3+phase));
+          v.setXYZ(index++,power*(x+swell*cos(a)),power*(y+swell*sin(a)),power*(z+.37*u2*sin(a+phase)))
+        }
+      }
+      v.needsUpdate=true;
+      put(mesh,mat)
+    }
+  }
+  const fireCore=plume(false),fireGlow=plume(true),ember=new T.Vector3();
+  base.muzzle=new T.Vector3();
+  function exhale(power,t,turn){
+    fireMaterial.opacity=.46*power;
+    fireCore(power,t,turn);fireGlow(power,t,turn);
+    for(let i=0;i<13;i++){
+      const u=(i*.618+t*1.46)%1,r=.91*u*power,a=i*2.4+u;
+      ember.set(r*sin(a)+turn*u*u,r*(cos(a)+u),u*power*6.66).applyMatrix4(mat);
+      const size=(i%3?.18:1.55)*power*sin(pi*u);
+      K.add(K.glow,ember.x,ember.y,ember.z,0,size,size,1,i%3?0xffcc61:0xff8234)
+    }
+  }
+  let breathing=0,delay=4,breathSide=1;
   let prev=0,lastRide;
-  return function draw(s,y,t,ground=-Infinity){
+  return function draw(s,y,t,ground=-Infinity,effects=true){
     const f=s.ride,w=t*4.49,rising=f.phase==='mount',landing=f.phase==='land';
     // Shallow turns and shorter strokes near the ground keep the tips clear.
     // Level the saddle before weight transfers to the legs on touchdown.
@@ -305,7 +358,24 @@ Dolina.lintvern=function(K){
     const turn=f.turn*level,climb=f.climb*level;
     const bank=turn*(.13+.34*high)+(f.roll?f.hand*2*pi*ease(0,1,f.roll):0),dt=min(.09,max(0,t-prev));
     prev=t;
-    if(lastRide!==f){bankLag.fill(0);pitchLag.fill(0);lastRide=f}
+    if(lastRide!==f){
+      bankLag.fill(0);pitchLag.fill(0);lastRide=f;delay=4.2;breathing=0
+    }
+    // A little warning breath rolls the neck to one side. No damage, auto-aim
+    // or gameplay side effects. Wait for clear air after a dive or a barrel roll.
+    const canBreathe=effects&&f.phase==='fly'&&!f.roll&&y-ground>4;
+    if(!canBreathe)breathing=0;
+    else if(breathing>0){
+      const was=breathing;
+      breathing+=dt;
+      if(was<.42&&breathing>=.42&&typeof GameAudio!=='undefined')GameAudio.play('dragonBreath');
+      if(breathing>=1.94)breathing=0
+    }else if((delay-=dt)<=0&&abs(climb)<.6&&abs(turn)<.76){
+      breathing=.001;delay=15+5*sin(2.71*t)**2;
+      breathSide=abs(turn)>.1?-Math.sign(turn):-breathSide
+    }
+    const flare=ease(0,.51,breathing)*(1-ease(1.33,1.94,breathing));
+    const burn=base.flame=ease(.395,.693,breathing)*(1-ease(1.1,1.62,breathing));
     for(let i=12;i>=0;i--){
       const k=1-Math.exp(-dt*(i?16:9));
       bankLag[i]+=((i?bankLag[i-1]:turn)-bankLag[i])*k;
@@ -324,25 +394,32 @@ Dolina.lintvern=function(K){
     put(body,base.matrix);
     for(const i of sides){
       const tuck=(1-land)*(.91+.268*thrust+.065*sin(w-.58));
-      part(feet[0],.677*i,-.168,.876,tuck,.086*i,-.073*i);
-      part(feet[1],.62*i,-.162,-1.062,tuck+.268*(1-land),-.082*i,-.09*i)
+      part(feet[0],.402*i,-.168,.853,tuck+.18*(1-land),.034*i,-.056*i);
+      part(feet[1],.337*i,-.162,-1.243,tuck+.406*(1-land),-.029*i,-.065*i)
     }
-    const nod=.014+thrust*.079-.129*climb+.019*sin(w-.56)*beat-.12*land;
-    const yaw=-.336*turn+.037*sin(t*1.72);
+    const nod=.042+thrust*.089-.124*climb+.019*sin(w-.56)*beat-.12*land-.129*flare;
+    const yaw=-.317*turn+.036*sin(t*1.72)+.277*breathSide*flare;
     neckFrame.rotation.set(nod,yaw,-.084*turn,'YXZ');
     neckFrame.position.copy(pivot).applyQuaternion(neckFrame.quaternion).negate().add(pivot);
     neckFrame.updateMatrix();put(neck,mat.multiplyMatrices(base.matrix,neckFrame.matrix));
-    snout.set(0,.273,2.567).applyMatrix4(neckFrame.matrix);
-    const pitch=.047+.033*thrust-.224*climb-.031*cos(w)*beat+.018*sin(w-.56);
-    const gazeYaw=yaw-.245*turn+.027*sin(t*2.41),tilt=-.258*turn;
+    snout.set(0,.493,3.151).applyMatrix4(neckFrame.matrix);
+    const pitch=.039+.041*thrust-.224*climb-.031*cos(w)*beat+.018*sin(w-.56)-.173*flare;
+    const gazeYaw=yaw-.225*turn+.027*sin(t*2.41)+breathSide*flare*(.261+.108*sin(breathing*4.7)),tilt=-.258*turn;
     part(head,snout.x,snout.y,snout.z,pitch,gazeYaw,tilt);
     part(gaze,snout.x,snout.y,snout.z,pitch,gazeYaw,tilt);
-    part(jaw,snout.x,snout.y,snout.z,pitch+.028+.019*sin(2.94*t)+.21*(1-reveal)+.095*land+.072*abs(climb),gazeYaw,tilt);
+    part(jaw,snout.x,snout.y,snout.z,pitch+.028+.019*sin(2.94*t)+.21*(1-reveal)+.095*land+.072*abs(climb)+.392*flare,gazeYaw,tilt);
+    if(burn>0){
+      local.position.copy(snout);local.rotation.set(pitch,gazeYaw,tilt,'YXZ');
+      local.updateMatrix();mat.multiplyMatrices(base.matrix,local.matrix);
+      base.muzzle.set(0,-.294,1.141).applyMatrix4(mat);
+      mat.setPosition(base.muzzle);
+      exhale(burn,t,turn)
+    }
     for(let j=1;j<=12;j++){
       const u=j/12;
-      const swing=(.084+.284*u)*sin(t*2.84-j*.369)+(.21+.841*u)*bankLag[j];
-      const lift=(-.18+.243*u+(.108+.254*u)*sin(w-j*.437)-(.212+.224*u)*pitchLag[j])*(1-land)-land*.134;
-      rudder.rotate(j,0,0,-1.465-4.1*(j-1)/12,lift,swing,0)
+      const swing=(.049+.233*u)*sin(t*2.31-j*.432)+(.227+.769*u)*bankLag[j];
+      const lift=(-.156+.216*u+(.085+.237*u)*sin(w*.84-j*.468)-(.186+.202*u)*pitchLag[j])*(1-land)-land*.122;
+      rudder.rotate(j,0,.1-.1*u,-1.751-4.81*(j-1)/12,lift,swing,0)
     }
     rudder.draw(base.matrix);
     for(let i=0;i<2;i++){
@@ -352,9 +429,9 @@ Dolina.lintvern=function(K){
       const power=beat*hover*load*(.422+.578*high);
       const flex=.178*(1-high)*(1-folded);
       r.rotate(1,S[0]*d,S[1],S[2],.062*sin(w+.33)*beat,
-        d*(.083*cos(w)*beat+.52*folded),d*(.206+.59*sin(w)*power+.66*folded+flex*.38));
+        d*(.083*cos(w)*beat+.52*folded),d*(.288+.548*sin(w)*power+.57*folded+flex*.38));
       r.rotate(2,E[0]*d,E[1],E[2],-.091*cos(w-.68)*beat-.184*folded,
-        d*(.042+.093*cos(w-.28)*beat-.059*folded),d*(.089+.686*sin(w-.48)*power+.552*folded+flex*.62));
+        d*(.042+.093*cos(w-.28)*beat-.059*folded),d*(.148+.644*sin(w-.48)*power+.468*folded+flex*.62));
       r.rotate(3,W[0]*d,W[1],W[2],.175*cos(w-1.04)*beat-.051*glide-.164*folded,
         d*(.109*glide+.133*cos(w-.4)*beat+1.04*folded),d*(.021+.688*sin(w-1.047)*power-.173*folded+flex));
       r.rotate(4,P[0]*d,P[1],P[2],.241*cos(w-1.508)*beat-.067*glide-.195*folded,

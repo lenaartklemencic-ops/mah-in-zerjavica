@@ -70,6 +70,44 @@ Dolina.lore=function(G,ops){
   const now=q=>q.path[progress(q)];
   const current=id=>steps.find(q=>q.id===G.state.track&&now(q)?.[0]===id)||steps.find(q=>now(q)?.[0]===id);
   const known=id=>index.get(id);
+  const starts=new Map(steps.map(q=>[q.path[0][0],q]));
+  const search={id:'main',name:arc.chapters[0][0]};
+  function starter(id){
+    const s=G.state;
+    if(s.scene!=='world')return;
+    if(id==='mira'&&s.quest===0&&s.embers?.heard)return search;
+    const q=starts.get(id);
+    if(!q||progress(q)!==0)return;
+    const o=known(id);
+    if(o&&path.eligible(o)&&Dolina.places.visible(o,s))return q
+  }
+  // Tell players why a detour matters before asking them to leave their current trail.
+  const leads={
+    spring:L('Pastirji čakajo na znamenje, da lahko črede spet ženejo na pašo. Pomagaj Juriju priklicati pomlad.','The shepherds are waiting for a sign to bring out their flocks. Help Green George call back spring.'),
+    king:L('Vsi poznajo pesem o kralju Matjažu, zadnji verz pa zna le speči kralj. Pojdi ga poslušat v jamo.','Everyone knows the song of King Matjaž. Only the sleeping king remembers the last verse. Listen for it in his cave.'),
+    rose:L('Lovec je ranil Zlatoroga. Odkrij, kako mu je pomagala triglavska roža, in spoznaj bližnjico do Velesove jame.','A hunter wounded Zlatorog. Find out how a flower saved him and learn a shortcut to Veles’s cave.'),
+    thread:L('Tkalki je izginilo vreteno. Za njim se proti reki vleče ena sama nit. Sledi ji, preden jo odnese voda.','The weaver’s spindle is missing. A single thread leads to the river. Follow it before it washes away.'),
+    storm:L('Nad dolino grmi, a dežja ni. Pri razklanem hrastu poišči sled, ki jo je pustila Perunova strela.','Thunder rolls over the valley, but no rain falls. Look for a trace of Perun’s lightning in the split oak.'),
+    eagle:L('Plaz je zasul znamenje, po katerem se ravna Zalina čreda. Poišči srebrno pero, da bodo ovce našle pot domov.','Snow buried the sign that guides Zala’s flock. Find a silver feather to lead the sheep home.'),
+    glade:L('V vrtu žalik žene se suši še zadnji cvet. Če ga rešiš, te nauči zdravilnega uroka Vilinska rosa.','The fairy’s last flower is wilting. Save it and she’ll teach you Fairy Dew, a healing spell.'),
+    island:L('Na gradu hranijo pismo o zvonu, ki je potonil v jezeru. Pozvoni na otoku in prisluhni, ali se oglasi.','A letter at the castle tells of a sunken bell. Ring the bell on the island and listen for an answer.'),
+    winterRoad:L('Kurentovi zvonci so utihnili. Pomagaj mu odgnati zimo, preden se odpravi od hiše do hiše.','The Kurent’s bells have fallen silent. Help him drive winter away before his village rounds.'),
+    solstice:L('Sosednje vasi čakajo na prvi ogenj. Na Kresni poljani znova prižgi kres, da bodo vedele, kdaj prižgati svoje.','The villages are waiting for the first flame. Relight the meadow bonfire to signal the others.'),
+    truce:L('Goblini se prepirajo, kdo je ukradel moko. Primerjaj sledi v obeh taborih, preden se spet spopadejo.','The goblins blame each other for the missing flour. Compare tracks in both camps before fighting breaks out.'),
+    lumi:L('Živanin hrt Lumi je med nevihto pobegnil. Če ga najdeš in rešiš, te bo spremljal in ti pomagal v boju.','Živana’s greyhound Lumi ran off in the storm. Rescue him and he’ll travel and fight by your side.'),
+    smokeRoad:L('Iz kope uhaja dim. Pomagaj Lovru rešiti oglje in v kovačnici boš lahko popravil tri goblinske zaponke.','Smoke is pouring out of the mound. Save Lovro’s charcoal and use the forge to repair three goblin buckles.'),
+    appleRoad:L('Jablane v Brinovem Dolu cvetijo, a čebel ni. Pomagaj Neži preseliti panj v sadovnjak.','The apple trees in Brinov Dol are in bloom, but the bees are missing. Help Neža move a hive to the orchard.'),
+    flock:L('Ani manjka ovca z rdečim trakom. Poišči jo na drugi strani Orlovega vrha in jo pospremi v Trento.','Ana is missing a ewe with a red ribbon. Find her beyond Eagle Peak and lead her to Trenta.'),
+    watchfires:L('Sneg je prekril pot čez gore. Prižgi štiri ognje za izgubljene popotnike. V zahvalo dobiš pet kosov rude.','Snow buried the trail. Light four beacons to guide lost travellers home and earn five pieces of ore.'),
+    skyward:L('Mladi orel je ujet v železno past. V treh gorskih jamah poišči vse, kar potrebuješ za izdelavo klešč.','An eaglet is caught in an iron trap. Search three mountain caves for what you need to forge a pair of tongs.'),
+    krpan:L('Krpanu se je strgala vreča soli. Zašij jo, še preden jo opazi mitničar. V zahvalo dobiš tri goblinske zaponke.','Krpan tore his sack of salt. Mend it before the customs officer spots it and earn three goblin buckles.'),
+    klepec:L('Pomagaj Petru narediti senco nad spečim dekletom. V zahvalo ti bo pokazal, kako sekati z dvojno močjo.','Help Peter shade a sleeping girl. He’ll teach you how to double the strength of each axe swing.'),
+    ajdovska:L('Iz stene Prisanka gleda obraz deklice. Prisluhni ji in izvedel boš za bližnjico do Velesove jame.','A girl’s face looks out from the cliffs of Prisank. Listen to her to learn a shortcut to Veles’s cave.'),
+    veronika:L('V vasi še vedno obtožujejo Veroniko čarovništva. Preberi sodbo in poskrbi, da se ohrani resnica.','People still accuse Veronika of witchcraft. Read the verdict and make sure the truth survives.'),
+    savica:L('Ob slapu odkrij, kaj je Bogomila obljubila za Črtomirjevo življenje. Tudi s Povodnim možem se boš lahko pogodil.','Learn what Bogomila promised to save Črtomir’s life at the falls. Her story can help you bargain with the River Man.'),
+    iztok:L('Iztok išče šibko točko v obrambi stražarjev. Pomagaj mu jo najti in tvoj protinapad bo dvakrat močnejši.','Iztok is looking for a gap in the guards’ defence. Find it and double the strength of your counterattacks.')
+  };
+  const lead=q=>leads[q.id]||q.effect||taleTarget(q).label;
   const selected=()=>steps.find(q=>q.id===G.state.track&&now(q));
   // Keep the objective on the transport until the player reaches the right shore.
   // Flying to the island also works and skips both boat prompts.
@@ -81,7 +119,7 @@ Dolina.lore=function(G,ops){
       if(id==='wish'&&!onIsland){id='ferry';label=L('Na južnem bregu se vkrcaj na pletno','Board the boat on the south shore')}
       else if(id==='castle'&&onIsland){id='port';label=L('S pletno se vrni na obalo','Take the boat back to shore')}
     }
-    const v=known(id);return {x:v.x,y:v.y,id,label}
+    const v=known(id);return {x:v.x,y:v.y,id,label:Dolina.i18n.t(label)}
   }
   function focus(main){
     const s=G.state,q=selected(),o=known(s.track);
@@ -114,8 +152,11 @@ Dolina.lore=function(G,ops){
   let cached=null;
   function offer(q,play){
     const keep=focus(ops.main()).label;
-    ops.choose(q.name,L('Želiš slediti tej stranski nalogi?','Track this side quest?'),[
-      [L('Sledi tej nalogi','Track this quest'),taleTarget(q).label,()=>{
+    const fresh=!progress(q);
+    const reason=fresh?lead(q):taleTarget(q).label;
+    const reward=q.reward+L(' bakr.  ·  +35 XP',' coins  ·  +35 XP');
+    ops.choose(q.name,reason,[
+      [fresh?L('Začni nalogo','Start quest'):L('Nadaljuj nalogo','Continue quest'),play||!fresh?reward:taleTarget(q).label,()=>{
         G.state.track=q.id;updateUI();save();if(play)play()
       }],
       [L('Ostani na trenutni poti','Keep current objective'),keep,()=>notify(keep)]
@@ -164,13 +205,14 @@ Dolina.lore=function(G,ops){
         if(q.id==='eagle')s.inventory.herbStew=(s.inventory.herbStew||0)+2;
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
-        $('rewardText').textContent='+'+q.reward+' bakrencev · +35 izkušenj'+(q.id==='lumi'?' · Lumi te spremlja in ti pomaga v boju':q.id==='glade'?' · Vilinska rosa ['+Dolina.journey.name('3')+']':q.id==='king'?' · 2 hlebca':q.id==='eagle'?' · 2 enolončnici':'');
+        $('rewardText').textContent='+'+q.reward+L(' bakr. · +35 izkušenj',' coins · +35 XP')+(q.id==='lumi'?L(' · Lumi te spremlja in ti pomaga v boju',' · Lumi travels and fights by your side'):q.id==='glade'?L(' · Vilinska rosa [',' · Fairy Dew [')+key('3')+']':q.id==='king'?L(' · 2 hlebca',' · 2 loaves'):q.id==='eagle'?L(' · 2 enolončnici',' · 2 stews'):'');
         if(q.bonus)$('rewardText').textContent+=' · '+q.count+' × '+G.items[q.bonus].name;
         if(q.choice){
           const bonus=s.decisions?.[q.id]===0?L('Zaščita za tri udarce','Ward for three hits'):s.decisions?.[q.id]===1?L('2 hlebca','2 loaves'):'';
           if(bonus)$('rewardText').textContent+=' · '+bonus;
           $('rewardText').textContent+='\n'+q.effect
         }
+        if(!arc.done())$('rewardText').textContent+='\n'+L('Iskanje Mine  ·  ','Find Mina  ·  ')+focus(ops.main()).label;
         $('questReward').classList.remove('hidden')
       }else notify(taleTarget(q).label);
       updateUI();save()
@@ -200,7 +242,7 @@ Dolina.lore=function(G,ops){
     const j=arc.chapter(),map=G.state.scene==='world';
     const name=q?.name||known(a.track)?.name||(!main?L('Pripovedke doline','Valley tales'):chapters[j][0]);
     const tag=main?(j+1)+' / 6':q?(n+1)+' / '+total:known(a.track)?'◇':'✓';
-    const tip=main&&map&&a.quest!==25?arc.clue():'';
+    const tip=map?(q&&!progress(q)?lead(q):main&&a.quest!==25?arc.clue():''):'';
     const id=[name,n,total,tag,tip].join('|');
     if(barSignature!==id){
       $('actClue').textContent=tip;
@@ -244,13 +286,14 @@ Dolina.lore=function(G,ops){
     const b=s.embers,entry=finished?arc.epilogue[b.ending]:arc.clue();
     const record=[
       b.oldErrand&&s.quest===5&&L('Jagode in rudo lahko obdržiš. Črnomir ti je dal vabo za Bogluga.','Keep your berries and ore. Črnomir gave you bait for Boglug.'),
-      b.signal&&L('Zapomnil si si Minin znak.','You know Mina’s signal.'),
+      b.signal&&L('Z Mino se sporazumevata s trkanjem. Dvakrat na kratko, enkrat na dolgo.','Mina’s signal is two short taps and one long tap.'),
+      b.debt&&L('Mina je Povodnemu možu obljubila, da bo stražila zapornico.','Mina promised the River Man she’d guard the sluice.'),
       b.bridge&&L('Voznik je videl, kako se je zvonček razbil.','The driver saw the bell break.'),
       b.witness&&L('Rešil si Gromoborovega sina.','You saved Gromobor’s son.'),
       s.truce==='peace'&&L('Boglug ti zaupa.','Boglug trusts you.'),
       s.truce==='fight'&&s.quest>=7&&L('Boglug je padel.','Boglug has fallen.'),
       b.clasps&&L('Kovaču si prepustil zaponke s prapora.','The smith used the banner clasps.'),
-      b.oath&&L('Svoje ime si zastavil reki.','You pledged your name to the river.')
+      b.oath&&L('Povodnemu možu si obljubil, da boš našel novega varuha zapornice.','You promised the River Man you’d find a new keeper for the sluice.')
     ].filter(Boolean);
     const history='<h3>'+arc.title+'</h3><p>'+entry+'</p>'+record.map(t=>'<p>◆ '+t+'</p>').join('');
     const page=(s.track&&!finished?'<button class="resume-main" data-track="main">◆ '+L('Nadaljuj iskanje Mine','Resume the search for Mina')+'<small>'+arc.main(ops.main()).label+'</small></button>':'')+shortcuts+'<h3 id="chapter0">'+L('Glavna zgodba','Main story')+' · '+(finished?6:stage+1)+'/6</h3>'+
@@ -272,7 +315,7 @@ Dolina.lore=function(G,ops){
     $('questTitle').textContent=active?.name||known(s.track)?.name||(main?chapters[stage][0]:arc.title);
     const previous=active&&progress(active)?active.path[progress(active)-1][2]:'';
     const choice=active?.choice&&progress(active)===2?active.choice[1+(s.decisions?.[active.id]??0)]?.[2]:'';
-    $('questText').textContent=active?(choice||previous||active.effect||L('Na zemljevidu je označen začetek naloge.','The map marks the start of this quest.')):known(s.track)?L('Sledi oznaki na zemljevidu.','Follow the marker on the map.'):entry;
+    $('questText').textContent=active?(choice||previous||lead(active)):known(s.track)?L('Sledi oznaki na zemljevidu.','Follow the marker on the map.'):entry;
     $('objectives').textContent=currentGoal.label+(active?' · '+(progress(active)+1)+'/'+active.path.length:main?'  ·  '+arc.guidance():'');
     if(main&&[3,14,21].includes(s.quest)){
       const pairs=({3:[['berry',5],['ore',3]],14:[['ore',5],['scrap',3]],21:[['wood',3],['mushroom',4]]})[s.quest];
@@ -573,8 +616,16 @@ Dolina.lore=function(G,ops){
         }
     }
     const keep=[];
+    // Keep the walkable strip open and occasional clearings around talking points.
+    // Hand-placed quest supplies retain priority over nearby procedural spawns.
+    const supplies=resources.filter(o=>/^(?:berry|moon|ore)\d+$/.test(o.id));
     for(const o of resources){
       const u=o.x/T,v=o.y/T,zone=Dolina.wilds,near=fixed.get(cell(o.x,o.y));
+      if(o.id.includes('_')){
+        if(supplies.some(p=>(p.x-o.x)**2+(p.y-o.y)**2<45**2))continue;
+        if(o.type!=='rock'&&Dolina.paths.distance(u,v)<(o.type==='tree'?1.21:.91))continue;
+        if(near?.some(p=>(p.x-o.x)**2+(p.y-o.y)**2<(o.type==='tree'?94:74)**2))continue
+      }
       if((o.type==='tree'||o.type==='rock')&&Dolina.places.clearing(u,v))continue;
       if(o.type==='rock'&&!o.id.startsWith('ore')){
         // Keep mineable seams along broken slopes, away from village squares and busy roads.
@@ -600,8 +651,7 @@ Dolina.lore=function(G,ops){
       if(G.bridgeRoad(o.x/T,o.y/T)||o.x/T>53&&o.x/T<63&&o.y/T>87&&o.y/T<94)continue;
       if(near?.some(p=>(p.x-o.x)**2+(p.y-o.y)**2<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:p.r)**2))continue;
       if(o.type==='rock'||o.type==='tree'){
-        if(zone.snow(u,v)>.19&&Dolina.paths.distance(u,v)<.49)continue;
-        if(Dolina.paths.distance(o.x/T,o.y/T)<.68&&!o.id.startsWith('ore'))continue;
+        if(!o.id.includes('_')&&Dolina.paths.distance(u,v)<.68&&!o.id.startsWith('ore'))continue;
         if(o.type==='tree'&&ledges.some(l=>{
           const dz=o.y/T-l.y/T;
           return dz>-.5&&dz<12&&abs(o.x/T-l.x/T-dz*(l.focus[0]-l.x/T)/(l.focus[1]-l.y/T))<2.1+dz*.23
@@ -619,6 +669,6 @@ Dolina.lore=function(G,ops){
     }
     resources.length=0;resources.push(...keep)
   }
-  const api={arc,status,plan,trialStep,stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
+  const api={arc,status,plan,trialStep,stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,starter,closest,use,journal,thin,closeLook,look:null};
   return api
 };

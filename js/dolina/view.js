@@ -20,7 +20,7 @@ Dolina.start=function(G){
   const sun=new V(),projected=new V(),forward=new V(),look=new V();
   // One moving key light and one shadow atlas. Both celestial bodies keep their
   // own position through twilight, when direct illumination is weakest.
-  const skyLight={solar:new V(),lunar:new V(),key:sun,heat:0,clear:1,energy:1,day:1};
+  const skyLight={beams:optics.beams,solar:new V(),lunar:new V(),key:sun,heat:0,clear:1,energy:1,day:1};
   scene.add(light,light.target,hemi,fire);
   for(const l of [light,hemi,fire])l.layers.enable(1);
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -158,9 +158,9 @@ Dolina.start=function(G){
   // Cull against the actual horizontal camera frustum, including the corners
   // at high pitch. Use camera distance for the horizon, never actor heading.
   let horizon=44,hSpread=1,tiltExtra=0,reach=0,focusY=0;
-  function see(x,z,pad){
+  function see(x,z,pad,drawHorizon=horizon){
     const dx=x-camera.position.x,dz=z-camera.position.z,along=dx*forward.x+dz*forward.z;
-    if(dx*dx+dz*dz>(horizon+pad+5)**2)return false;
+    if(dx*dx+dz*dz>(drawHorizon+pad+5)**2)return false;
     return along>=-pad-tiltExtra&&abs(dx*forward.z-dz*forward.x)<pad*(1+hSpread)+Math.max(0,along+tiltExtra)*hSpread
   }
   // Clip the finite eye-to-hero segment to the footprint. A prop beyond
@@ -299,18 +299,76 @@ Dolina.start=function(G){
     ctx.strokeRect(-6,-6,12,12);ctx.fillStyle='#ffdf95';ctx.fillRect(-2,-2,4,4);ctx.restore();
     if(label)caption(x,y+.33,z,label,'#ffe7a7',14)
   }
-  let tracked;
+  // A cut amethyst marks an available story. A brass needle follows the current step.
+  // Bake the broad glow and facets once. Only the two tiny glints move.
+  function pointerGem(purple){
+    const c=document.createElement('canvas');c.width=c.height=160;
+    const g=c.getContext('2d');g.translate(80,80);g.scale(2,2);
+    const halo=g.createRadialGradient(0,-5,2,0,-5,36);
+    halo.addColorStop(0,purple?'#f4bbffed':'#fff9bde0');halo.addColorStop(.49,purple?'#bd51fa84':'#ffb23994');halo.addColorStop(1,purple?'#8928ff00':'#ff8b1800');
+    g.fillStyle=halo;g.fillRect(-40,-40,80,80);g.lineJoin='round';
+    function face(color,...points){
+      g.beginPath();points.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.closePath();
+      g.fillStyle=color;g.fill()
+    }
+    const l=[-19,-14],r=[19,-14],tip=[0,20],core=[0,-6];
+    face(purple?'#ac59fc':'#e48825',l,r,tip);
+    g.strokeStyle=purple?'#331149':'#612d17';g.lineWidth=5;g.stroke();
+    g.strokeStyle=purple?'#f2cdff':'#fff1c1';g.lineWidth=2;g.stroke();
+    face(purple?'#f1bdff':'#fffaca',l,r,core);
+    face(purple?'#d27aff':'#ffd656',l,core,tip);
+    face(purple?'#6422b3':'#ad4f16',r,tip,core);
+    face(purple?'#a23af7':'#f59924',[-12,-10],[12,-10],[0,13]);
+    face(purple?'#7e22d0':'#c97519',[12,-10],[0,-4],[0,13]);
+    face('#fffff2',[-10,-10],[11,-10],[2,-8]);
+    face('#fffdf3',[0,-8],[1.5,-4],[5,-3],[1.5,-2],[0,4],[-1.5,-2],[-5,-3],[-1.5,-4]);
+    return c
+  }
+  const amethyst=pointerGem(true),brass=pointerGem(false),markerFade=new WeakMap(),markers=[];
+  let tracked,markDt=0;
   function questMark(o,x,y,z,d){
     const active=tracked?.id===o.id;
-    if(!active&&(!G.lore.current(o.id)||d>3.1||G.state.quest<3))return false;
-    if(d>8.6||!point(x,y,z)||!visibleLabel(x,y-.27,z))return false;
+    if(d>16)return false;
+    const starter=G.lore.starter(o.id);
+    if(!active&&!starter)return false;
+    const range=active?16:12;
+    if(d>range||!point(x,y,z))return false;
     const {x:u,y:v}=projected;
-    ctx.save();ctx.translate(u,v+(reduce?0:3*sin(clock*2.7+x)));
-    const k=active?1:.74;ctx.scale(k,k);
-    ctx.rotate(pi/4);ctx.fillStyle=active?'#743e22':'#193032';ctx.strokeStyle=active?'#ffe6a1':'#d6b77b';ctx.lineWidth=1.65;
-    ctx.fillRect(-10,-10,20,20);ctx.strokeRect(-10,-10,20,20);
-    ctx.rotate(-pi/4);ctx.fillStyle='#ffde8c';ctx.font='bold 19px Georgia';ctx.textAlign='center';ctx.fillText('!',0,6);ctx.restore();
-    return true
+    const clear=visibleLabel(x,y-.22,z,true);
+    let alpha=markerFade.get(o);
+    if(!alpha||clock-alpha.at>.28)alpha={value:clear?1:0};
+    alpha.at=clock;alpha.value+=((clear?1:0)-alpha.value)*(1-Math.exp(-markDt*14));markerFade.set(o,alpha);
+    const visibility=alpha.value*(1-ease(range-3.1,range,d));
+    if(visibility<.025)return false;
+    const phase=reduce?0:clock*2.35+(o.x%61)*.041;
+    const sz=(screenW<580?.83:1)*(active?1.09:1)*(1-.32*ease(3,13,d));
+    const top=v-sz*(28+6*sin(phase));
+    if(top<0||top>screenH+28||u<-18||u>screenW+18)return false;
+    markers.push({o,active,starter,d,u,top,sz,phase,visibility});return true
+  }
+  function drawPointers(){
+    if(!markers.length)return;
+    markers.sort((a,b)=>Number(b.active)-Number(a.active)||a.d-b.d);
+    for(let i=0;i<markers.length;i++){
+      const m=markers[i],{u,top,sz,phase,active,starter}=m;
+      let opacity=m.visibility;
+      for(let j=0;j<i;j++){
+        const a=markers[j];opacity*=ease(12,40,hypot(u-a.u,top-a.top))
+      }
+      if(!active&&plates.some(p=>p.active))opacity*=.18;
+      if(!active&&markers[0].active&&markers[0].d<2.1)opacity*=.5;
+      if(opacity<.04)continue;
+      ctx.save();ctx.translate(u,top);ctx.scale(sz,sz);ctx.globalAlpha=opacity;
+      ctx.drawImage(starter?amethyst:brass,-40,-40,80,80);
+      if(!reduce)for(let j=0;j<2;j++){
+        const t=phase*1.65+j*3.1,k=(.5+.5*cos(t))**3;
+        ctx.globalAlpha=k*opacity;ctx.fillStyle='#fff9ff';
+        const a=j?14:-15,b=j?-10:-14,r=2+5*k;
+        ctx.beginPath();ctx.moveTo(a-r,b);ctx.lineTo(a-1,b-1);ctx.lineTo(a,b-r*1.28);
+        ctx.lineTo(a+1,b-1);ctx.lineTo(a+r,b);ctx.lineTo(a+1,b+1);ctx.lineTo(a,b+r*1.28);ctx.lineTo(a-1,b+1);ctx.closePath();ctx.fill()
+      }
+      ctx.restore()
+    }
   }
   let rumbleAt=0,wet=false,lightning=-5;
   let rainAt=0,crackleAt=0,rainMix=0,snowMix=0,squall=0;
@@ -532,7 +590,7 @@ Dolina.start=function(G){
     lastScene=g.scene;indoor=g.scene!=='world';maze=!!G.lore.room();
     if(changed)mazeEntry=clock;
     size();if(measure||!display.hidden)sample(now,menu||G.map||bagOpen()||changed);
-    placed.length=plates.length=0;ctx.clearRect(0,0,screenW,screenH);
+    markDt=dt;placed.length=plates.length=markers.length=0;ctx.clearRect(0,0,screenW,screenH);
     // The arrows change only the orbit. Keep its offset on release, even while walking backwards.
     const ride=g.ride,snap=changed||menu||reduce||!!ride!==rideWas;
     if(G.player.lock&&(G.keys.arrowleft||G.keys.arrowright))G.player.lock=null;
@@ -698,16 +756,16 @@ Dolina.start=function(G){
         K.actorFade=1;
         if(menu||ride||partner||vista||boat)continue;
         if(!enemy&&!vista&&!G.dialogue){
-          const mark=questMark(o,u,h+.31,v,d);
+          const mark=questMark(o,u,h+.16,v,d);
           if(!mark&&G.target?.o===o&&d<1.78&&G.travelChoices>1)diamond(u,h+.35,v);
-          if((o.merchant&&d<4.2)||d<4.2&&(mark||o===G.target?.o||['bor','rok','usnjar'].includes(o.id)))caption(u,h+(mark?.68:.16),v,o.name,'#ffe8b7',15)
+          if(d<3.6&&(o===G.target?.o||mark||o.merchant))caption(u,h+(mark?.82:.16),v,o.name,'#ffe8b7',15)
         }
         else if(enemy&&!o.passive){
           if(o.pulse>0)warning(o);
           queuePlate(o,u,h,v,d)
         }
       }
-      if(!boat&&!menu&&!vista&&!ride&&!partner){
+      if(!boat&&!menu&&!vista&&!ride&&!G.dialogue){
         const q=tracked,u=q.x/32,v=q.y/32,d=hypot(x-u,z-v);
         let marked=false;
         for(const o of G.lore.places){
@@ -717,14 +775,17 @@ Dolina.start=function(G){
           if(r>14)continue;
           const h=land.ground(a,b)+({fenBoat:3.1,fenStone:2.56,aerie:1.95,mask:1.13,cart:1.86,seal:1.85,goat:2.33,green:2.22,oak:4,birch:3.26,loom:1.9}[o.shape]||1.46);
           if(o.reward){
-            if(!g.discoveries[o.id]&&r<7.7)diamond(a,h,b,r<4.2?G.items[o.reward].name:'');
+            if(!g.discoveries[o.id]&&r<4.4)diamond(a,h,b,r<2.6?G.items[o.reward].name:'');
             continue
           }
-          const mark=questMark(o,a,h,b,r);
+          const mark=questMark(o,a,o.id==='minaRibbon'?h-.56:h,b,r);
           if(o.id===q.id&&mark)marked=true;
-          if(r<3.2&&(mark||o.shape==='ledge'))caption(a,h+.45,b,o.name,'#ffe7bf',15)
+          if(r<3.2&&o.id!=='minaRibbon'&&(mark||o.shape==='ledge'))caption(a,h+(mark?.73:.45),b,o.name,'#ffe7bf',15)
         }
-        if(d<7.5&&!marked&&!plates.some(p=>p.o.id===q.id)&&(!q.id||!G.npcs.includes(G.lore.known(q.id))||d>14))diamond(u,land.ground(u,v)+(d<4.4?2.36:2.08),v);
+        if(d<12&&!marked&&!plates.some(p=>p.o.id===q.id)&&!G.npcs.includes(G.lore.known(q.id))){
+          const site=G.lore.known(q.id);
+          if(!site||!G.lore.places.includes(site))questMark(site||q,u,land.ground(u,v)+(site?2.36:1.55),v,d)
+        }
         const pick=G.target;
         if(pick?.kind==='resource'){
           const {x,y,type}=pick.o;
@@ -733,7 +794,8 @@ Dolina.start=function(G){
         }
         for(const portal of G.portals){
           const a=portal.x/32,b=portal.y/32;
-          if(G.lore.mazes[portal.id]&&hypot(a-x,b-z)<(portal.secret&&!g.chests[portal.id]?2.6:12))diamond(a,land.ground(a,b)+2.36,b,portal.name);
+          if(q.id===portal.id)continue;
+          if(G.lore.mazes[portal.id]&&hypot(a-x,b-z)<(portal.secret&&!g.chests[portal.id]?2.6:5))diamond(a,land.ground(a,b)+2.36,b,portal.name);
           else if(G.target?.o===portal&&hypot(a-x,b-z)<1.76)caption(a,land.ground(a,b)+1.62,b,portal.name,'#ffde90',14)
         }
       }
@@ -741,7 +803,7 @@ Dolina.start=function(G){
       scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position,occluded,rooms);
       if(!menu&&maze&&G.lore.room().mode&&G.lore.room().mode!=='lava'){
         const zone=G.lore.room();
-        for(const [i,[a,b]] of zone.pads.entries())if(zone.mode==='flame'?!(g.braziers&1<<i):zone.order[g.chimes||0]===i)diamond(a,2.28,b)
+        for(const [i,[a,b]] of zone.pads.entries())if(zone.mode==='flame'?!(g.braziers&1<<i):zone.order[(g.scene==='iceBell'?g.iceTune:g.chimes)||0]===i)diamond(a,2.28,b)
       }
       if(!menu&&G.lore.known(g.scene)?.cellar)diamond(G.lore.stairs.x/32,1.52,G.lore.stairs.y/32,'↓  Stopnice v klet');
       if(!menu&&(g.scene==='kresnikInn'||G.lore.known(g.scene)?.inn))for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
@@ -762,7 +824,10 @@ Dolina.start=function(G){
     if(boat)actor(g,true,false,clock,dt,false,deck);
     else if(!vista){
       const rising=ride?.phase==='mount'&&!reduce;
-      const saddle=ride&&(!rising||ride.t>.72)?dragon(g,aimHeight,clock,y):null;
+      const saddle=ride&&(!rising||ride.t>.72)?dragon(g,aimHeight,clock,y,!reduce&&!menu&&!G.map&&!bagOpen()):null;
+      if(saddle?.flame){
+        fire.position.copy(saddle.muzzle);fire.color.set(0xff8931);fire.intensity=8*saddle.flame
+      }
       if(rising&&ride.t<1.78){
         const lift=ease(.87,1.78,ride.t);
         G.player.ascent=lift*(aimHeight-y+.1);
@@ -810,7 +875,7 @@ Dolina.start=function(G){
       ctx.fillStyle=o.color;ctx.fillRect(projected.x,projected.y,o.size,o.size)
     }
     for(const f of G.floaters)caption(f.x/32,y+2.25-f.life,f.y/32,f.s,f.color,18);
-    healthBars();
+    drawPointers();healthBars();
     if(frame%5===1||changed){
       const o=G.player.action?.o||G.target?.o,job=$('job');
       job.hidden=!!(menu||indoor||vista||!['tree','rock'].includes(o?.type));
@@ -827,7 +892,7 @@ Dolina.start=function(G){
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat((g.xp-45*(g.level-1)**2)/(45*(2*g.level-1)))*100+'%'
     }
   }
-  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='native'?'Native':choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,aa:optics.samples()?'MSAA '+optics.samples()+'x + FXAA':'FXAA',clearUntil:Math.round(scene.fog.near),hdr:optics.active(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
+  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='native'?'Native':choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,aa:optics.samples()?'MSAA '+optics.samples()+'x + FXAA':'FXAA',clearUntil:Math.round(scene.fog.near),hdr:optics.active(),shafts:indoor?0:optics.beams.count,reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;display.remove();ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
   return {settings,centre,face,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}

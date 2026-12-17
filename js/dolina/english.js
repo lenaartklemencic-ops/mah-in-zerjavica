@@ -17,6 +17,8 @@
   }
   if(!en)return;
   const dict=new Map(Object.entries({
+    "Ko je reka poplavila vas, je tvoja sestra Mina stekla k mostu. Domov se ni vrnila.":"When the river flooded the village, your sister Mina ran to the bridge. She never came home.",
+    "Minin srebrni zvonček":"Mina’s silver bell","Našel si srebrni zvonček. Vrni se k Ladi.":"You found the silver bell. Return to Lada.",
     "Odpri dnevnik":"Open journal","Napredek":"Progress","1–6 · Klikni za sledenje":"1–6 · Click to track","Miroslavina hiša":"Miroslava’s house",
     "Pot proti Bizancu":"Road to Byzantium","Grad Ojstrica":"Ojstrica Castle",
     "Celjski pisar":"Scribe of Celje","Glajenje robov":"Edge smoothing",

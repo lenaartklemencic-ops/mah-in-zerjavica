@@ -97,6 +97,7 @@
     guard:()=>{rustle(1140,540,.115,.098);tone(215,.081,'triangle',.061,44)},
     parry:()=>{noise(.046,.089);tone(934,.168,'triangle',.129,-81);tone(1483,.334,'sine',.084,-12);tone(1864,.18,'sine',.046,18,.03)},
     lock:()=>{tone(307,.139,'triangle',.13,-64);tone(460,.133,'triangle',.105,21,.059)},
+    dragonBreath:()=>{rustle(315,94,.96,.46);rustle(1720,230,.86,.27,.11);tone(83,.72,'triangle',.11,-39)},
     wings:()=>{rustle(335,74,.69,.36,0,.53);rustle(690,149,.4,.15,.118)},
     summon:()=>{chime(392);rustle(177,1600,1.23,.38);rustle(620,73,1.15,.66,.72);tone(95,1,'triangle',.19,-34,.79)},
     hearth:()=>rustle(1700+Math.random()*1500,591,.059,.12),rain:()=>rustle(2900,1630,.94,.062,0,.54),

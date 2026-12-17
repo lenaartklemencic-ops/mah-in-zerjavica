@@ -1079,7 +1079,17 @@ function clearFootprints(){
   let n=0;
   for(const node of resources){
     const r=node.type==='tree'?.64:node.type==='rock'?.52:.34;
-    if(!view.wall(node.x/T,node.y/T,r))resources[n++]=node
+    const u=node.x/T,v=node.y/T;
+    if(view.wall(u,v,r))continue;
+    // Sample the final terrain once, including cliff shelves and path cuttings.
+    // Keep authored ore and herbs. A wild trunk or seam needs solid footing.
+    if(node.type==='tree'||node.type==='rock'&&!node.id.startsWith('ore')){
+      const rock=node.type==='rock',s=rock?.54:.24,limit=rock?.48:.38;
+      const h=view.ground(u,v);
+      if(Math.abs(h-view.ground(u+s,v))>limit||Math.abs(h-view.ground(u-s,v))>limit||
+         Math.abs(h-view.ground(u,v+s))>limit||Math.abs(h-view.ground(u,v-s))>limit)continue
+    }
+    resources[n++]=node
   }
   if(resources.length!==n){
     resources.length=n;buckets.clear();resources.forEach(indexResource)
@@ -1206,8 +1216,12 @@ drawMinimap=function(){
     c.fillStyle='#ffeaad';c.fillText(glyph,0,.7);c.restore()
   }
   if(world){
-    pin(g,'!','#872f18',9);
-    for(const a of [npcs,lore.places,portals])for(const o of a)if(lore.current(o.id))pin(o,'!','#153332',8);
+    Dolina.atlas.mini?.(c,cx,cy,7,g);
+    pin(g,'!','#58278e',9);
+    for(const a of [npcs,lore.places])for(const o of a){
+      if(o.id===g.id||Math.abs(o.x-state.x)>340||Math.abs(o.y-state.y)>340)continue;
+      if(lore.starter(o.id))pin(o,'▼','#6834a4',7)
+    }
     pin(lore.known('ajda'),'✧','#24425c',8);
     pin(lore.known('kresnikInn'),'♨','#612b19',8);
     for(const n of npcs)if(['bor','rok','usnjar'].includes(n.id))pin(n,'⚒','#2d2b2a');
@@ -1265,7 +1279,7 @@ function suspendRender(paused){
 }
 const game = {suspendRender,get adventure(){return adventure},T,WW,WH,W,H,npcs,resources,enemies,loot,particles,floaters,portals,exploreSites,items,
   standard,perunShrine,riverAltar,bridges,bridgeRoad,camp,cityPlots,MAZE,mazeCells,mazeCenter,waterTile,biomeAt,pathTile,
-  riverCenter,questTarget:()=>questTarget(),keys,get lore(){return lore}, get state(){return state}, get player(){return player},
+  riverCenter,questTarget:()=>questTarget(),keys,get navigation(){return view},get lore(){return lore}, get state(){return state}, get player(){return player},
   get target(){return target},get travelChoices(){return travel?.count||0}, get weather(){return weather}, get shake(){return shake},
   get menu(){return menuOpen&&!shopOpen}, get map(){return mapOpen}, get dialogue(){return dialogue},
   get hour(){return ((state.playtime+saveClock)/10+6)%24}

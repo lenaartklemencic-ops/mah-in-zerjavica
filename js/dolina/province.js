@@ -7,7 +7,7 @@ Dolina.province=(()=>{
     ['oldKeep','Zvon na ruševinah',28,100,'bell'],['witch','Žalik žena',14,111,'fairy'],
     ['dew','Izvir pod bukvijo',25,135,'spring'],['flowerSprig','Rdeči mežikelj',35,140,'bloom'],
     ['ferry','Pletna na otok',303,185.25,'ferry'],['port','Pletna na obalo',286,158.8,'ferry'],
-    ['wish','Zvon želja',286,154.6,'bell'],['castle','Grajsko dvorišče',316,112,'scroll'],
+    ['wish','Zvon želja',286,154.6,'bell'],['castle','Grajsko dvorišče',315.1,112,'scroll'],
     ['winter','Kurent',86,137,'kurent'],['ash','Kres pod lipo',189,141,'fire'],
     ['thunderWood','Razklani hrast',240,72,'stormOak'],['pass','Sledi belih žen',141,16,'cairn'],
     ['redSupply','Rdeči tabor · zaloge',97.5,44,'crate'],['blueSupply','Modri tabor · zaloge',121,57,'crate']
@@ -139,8 +139,6 @@ Dolina.landmarks=function(K,G,L,wall){
     }
   });
   for(const [x,z,k] of [[311.6,113.5,1.63],[320.4,113.5,1.49],[312,105,1.72],[321,105,1.64]])place(tower,x,z,.82*k,.82*k,k*6,0,k);
-  const face=model(({pole})=>{for(let i=-3;i<=3;i++)pole('cliff',i%2?0xa2a19a:0xc2bbb1,i*1.03,-4.93,.44*cos(i*2),1.25,.78,9.5-.2*i*i,5,i*.027,i,-.038*i)});
-  place(face,316,115.05,0,1,1,0,1.42,14.95);
   const ruins=model(({b})=>{
     for(let i=-5;i<=5;i++)for(let j=0;j<3+Math.round(2*cos(i*1.2)+2.4);j++){
       b('stone',(i+j)%3?0xb7ae96:0xd9cfaf,i*.586+(j%2)*.13,.321*j-.066,0,.58,.327,.61,j*.011,i*.021,.021*i)

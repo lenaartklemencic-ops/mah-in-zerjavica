@@ -167,17 +167,59 @@ Dolina.land = function (K,G,scene) {
     const u=x+sin(z*1.1)*.16+sin(z*4.9)*.055,v=z+sin(x*.7)*.15+cos(x*4.7)*.075;
     return ease(.43,-.29,Dolina.paths.distance(u,v))
   }
-  // A single colour function covers both the detailed landscape and its coarse continuation.
+  // Bake one small atlas of canopy shade, roads and biomes in world coordinates.
+  // Both meshes sample the same data. The lighting still follows the sky.
+  const sheet=document.createElement('canvas');
+  sheet.width=WW;sheet.height=WH;
+  const brush=sheet.getContext('2d'),atlas=brush.createImageData(WW,WH),cells=atlas.data;
+  const cover=new T.CanvasTexture(sheet);
+  cover.flipY=false;
+  for(let z=0,j=0;z<WH;z++)for(let x=0;x<WW;x++,j+=4){
+    const u=x+.5,v=z+.5,track=Dolina.paths.distance(u,v);
+    cells[j+1]=255*max(ease(.82,-.24,track),.36*ease(3,0,Dolina.east.city(u,v)));
+    // Snow and bog do not overlap. Keep the final channel opaque on canvas.
+    cells[j+2]=128+127*(wild.snow(u,v)-wild.bog(u,v));
+    cells[j+3]=255
+  }
+  function paintForest(stands){
+    for(let i=0;i<cells.length;i+=4)cells[i]=0;
+    for(const group of stands.values())for(const {o,u,v,size} of group){
+      if(o.type!=='tree'||o.snag||G.state.harvested[o.id])continue;
+      const r=2.61*size;
+      for(let z=max(0,floor(v-r));z<min(WH,v+r);z++)for(let x=max(0,floor(u-r));x<min(WW,u+r);x++){
+        const a=1-((x+.5-u)**2+(z+.5-v)**2)/(r*r);
+        if(a>0){
+          const j=4*(z*WW+x);
+          cells[j]+=Math.round((255-cells[j])*a*a)
+        }
+      }
+    }
+    brush.putImageData(atlas,0,0);
+    cover.needsUpdate=true
+  }
   const ranges=`
     uniform vec3 ridgeKey,ridgeAir;
     uniform float ridgeHeat,ridgeDay,ridgeCloud,reach;
+    uniform sampler2D cover;
+    uniform vec2 valley;
     vec3 ridgeColour(vec3 site,vec3 norm){
+      vec2 uv=site.xz/valley;
+      vec3 mask=texture2D(cover,uv).rgb;
+      mask.b=(mask.b*255.-128.)/127.;
+      mask*=step(0.,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
       float ribs=sin(site.x*.94+site.z*.44+site.y*.29)*.57+sin(site.x*1.41-site.z*.8+site.y*.61)*.43;
-      float snow=smoothstep(13.,20.,site.y+3.1*ribs-12.*(1.-norm.y));
-      float forest=.5+.24*cos(site.x*.57-site.z*.87)+.26*sin(site.x*1.27+site.z*.67);
-      vec3 hill=mix(vec3(.045,.109,.058),vec3(.138,.182,.071),forest);
-      hill=mix(hill,vec3(.189,.191,.186),smoothstep(4.,15.,site.y-8.*(norm.y-.9)+ribs));
+      float slope=1.-clamp(norm.y,0.,1.);
+      float stripe=sin(site.z*.17+site.x*.103+2.*sin(site.x*.102-site.z*.058));
+      float pasture=smoothstep(-.8,1.,stripe+.64*sin(site.x*.26-site.z*.12)+ribs*.36);
+      vec3 hill=mix(vec3(.065,.128,.045),vec3(.249,.248,.085),pasture);
+      hill=mix(hill,vec3(.091,.085,.043),max(0.,-mask.b));
+      float crag=smoothstep(.094,.455,slope+.042*ribs+.011*max(0.,site.y-4.));
+      vec3 rock=mix(vec3(.097,.104,.121),vec3(.29,.262,.226),.48+.38*ribs+.11*stripe);
+      hill=mix(hill,rock,crag);
+      float snow=max(mask.b,smoothstep(13.,20.,site.y+3.1*ribs))* (1.-.91*crag);
       vec3 base=mix(hill,vec3(.775,.861,.92),snow);
+      base=mix(base,vec3(.315,.245,.144),.73*mask.g);
+      base*=mix(vec3(1.),vec3(.26,.41,.42),mask.r);
       float lit=smoothstep(-.14,.91,dot(norm,ridgeKey)+.095*ribs);
       vec3 sunTint=mix(vec3(.91,.935,.96),vec3(1.15,.62,.34),ridgeHeat);
       vec3 tint=mix(vec3(.12,.21,.38),vec3(.4,.5,.68)+sunTint*lit*(1.-ridgeCloud*.7),ridgeDay);
@@ -185,7 +227,7 @@ Dolina.land = function (K,G,scene) {
     }`;
   function lighting(){
     return {ridgeKey:skyUniforms.key,ridgeHeat:skyUniforms.heat,ridgeCloud:skyUniforms.cloud,
-      ridgeDay:skyUniforms.day,ridgeAir:{value:scene.fog.color},reach:K.horizon}
+      cover:{value:cover},valley:{value:new T.Vector2(WW,WH)},ridgeDay:skyUniforms.day,ridgeAir:{value:scene.fog.color},reach:K.horizon}
   }
   function terrain(){
     // The blend masks and relief are shared by adjacent patches. No tile seams.
@@ -193,7 +235,7 @@ Dolina.land = function (K,G,scene) {
     const mat=new T.MeshLambertMaterial({map:map('meadow'),vertexColors:true});
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{dirt:{value:trail},stone:{value:map('paving')},rocks:{value:map('cliff')}});
-      s.vertexShader='attribute vec3 masks; attribute vec2 zone; varying vec2 vZone; varying vec3 vMasks;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMasks=masks; vZone=zone;');
+      s.vertexShader='attribute vec3 masks,zone; varying vec2 vZone; varying vec3 vMasks;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMasks=masks; vZone=zone.xy;');
       s.fragmentShader='uniform sampler2D dirt,stone,rocks; varying vec2 vZone; varying vec3 vMasks;\n'+s.fragmentShader.replace('#include <map_fragment>',`
         vec3 meadow=texture2D(map,vMapUv).rgb;
         vec3 path=texture2D(dirt,vMapUv*1.36).rgb*vec3(2.5,2.1,1.68);
@@ -217,14 +259,21 @@ Dolina.land = function (K,G,scene) {
         diffuseColor.rgb=mix(diffuseColor.rgb,peat*(.69+.87*path.g),vZone.y*.91);
       `);
       Object.assign(s.uniforms,lighting());
-      s.vertexShader='varying vec3 site,landNormal;\n'+s.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\n site=position;landNormal=normal;');
+      s.vertexShader='uniform float reach; varying vec3 site,landNormal;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        // Flatten the last band onto the same triangles that continue to the skyline.
+        float span=length(position.xz-cameraPosition.xz);
+        transformed.y=mix(position.y,zone.z,smoothstep(.72*reach,reach-2.,span));
+        site=transformed;landNormal=normal;`);
       s.fragmentShader='varying vec3 site,landNormal;\n'+ranges+s.fragmentShader.replace('#include <opaque_fragment>',`
         float span=length(site.xz-cameraPosition.xz);
-        float flight=step(64.,reach);
-        float beyond=smoothstep(.72*reach,reach,span);
-        vec3 farColour=mix(ridgeAir,ridgeColour(site,normalize(landNormal)),flight*(.89-.24*ridgeCloud));
-        outgoingLight=mix(outgoingLight,farColour,beyond);
+        if(span>reach)discard;
+        float beyond=smoothstep(.72*reach,reach-.5,span);
+        if(beyond>0.){
+          vec3 farColour=ridgeAir;
+          if(reach>64.)farColour=mix(ridgeAir,ridgeColour(site,normalize(landNormal)),.92-.24*ridgeCloud);
+          outgoingLight=mix(outgoingLight,farColour,beyond);
+        }
         #include <opaque_fragment>`).replace('#include <fog_fragment>','')
     };
     const holder=new T.Group();scene.add(holder);
@@ -249,12 +298,12 @@ Dolina.land = function (K,G,scene) {
         const brightness=(1+.22*sin(x*.82+z*.36)+.18*cos(z*1.27-x*.42))*(.94+.14*sin(x*.3+z*.43));
         colors.push(brightness*(1+heath*.07+ice*1.9),brightness*(1-heath*.25+ice*1.85),brightness*(.94+heath*.19+ice*2.15));
         masks.push(max(road(x,z),bank,village*.94,town*.29),village,max(steep,bank*.54));
-        zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog);
+        zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog,reliefHeight(x,z));
         p.setY(i,h);
         uv.setXY(i,x/4+(alpine?.17*h:0),z/4+(alpine?.23*h:steep*h*.16));
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('masks',new T.Float32BufferAttribute(masks,3));
-      geo.setAttribute('zone',new T.Float32BufferAttribute(zones,2));
+      geo.setAttribute('zone',new T.Float32BufferAttribute(zones,3));
       geo.computeVertexNormals();geo.computeBoundingSphere();
       const mesh=new T.Mesh(geo,mat);mesh.renderOrder=1;mesh.receiveShadow=true;holder.add(mesh);
       // Airborne mesh reuses every second row/column and the same GPU attributes.
@@ -291,7 +340,7 @@ Dolina.land = function (K,G,scene) {
     }
     return holder
   }
-  const field=terrain();
+  const field=terrain(),airGrove=new T.Group();scene.add(airGrove);
   const skyUniforms={moon:{value:new V()},key:{value:new V()},heat:{value:0},energy:{value:1},day:{value:1},cloud:{value:0},sun:{value:new V()},clock:time,haze:{value:new T.Color()}};
   // Sky rendered in display space. Ridgelines move in parallax below it.
   const sky=new T.Mesh(new T.SphereGeometry(195,40,18),new T.ShaderMaterial({
@@ -365,11 +414,21 @@ Dolina.land = function (K,G,scene) {
     }`
   }));sky.renderOrder=8;scene.add(sky);
   // Static distant relief. Sample playable peaks from the walkable terrain.
-  const relief=new T.PlaneGeometry(WW+320,WH+320,Math.ceil((WW+320)/4),Math.ceil((WH+320)/4));
+  // Two-metre grid in the valley, four-metre grid beyond its boundaries.
+  const skirt=40,cols=WW/2+skirt*2,rows=WH/2+skirt*2;
+  const relief=new T.PlaneGeometry(2*cols,2*rows,cols,rows);
   relief.rotateX(-pi/2).translate(WW/2,0,WH/2);
   const pts=relief.attributes.position;
+  function reliefHeight(x,z){
+    const u=floor(x*.5),v=floor(z*.5),dx=x*.5-u,dz=z*.5-v;
+    const i=u+skirt+(v+skirt)*(cols+1),j=i+cols+1;
+    return dx+dz<=1
+      ?pts.getY(i)*(1-dx-dz)+pts.getY(i+1)*dx+pts.getY(j)*dz
+      :pts.getY(j+1)*(dx+dz-1)+pts.getY(j)*(1-dx)+pts.getY(i+1)*(1-dz)
+  }
+  const fanOut=(n,limit)=>n+min(n,0)+max(0,n-limit);
   for(let i=0;i<pts.count;i++){
-    const x=pts.getX(i),z=pts.getZ(i),rim=max(-x,x-WW,-z,z-WH);
+    const x=fanOut(pts.getX(i),WW),z=fanOut(pts.getZ(i),WH),rim=max(-x,x-WW,-z,z-WH);
     let h;
     if(rim<=0)h=height(x,z);
     else{
@@ -383,7 +442,7 @@ Dolina.land = function (K,G,scene) {
       const wooded=6.91+1.8*cos(.26*x+.11*z)+1.2*sin(.34*z-.21*x)+.63*sin(x-z);
       h=footing+(wooded*mainland*pass-1.6-footing)*ease(0,10,rim)+ridge*max(mainland,.84*ease(48,85,rim))
     }
-    pts.setY(i,h)
+    pts.setXYZ(i,x,h,z)
   }
   relief.computeVertexNormals();
   const peaks=new T.Mesh(relief,new T.ShaderMaterial({
@@ -395,11 +454,11 @@ Dolina.land = function (K,G,scene) {
         float d=length(wp.xz-cameraPosition.xz);
         vec2 rim=max(-wp.xz,wp.xz-bounds);
         float edge=max(rim.x,rim.y);
-        if((edge<=0.&&d<reach+1.)||d>193.)discard;
+        if((edge<=0.&&d<reach-1.)||d>193.)discard;
         float flight=step(64.,reach);
         float front=mix(smoothstep(reach-1.,reach+15.,d),1.,flight);
         front=max(front,smoothstep(.0,6.,edge));
-        float clarity=front*(1.-smoothstep(113.,190.,d))*(.89-.24*ridgeCloud);
+        float clarity=front*(1.-smoothstep(113.,190.,d))*(.92-.24*ridgeCloud);
         gl_FragColor=vec4(mix(ridgeAir,ridgeColour(wp,normalize(n)),clarity),1.);
         #include <colorspace_fragment>
       }`
@@ -580,6 +639,7 @@ Dolina.land = function (K,G,scene) {
   }
   function update(cam,source,day,cloud,indoor,dist){
     sky.visible=water.visible=peaks.visible=!indoor;field.visible=!indoor;
+    airGrove.visible=!indoor&&dist>64;
     if(indoor)return;
     const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(source.solar);
     u.moon.value.copy(source.lunar);u.key.value.copy(source.key);
@@ -592,7 +652,9 @@ Dolina.land = function (K,G,scene) {
       mesh.visible=(c.x-cam.position.x)**2+(c.z-cam.position.z)**2<(dist+13)**2
     }
   }
-  return {ground,height,road,shore,savica,nearBridge,gates,update,reflectWater,releaseWater,reflecting:()=>reflectionActive}
+  return {airGrove,airColor:scene.fog.color,paintForest,ground,height,road,shore,savica,nearBridge,gates,update,reflectWater,
+    releaseWater(){releaseWater();cover.dispose();for(const mesh of airGrove.children){mesh.dispose();mesh.geometry.dispose()}},
+    reflecting:()=>reflectionActive}
 };
 
 // Branches and meadow cutouts are generated from a fixed local seed.
@@ -771,19 +833,51 @@ Dolina.grove = function(K,G,L){
       for(let i=0;i<2;i++)part(crownlet,'leaf',j<4?0x8e9a54:j<7?0xb7bd67:0xd9da87,u,h+i*.17,v,2.28,2.11,1.15,i?-.98:-.21,a+i*1.64,.32*sin(j))
     }
   });
-  const farFir=model(({part,plane})=>{
-    for(let i=0;i<3;i++)part(plane,'pine',0xb7cbae,0,3.1,0,3.72,6.2,1,-.078,i*pi/3);
-    for(let j=0;j<6;j++)part(plane,'spray',0x839d6a,.67*sin(j*1.047),2.65+.55*(j%2),.67*cos(j*1.047),2,2.17,1,-1.22,j*1.047)
+  // Keep the same world-space crowns throughout a flight. The stock material
+  // fade ends at the *detail* radius, so these four batches use the ridge fade.
+  for(const src of ['pine','spray','leaf','lit']){
+    const m=materials[src],key='ridge'+src,b=materials[key]=m.clone();
+    b.fog=false;
+    const compile=m.onBeforeCompile;
+    b.onBeforeCompile=s=>{
+      compile(s);
+      Object.assign(s.uniforms,{canopy:tint,airColor:{value:L.airColor}});
+      const wood=src==='lit';
+      s.vertexShader=(wood?'uniform vec3 canopy;':'')+'varying float veil;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        float span=length(instanceMatrix[3].xz-cameraPosition.xz);
+        veil=.09*smoothstep(42.,108.,span)+.91*smoothstep(108.,182.,span);
+        ${wood?'vColor.rgb*=canopy;':''}
+        #include <project_vertex>`);
+      s.fragmentShader='uniform vec3 airColor;varying float veil;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight=mix(outgoingLight,airColor,veil);
+        #include <opaque_fragment>`)
+    };
+    b.customProgramCacheKey=()=>key
+  }
+  const farFir=model(({part,plane,b})=>{
+    b('ridgelit',0x654932,0,.98,0,.235,2.4,.235);
+    for(let i=0;i<3;i++)part(plane,'ridgepine',0xb7cbae,0,3.1,0,3.72,6.2,1,-.078,i*pi/3);
+    for(let j=0;j<6;j++)part(plane,'ridgespray',0x839d6a,.67*sin(j*1.047),2.65+.55*(j%2),.67*cos(j*1.047),2,2.17,1,-1.22,j*1.047)
   });
   const farOak=model(({part,plane,b})=>{
-    b('plain',0x725842,0,1.3,0,.29,2.64,.29);
+    b('ridgelit',0x725842,0,1.3,0,.29,2.64,.29);
     for(let j=0;j<5;j++){
       const a=j*2.4,u=.825*sin(a),v=.825*cos(a);
-      part(plane,'leaf',j<3?0x859751:0xbac472,u,3.31+j*.122,v,2.93,2.94,1,-.42,a);
-      part(plane,'leaf',0xbcc477,u,3.82+j*.11,v,2.46,2.42,1,-1.25,a+.92)
+      part(plane,'ridgeleaf',j<3?0x859751:0xbac472,u,3.31+j*.122,v,2.93,2.94,1,-.42,a);
+      part(plane,'ridgeleaf',0xbcc477,u,3.82+j*.11,v,2.46,2.42,1,-1.25,a+.92)
     }
   });
-  for(const entry of [...farFir,...farOak])entry.far=true;
+  const farWinter=model(({part,plane,b,line})=>{
+    b('ridgelit',0x715342,0,1.08,0,.25,2.72,.25);
+    for(let i=0;i<3;i++)part(plane,'ridgepine',0x749e98,0,3.3,0,3.3,5.25,1,0,i*pi/3);
+    for(let j=0;j<9;j++){
+      const a=j*2.39,y=1.98+j*.41,r=1.45-.112*j;
+      const u=r*sin(a),v=r*cos(a);
+      part(plane,'ridgespray',0xbfdce2,.46*u,y-.25,.46*v,1.61*r,1.62*r,1,-1.06,a);
+      line('ridgelit',0xdbecfa,[0,y+.031,0],[.94*u,y-.46*r,.94*v],.149*r,.029,3)
+    }
+  });
+  for(const entry of [...farFir,...farOak,...farWinter])entry.far=true;
   const shrub=model(({part,plane})=>{
     for(let i=0;i<7;i++){
       const a=i*2.399;
@@ -797,11 +891,22 @@ Dolina.grove = function(K,G,L){
     }
   });
   const smallRock=new T.IcosahedronGeometry(.5,0);
-  const ore=model(({pole,part})=>{
-    pole('cliff',0xa2acae,-.05,.29,.03,.69,.38,.84,5,.24,.31,-.27);
-    pole('cliff',0x89817b,.34,.19,-.24,.39,.27,.68,4,.28,.81,.19);
-    pole('cliff',0xb7bbb3,-.24,.11,.32,.46,.33,.41,5,.13,-.31,-.29);
-    for(let i=0;i<5;i++)part(smallRock,'metal',i%2?0xa58055:0xd9ab72,-.31+.119*i,.678+.037*sin(i*1.6),.113+.062*cos(i),.21,.098,.127,.1,.2,-.18+.36*sin(i))});
+  // A low saddle of broken stone with metal seams embedded in its upper face.
+  const ledge=new T.IcosahedronGeometry(.5,1);
+  const verts=ledge.attributes.position;
+  for(let i=0;i<verts.count;i++){
+    const x=verts.getX(i),y=verts.getY(i),z=verts.getZ(i);
+    const chip=1+.09*sin(13*x-6*z+5*y)+.055*cos(15*z+8*y);
+    verts.setXYZ(i,x*chip+.16*y,min(y,.364+.08*x-.12*z)*chip,z*chip-.08*x)
+  }
+  ledge.computeVertexNormals();
+  const ore=model(({part})=>{
+    part(ledge,'cliff',0x969da0,-.055,.158,.046,1.42,1.18,1.1);
+    part(smallRock,'cliff',0x807d77,.345,.102,-.229,.92,.79,.87,.23,.68,.31);
+    part(smallRock,'cliff',0xa5aaa0,-.23,.037,.393,.93,.62,.65,.15,-.17,-.21);
+    for(let i=0;i<4;i++)part(smallRock,'metal',i%2?0xa58055:0xd9ab72,
+      -.305+.146*i,.545+.021*i,.152-.053*i,.27,.215,.157,.13,.3,-.17+.28*sin(i))
+  });
   const stone=model(({part})=>part(smallRock,'cliff',0xc2bdb2,0,.04,0,.67,.42,.55,.18,.4));
   const picks={};
   for(const id of ['flower','berry','mushroom']){
@@ -825,7 +930,7 @@ Dolina.grove = function(K,G,L){
   const trunkTints=[0xd4e1cf,0xf1dfac,0xfff9e8,0xe3dcad,0xbfdcc8,0xe8c992];
   const grove=[];
   // Frame the original starting clearing with a few non-harvestable boundary trees.
-  for(const [x,z] of [[10,50],[8,55],[9,53],[10,56],[8.6,58],[11,61],[24.6,56],[25,57],[25.7,53],[27,52],[26,47],[18.8,46],[8,43],[8.5,46],[22,44.5],[16,45.9],[27,60],[29,43],[26,59]]){
+  for(const [x,z] of [[10,50],[8,55],[9,53],[10,56],[10,59.5],[24.6,56],[26.5,52],[26,47],[18.8,46],[8,43],[8.5,46],[22,44.5],[16,45.9],[27,60],[29,43]]){
     grove.push({type:'tree',x:x*32,y:z*32,id:'glade'+x+'_'+z})
   }
   // Stationary crowns follow the wooded western flank and northern pass.
@@ -846,6 +951,8 @@ Dolina.grove = function(K,G,L){
     if(patches.has(id))return patches.get(id);
     const values=[];
     for(let j=max(1,bz*4);j<min(WH,bz*4+4);j++)for(let i=max(1,bx*4);i<min(WW,bx*4+4);i++){
+      if(abs(L.ground(i+.81,j+.5)-L.ground(i+.19,j+.5))>.37||
+         abs(L.ground(i+.5,j+.81)-L.ground(i+.5,j+.19))>.37)continue;
       const dice=rand(i*72547+j*89657);
       for(let f=0;f<budget;f++){
         const u=i+dice(),v=j+dice(),a=dice()*6.28,scale=.48+dice()*.85,type=dice();
@@ -854,15 +961,61 @@ Dolina.grove = function(K,G,L){
         if(G.bridgeRoad(u,v)||L.shore(u,v)<.62)continue;
         if(Dolina.wilds.bog(u,v)>.18||Dolina.wilds.snow(u,v)>.24)continue;
         const path=L.road(u,v);
-        if(path>.21&&type>.075)continue;
+        if(path>.21&&type>.023||abs(u-316)<8&&v>103&&v<115)continue;
         if(u>29&&u<52&&v>39&&v<67&&G.cityPlots.some(([hx,hz])=>abs(hx-u)<1.56&&v>hz-2.7&&v<hz+.52))continue;
-        const kind=path>.21||type<.019?-1:v>66&&v<76&&u>26&&u<48?2:type<.085?1:0;
+        const kind=path>.21||type<.009?-1:v>66&&v<76&&u>26&&u<48?2:type<.085?1:0;
         const patch=sin(.96*u+.51*v)+.61*sin(1.7*v-.2*u);
         values.push(u,L.ground(u,v)-.045,v,a,scale*(.86+.23*patch),kind===0&&patch>.75&&type>.94?4:kind)
       }
     }
     if(patches.size>=262)patches.delete(patches.keys().next().value);
     const packed=new Float32Array(values);patches.set(id,packed);return packed
+  }
+  // A tree has one transform, even if its trunk and foliage use three materials.
+  // Cache it once and share one culled instance buffer per species on the GPU.
+  const forest=[farFir,farOak,farWinter].map(shape=>({shape,meshes:[],n:0,cap:0}));
+  const pose=new T.Object3D(),toneColor=new T.Color();
+  function prepareForest(){
+    for(const f of forest)f.n=0;
+    for(const group of stands.values())for(const t of group){
+      if(t.o.type!=='tree'||t.o.snag)continue;
+      const {o,u,v,h,yaw,size,conifer,tone}=t;
+      const width=o.frost?size:size*(conifer?.97+.19*sin(3*yaw):1.03+.16*cos(4*yaw));
+      pose.position.set(u,h-(o.frost?.35:.11),v);
+      pose.rotation.set(0,yaw,o.bump*.055||0,'YXZ');
+      pose.scale.set(width,size*(o.frost?1:conifer?1.13:.99),width);
+      pose.updateMatrix();
+      t.matrix=new Float32Array(pose.matrix.elements);
+      t.shade=toneColor.set(o.frost?0xffffff:conifer?0xc2d5bf:tone).toArray();
+      t.batch=forest[o.frost?2:conifer?0:1];
+      t.batch.n++
+    }
+    for(const f of forest){
+      if(f.cap>=f.n)continue;
+      for(const m of f.meshes){L.airGrove.remove(m);m.dispose()}
+      f.cap=f.n;
+      f.poses=new T.InstancedBufferAttribute(new Float32Array(f.cap*16),16).setUsage(T.DynamicDrawUsage);
+      f.colors=new T.InstancedBufferAttribute(new Float32Array(f.cap*3),3).setUsage(T.DynamicDrawUsage);
+      f.meshes=f.shape.map(({g,m})=>{
+        const mesh=new T.InstancedMesh(g,materials[m],0);
+        mesh.instanceMatrix=f.poses;mesh.instanceColor=f.colors;
+        mesh.renderOrder=materials[m].alphaTest?2:0;mesh.frustumCulled=false;
+        L.airGrove.add(mesh);return mesh
+      })
+    }
+  }
+  function submit(t){
+    const f=t.batch,i=f.n++;
+    f.poses.array.set(t.matrix,i*16);f.colors.array.set(t.shade,i*3)
+  }
+  function finishForest(){
+    for(const f of forest){
+      for(const mesh of f.meshes){mesh.visible=f.n>0;mesh.count=f.n}
+      if(!f.n)continue;
+      for(const a of [f.poses,f.colors]){
+        a.clearUpdateRanges();a.addUpdateRange(0,f.n*a.itemSize);a.needsUpdate=true
+      }
+    }
   }
   function refresh(x,z,dist){
     lastX=x;lastZ=z;lastD=dist;
@@ -873,93 +1026,45 @@ Dolina.grove = function(K,G,L){
         const u=o.x/32,v=o.y/32,dice=rand((u*14341+v*17897)|0);
         const id=floor(u/16)+64*floor(v/16);
         if(!stands.has(id))stands.set(id,[]);
-        stands.get(id).push({o,u,v,h:L.ground(u,v),yaw:dice()*pi,size:.76+dice()*.63,conifer:dice()<(v<32?.85:.46),tone:trunkTints[floor(dice()*6)]})
+        const prop={o,u,v,h:L.ground(u,v),yaw:dice()*pi,size:.76+dice()*.63,conifer:dice()<(v<32?.85:.46),tone:trunkTints[floor(dice()*6)]};
+        if(o.type==='rock'){
+          const dx=L.ground(u+.5,v)-L.ground(u-.5,v),dz=L.ground(u,v+.5)-L.ground(u,v-.5);
+          const c=cos(prop.yaw),s=sin(prop.yaw),slope=min(1,hypot(dx,dz));
+          prop.rx=-Math.atan(max(-.74,min(.74,dx*s+dz*c)));
+          prop.rz=Math.atan(max(-.74,min(.74,dx*c-dz*s)));
+          prop.h-=(.024+.104*slope)*prop.size;
+          prop.size*=.96-.19*slope
+        }
+        stands.get(id).push(prop)
       }
+      L.paintForest(stands);prepareForest()
     }
-    const r=dist+24;
+    // Include camera follow distance, stand refresh stride and frustum padding.
+    const r=dist>64?210:dist+24;
     trees.length=0;
     for(let j=floor((z-r)/16);j<=floor((z+r)/16);j++)for(let i=floor((x-r)/16);i<=floor((x+r)/16);i++){
       const group=stands.get(i+64*j);
-      if(group)for(const t of group)if((t.u-x)**2+(t.v-z)**2<r*r)trees.push(t)
+      if(group)for(const t of group){
+        const radius=t.o.type==='tree'&&!t.o.snag?r:t.o.snag?dist+24:31;
+        if((t.u-x)**2+(t.v-z)**2<radius*radius)trees.push(t)
+      }
     }
   }
   const {WH,WW}=G;
   const winter=Dolina.winterTrees(K,fan);
-  // Anchored at small gaps in the canopy. Two crossed, feathered slices follow
-  // the solar or lunar vector continuously. Their axes never face the camera.
-  const breaks=canvas(256,64,c=>{
-    const dice=rand(7116);
-    for(let i=0;i<16;i++){
-      const centre=105+dice()*46;
-      for(let j=0;j<5;j++){
-        const at=j?centre+dice()*151-75:centre;
-        const w=j?12+dice()**2*25:32+dice()*24;
-        const gradient=c.createLinearGradient(at-w,0,at+w,0);
-        const a=j?.08+dice()*.32:.63;
-        gradient.addColorStop(0,'rgba(255,255,255,0)');
-        gradient.addColorStop(.5,'rgba(255,255,255,'+a+')');
-        gradient.addColorStop(1,'rgba(255,255,255,0)');
-        c.fillStyle=gradient;c.fillRect(at-w,4*i,w*2,4)
-      }
-    }
-  });
-  const streaks=materials.shaft=new T.ShaderMaterial({
-    uniforms:{key:sunVec,openings:{value:breaks},lightTint:{value:new T.Vector3()},power:{value:0}},
-    side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-    vertexShader:`
-      uniform vec3 key;
-      varying vec2 st;
-      varying float row,visibility;
-      void main(){
-        vec3 root=instanceMatrix[3].xyz;
-        float size=instanceMatrix[0].x;
-        float seed=fract(root.x*.643+root.z*.378);
-        vec3 transverse=normalize(vec3(-key.z,0.,key.x));
-        vec3 top=root+transverse*size*(seed>.5?1.:-1.)*(1.02+.55*seed);
-        float h=instanceMatrix[1].y;
-        top.y+=h;
-        float run=h/max(.20,key.y);
-        vec3 axis=top-key*(.5*run);
-        vec3 eye=normalize(axis-cameraPosition);
-        vec3 side=mix(transverse,cross(key,transverse),position.z);
-        float angle=abs(dot(eye,cross(side,key)));
-        float t=1.-uv.y;
-        vec3 w=top-key*(t*run)+side*position.x*size*(.84+.77*seed)*(1.+t*.55);
-        st=vec2(uv.x,t);row=(floor(seed*16.)+.5)/16.;
-        visibility=instanceMatrix[2].z*smoothstep(.04,.77,angle)*
-          smoothstep(.7,3.8,length(w-cameraPosition))*(.36+.64*smoothstep(-.4,.86,dot(eye,key)));
-        gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
-      }`,
-    fragmentShader:`
-      varying vec2 st;
-      varying float row,visibility;
-      uniform float power;
-      uniform vec3 lightTint;
-      uniform sampler2D openings;
-      void main(){
-        float light=texture2D(openings,vec2(st.x,row)).a;
-        float m=smoothstep(.02,.24,st.y)*(1.-smoothstep(.59,.999,st.y));
-        m*=smoothstep(.0,.13,min(st.x,1.-st.x));
-        gl_FragColor=vec4(lightTint,power*visibility*light*m);
-        #include <colorspace_fragment>
-      }`
-  });
-  streaks.forceSinglePass=true;
-  const pane=new T.PlaneGeometry(1,1,1,7);
-  const shafts=[{g:T.mergeGeometries([pane,pane.clone().translate(0,0,1)]),m:'shaft',far:true}];
   function draw(x,z,quality,dist,see,occluded,day,clock,source,cloud){
     sunVec.value.copy(source.key);
     const fire=source.heat*day;
-    streaks.uniforms.lightTint.value.set(.235+.765*day,.458+.443*day-.427*fire,.946-.241*day-.495*fire);
-    streaks.uniforms.power.value=source.clear**2*source.energy*(.045+.063*fire+.036*day);
+    const beams=source.beams;beams.count=0;
     tint.value.setRGB(.064+day*1.22+fire*.39,.135+day*1.08-fire*.47,.315+day*.77-fire*.59).multiplyScalar(1-cloud*.38);
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
-    const air=G.state.ride;
+    const air=G.state.ride,vista=dist>64;
+    if(vista)for(const f of forest)f.n=0;
     const fade=(tree,block)=>{
       if(!block&&(tree.alpha==null||tree.alpha===1)&&!tree.hidden)return 1;
       tree.hidden=block;
-      const d=min(.09,max(0,clock-(tree.clock??clock-.03)));tree.clock=clock;
+      const gap=clock-(tree.clock??clock-.016),d=gap>.12?.016:max(0,gap);tree.clock=clock;
       const prev=tree.alpha??1;
       return tree.alpha=K.sat(prev+(block?-5.15:3.3)*d)
     };
@@ -967,19 +1072,32 @@ Dolina.grove = function(K,G,L){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
       if(G.state.harvested[o.id])continue;
       const d=(u-x)**2+(v-z)**2;
-      if(o.type==='tree'&&!o.snag&&!air&&!G.lore.look&&d<441&&yaw<.82){
-        const fadeOut=1-K.ease(81,441,d);
-        add(shafts,u,h,v,0,size,(conifer?4.63:3.85)*size,(tree.alpha??1)*fadeOut)
+      if(o.type==='tree'&&!o.snag&&!air&&!G.lore.look&&d<625&&yaw<1.38&&beams.count<128){
+        const seed=(u*.643+v*.378)%1;
+        const level=(conifer?4.65:3.98)*size;
+        const run=(level+1.12)/max(.18,source.key.y);
+        const sx=source.key.x,sz=source.key.z;
+        const gap=(seed<.5?-1:1)*(conifer?1.22:1.55)*size/hypot(sx,sz);
+        const ax=u-sz*gap,az=v+sx*gap;
+        if(see(ax-sx*run*.5,az-sz*run*.5,run*.5+2)){
+          const data=beams.instanceMatrix.array,j=16*beams.count++;
+          data[j]=size*(.62+.52*seed);
+          data[j+5]=run;
+          data[j+10]=(1-K.ease(169,625,d))*(.62+.38*seed);
+          data[j+12]=ax;data[j+13]=h+level;data[j+14]=az;data[j+15]=1
+        }
       }
-      if(!see(u,v,5.6))continue;
+      if(!see(u,v,5.6,vista&&o.type==='tree'&&!o.snag?182:dist))continue;
       if(o.type==='tree'){
+        if(vista&&!o.snag&&d>1024){submit(tree);continue}
         // Cull the crown, trunk, undergrowth and contact shadow together.
         if(o.snag||o.frost){
           const radius=(o.snag?.31:1.12)*size;
           const alpha=fade(tree,occluded(u,v,.21*size,h+3*size,.21*size,tree.hidden,h)||
             occluded(u,v,radius,h+size*(o.snag?4.7:5.8),radius,tree.hidden,h+1.38*size));
           if(alpha>.04){
-            add(K.fadeModel(o.snag?winter.dead[(o.x+o.y*7>>5)%3]:winter.pine,alpha),u,h-(o.frost?.35:.12),v,yaw,size,size,size,0xffffff,0,o.bump*.055||0);
+            if(vista&&!o.snag&&alpha>=.98)submit(tree);
+            else add(K.fadeModel(o.snag?winter.dead[(o.x+o.y*7>>5)%3]:vista?farWinter:winter.pine,alpha),u,h-(o.frost?.35:.12),v,yaw,size,size,size,0xffffff,0,o.bump*.055||0);
             if(d<156&&h>0)add(shade,u,h+.019,v,0,1.87*size,1.87*size,1)
           }
           continue
@@ -991,10 +1109,11 @@ Dolina.grove = function(K,G,L){
         if(alpha<.04)continue;
         // An identical silhouette for the entire walk. Only the shadow pass has a short radius.
         const detailed=quality===2&&!air&&!G.lore.look;
-        const crown=air||G.lore.look?(conifer?farFir:farOak):detailed?(conifer?fir:oak):(conifer?midFir:midOak);
+        const crown=vista?(conifer?farFir:farOak):detailed?(conifer?fir:oak):(conifer?midFir:midOak);
         const near=tree.near=d<(tree.near?324:256);
-        const mesh=near||air||!quality?crown:K.unshadowed(crown);
-        add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,width,size*(conifer?1.13:.99),width,conifer?0xc2d5bf:tone,0,o.bump*.055||0);
+        const mesh=near||vista||!quality?crown:K.unshadowed(crown);
+        if(vista&&alpha>=.98)submit(tree);
+        else add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,width,size*(conifer?1.13:.99),width,conifer?0xc2d5bf:tone,0,o.bump*.055||0);
         if(d<324&&size>1.08&&quality&&!air)add(K.fadeModel(shrub,alpha*(1-K.ease(144,324,d))),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
         if(near&&alpha>.6)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
       }else{
@@ -1004,10 +1123,11 @@ Dolina.grove = function(K,G,L){
         if(alpha<.08)continue;
         const light=alpha*(1-K.ease(.5,.93,day));
         if(o.type==='flower'&&light>.07)add(K.fadeModel(aura,light),u,h,v,yaw,size*1.27,size*1.22,size*1.27);
-        add(K.fadeModel(o.type==='rock'?ore:picks[o.type],alpha),u,h,v,yaw,size,size,size,0xffffff,0,o.bump*.14);
+        add(K.fadeModel(o.type==='rock'?ore:picks[o.type],alpha),u,h,v,yaw,size,size,size,0xffffff,tree.rx||0,(tree.rz||0)+(o.bump*.14||0));
         if(d<120)add(shade,u,h,v,0,1.38,1.38,1)
       }
     }
+    if(vista)finishForest();
     if(air)return;
     const cut=[8,11,14][quality],budget=[2,4,5][quality];
     for(let j=floor((z-cut)/4);j<=floor((z+cut)/4);j++)for(let i=floor((x-cut)/4);i<=floor((x+cut)/4);i++){
@@ -1017,7 +1137,7 @@ Dolina.grove = function(K,G,L){
         const u=v[k],vz=v[k+2],d=(x-u)**2+(z-vz)**2;
         if(d>cut*cut||!see(u,vz,1))continue;
         const a=v[k+3],s=v[k+4],type=v[k+5],h=v[k+1],amp=min(1,(cut-Math.sqrt(d))*.75);
-        if(type<0)add(stone,u,h+.025,vz,a,.38*s,.33*s*amp,.34*s);
+        if(type<0)add(stone,u,h+.025,vz,a,.33*s,.23*s*amp,.31*s);
         else if(type===4&&quality)add(fern,u,h,vz,a,s,s*amp,s);
         else add(flora[type===4?0:type],u,h,vz,a,s,s*amp,s,0xcbd198)
       }
@@ -1026,7 +1146,7 @@ Dolina.grove = function(K,G,L){
   function hides(x,y,z,eye){
     const vx=x-eye.x,vz=z-eye.z,k=vx*vx+vz*vz;
     for(const t of trees){
-      if(G.state.harvested[t.o.id]||t.o.type!=='tree'&&t.o.type!=='rock')continue;
+      if((t.u-eye.x)**2+(t.v-eye.z)**2>k+16||G.state.harvested[t.o.id]||t.o.type!=='tree'&&t.o.type!=='rock')continue;
       const f=((t.u-eye.x)*vx+(t.v-eye.z)*vz)/k;
       if(f<=0||f>.956)continue;
       const h=eye.y+f*(y-eye.y)-t.h,rock=t.o.type==='rock';

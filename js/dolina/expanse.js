@@ -4,7 +4,7 @@ Dolina.east=(()=>{
   const smooth=(a,b,x)=>{const u=max(0,min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
   const island=(x,z)=>hypot((x-286)/11,(z-152)/8);
   // Survey the coves clockwise from the eastern shore. Keep the two landings fixed.
-  const coast=[31,34,32,27,26,30,29,30,34,34.2,28,30,26,28,32,28,29,34,35,32,29,24,28,33,31,26,27,32,35,34,30,27,32,34,27,28];
+  const coast=[31,34,32,27,26,30,29,30,34,34.2,28,30,26,28,32,28,29,34,35,32,29,24,28,33,31,26,27,28,28,29,30,27,32,34,27,28];
   function radius(a){
     const t=(a/(2*Math.PI)+1)*coast.length,i=Math.floor(t),f=t-i;
     const at=k=>coast[(i+k)%coast.length],A=at(-1),B=at(0),C=at(1),D=at(2);
@@ -45,6 +45,18 @@ Dolina.east=(()=>{
   const snow=(x,z)=>x<211||z>104?0:smooth(211,246,x)*smooth(103,77,z+sin(x*.23)*2+cos(x*.08)*3)*smooth(3,10,z);
   const ridges=[[248,52,21,28,14],[269,61,24,17,17],[300,61,28,24,26],[330,54,23,23,22],
     [365,59,25,25,16],[391,65,21,19,21],[426,51,28,23,23],[458,62,18,16,14]];
+  // A single continuous limestone spur supports the keep and its curtain wall.
+  // Leave the bank at the foot of the cliff walkable in both directions.
+  function castleHill(x,z,h){
+    const across=smooth(292.6,309,x)*smooth(347,324,x);
+    const turn=smooth(306,321,x)*smooth(87,94,z)*smooth(102,96,z);
+    const north=smooth(87,104,z+1.31*turn);
+    const ribs=.45*sin(x*1.17)+.29*sin(x*2.83+.14*z)+.27*cos(x*.49);
+    const ledge=115.6+.49*ribs-.019*max(0,abs(x-316)-7)**2;
+    const south=smooth(120.3,ledge,z);
+    const relief=.14*sin(2.4*z+.37*x)*south*(1-south);
+    return h+(15.1-h)*across*north*(south+relief)
+  }
   function height(x,z,h){
     if(abs(x-238)<19&&z<111&&z>76){
       const ridge=smooth(18,3,abs(x-238))*smooth(77,96,z)*smooth(103,99.4,z);
@@ -57,15 +69,10 @@ Dolina.east=(()=>{
     if(x>230&&z>=94&&z<192){
       const q=island(x,z);
       if(q<1.17)return -.4+4.4*smooth(1.13,.53,q);
-      const bluff=hypot((x-316)/16,(z-110)/10);
-      if(bluff<2.1){
-        const edge=min(smooth(2.03,.64,bluff),smooth(-.4,3.8,shore(x,z)));
-        const bank=h+(15.1-h)*edge;
-        return Dolina.paths.grade(x,z,bank)
-      }
     }
+    const castle=x>292&&x<347&&z>87&&z<120.3;
     const a=snow(x,z);
-    if(!a)return h;
+    if(!a)return castle?castleHill(x,z,h):h;
     let crest=0;
     for(const [u,v,w,d,k] of ridges){
       const dx=abs(x-u)/w,dz=abs(z-v)/d;
@@ -77,7 +84,9 @@ Dolina.east=(()=>{
     const plateau=base+(4.2-base)*smooth(6,0,l);
     const terrace=smooth(6,0,max(abs(x-331)-19.8,abs(z-23)-11.8));
     const village=plateau+(5.12-plateau)*terrace;
-    const level=Dolina.paths.grade(x,z,h+(village-h)*a);
+    const slope=h+(village-h)*a;
+    if(castle)return castleHill(x,z,slope);
+    const level=Dolina.paths.grade(x,z,slope);
     for(const [u,v,h] of terraces)if(abs(x-u)<6&&abs(z-v)<6)
       return level+(h-level)*smooth(5.9,2.4,max(abs(x-u),abs(z-v)));
     if(abs(x-251)<6&&abs(z-32.7)<6)return level+(15.6-level)*smooth(5.8,2.1,max(abs(x-251),abs(z-32.7)));
@@ -88,7 +97,7 @@ Dolina.east=(()=>{
   const terraces=[[248,56,18],[356,55,18],[456,60,17],[426,51,26.8],[242,38,14.4],[367,71,13],[464,41,7.5],[380,42,6.6]];
   const paths=[
     [[178,49.6],[194,55],[220,62],[243,75],[265,87],[280,84],[292,94],[297,105],[289,113],[268,117],[254,128],[246,151],[258,174],[281,184],[301,186]],
-    [[301,186],[325,185],[345,173],[360,158],[358,137],[344,118],[333,112],[327,99],[308,96],[297,105]],
+    [[301,186],[325,185],[345,173],[360,158],[358,137],[344,118],[333,112],[327,99],[322,99]],
     [[301,186],[304,204],[319,218],[341,212],[351,214],[358,214],[379,214],[408,214],[439,214],[458,214],[463,214],[469,201]],
     [[360,158],[384,147],[410,142],[443,153],[460,170],[464,197],[463,214]],
     [[408,142],[408,171],[408,196],[408,214],[408,235],[408,257],[409,264]],
@@ -190,7 +199,7 @@ Dolina.east=(()=>{
   }
   for(const x of [398,403,413,418])for(const z of [217,209])if(x!==398||z!==209)stalls.push([x,z]);
   for(const [x,z,rot] of [[358,214,1],[458,214,1],[408,171,0],[408,257,0]])gates.push([x,z,rot]);
-  people.push(['Pek Urban',401,215.28,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409.6,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317,111,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
+  people.push(['Pek Urban',401,215.28,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409.6,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317.2,109.5,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
   // Append plots after the old east IDs so an existing save keeps its original door.
   townHomes(48,72);
   for(const [x,z] of [[382,188.66],[435,188.66],[382,224.64],[435,224.64],[367,211.13],[449,211.13]])stalls.push([x,z]);
@@ -273,7 +282,7 @@ Dolina.east=(()=>{
     if(shore(x,z)<5)return island(x,z)<1.07?'Blejski otok':'Blejsko jezero'
   }
   function clear(x,z){
-    return (abs(x-238)<2.6&&z>88&&z<104)||(abs(x-331)<21&&abs(z-25)<13)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
+    return (abs(x-238)<2.6&&z>88&&z<104)||(abs(x-331)<21&&abs(z-25)<13)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||(abs(x-316)<10&&abs(z-109)<7)||(x>293&&x<343&&z>=114&&z<=121)||hypot(x-28,z-99)<10||
       villages.some(([a,b])=>abs(a-x)<9&&abs(b+2-z)<8)
   }
   function caches(G){

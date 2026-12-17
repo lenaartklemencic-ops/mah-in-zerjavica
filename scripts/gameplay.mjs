@@ -51,6 +51,7 @@ try{
   assert.deepEqual(tiers.frames.map(f=>f.quality),['Visoko','Visoko','Uravnoteženo','Native','Varčno']);
   assert.deepEqual(tiers.frames[3].size,await p.evaluate(()=>{const stage=document.getElementById('stage');return [stage.clientWidth,stage.clientHeight].map(x=>Math.round(x*devicePixelRatio))}));
   assert(tiers.frames.every(f=>f.triangles>100));
+  assert(tiers.frames.slice(1).every(f=>f.shafts>0&&f.shafts<=128),'real canopy light on each renderer tier');
   console.log('PASS quality changes, optional HDR and water reflections');
   await p.click('#panelClose');
   await p.click('#continueBtn');
@@ -524,10 +525,17 @@ try{
       }
       $('closeShop').click()
     }
-    use(G.lore.known('minaRibbon'));talk('mira',1);
+    ok(G.questTarget().id==='minaRibbon'&&!G.lore.starter('mira'),'begin with the ribbon');
+    use(G.lore.known('minaRibbon'));
+    ok(G.questTarget().id==='mira'&&G.lore.starter('mira')?.id==='main','show Miroslava only after finding the ribbon');
+    talk('mira',1);
+    ok(!G.lore.starter('mira')&&G.lore.starter('jurij'),'retire the completed marker');
+    const guide=Dolina.routeGuide(G);
+    const line=guide(G.questTarget()).steps;
+    ok(line.some(([x,z])=>x>54&&x<57&&Math.abs(z-49)<2),'route the cart quest across the bridge');
     ok(G.questTarget().id==='axle','cart before goblins');
     approach(G.lore.known('jurij'));t.interact();ok(G.dialogue?.riddle,'tracking choice');finish(1);
-    ok(!S().track&&G.questTarget().id==='axle','side story must not change active goal');
+    ok(!S().track&&G.questTarget().id==='axle'&&G.lore.starter('jurij'),'a declined quest stays available');
     use(G.lore.known('axle'));talk('grub',2);talk('nib',5);ok(S().inventory.banner===1&&S().truce==='loaf','banner and peace offering');
     t.saveSlot(1);t.saveSlot(2); // Keep the pre-choice branch in slot 1 while the peaceful route autosaves.
     approach(G.standard,'standard');$('quickFood').click();finish();
