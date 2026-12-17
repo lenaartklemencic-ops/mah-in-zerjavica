@@ -18,7 +18,7 @@ Dolina.kit = function (scene) {
       const ctx=patch.getContext('2d');
       ctx.fillStyle=id.endsWith('-n')?'#8080ff':({meadow:'#675e34',trail:'#705237',slate:'#62594f',lime:'#d2bc9e',paving:'#8a7a68',bark:'#604b38'})[id]||'#a38b73';
       ctx.fillRect(0,0,size,size);tex.image=patch;tex.needsUpdate=true;
-      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=id.endsWith('-n')?1:2;
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=id.endsWith('-n')?2:8;
       if(!id.endsWith('-n'))tex.colorSpace=T.SRGBColorSpace;
       maps[id]=tex;
     }

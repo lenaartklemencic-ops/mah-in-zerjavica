@@ -463,7 +463,7 @@ Dolina.actors=function(K,G,L,B){
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
     const seed=o.styleSeed??0,shadeColor=dyes[seed%dyes.length];
-    const f=troll?1.115:boss?1.19:o.dwarf?.78:gob?.697:hero?1.056:enemy?(o.passive?.89:.78):o.id==='jurij'?.98:.851+(seed%7)*.026;
+    const f=troll?1.115:boss?1.19:o.dwarf?.78:gob?.697:hero?1.056:o.id==='krpanVrh'?1.235:enemy?(o.passive?.89:.78):o.id==='jurij'?.98:.851+(seed%7)*.026;
     const ranged=hero&&G.items[g.weapon]?.ranged,robeOn=hero&&G.items[g.armor]?.role==='mage',hood=hero&&G.items[g.armor]?.role==='bow';
     const calling=hero&&g.ride?.phase==='mount'&&!seat;
     const casting=hero&&(calling||p.cast>0&&ranged!=='arrow');
@@ -519,7 +519,7 @@ Dolina.actors=function(K,G,L,B){
       }
       return type==='chicken'?.77:type==='slime'?.66:type==='deer'?1.56:1.04
     }
-    const lady=['mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
+    const lady=['minaHome','mira','iva','lada','ajda','neza','zala','brina','meta','vesna','tisa','jelka','pehta','redovnica','pevka','ucenjak','perica','tkalka','kuharica','milka','ana','straza2','morana'].includes(o.id);
     const body=hit?0xff7353:windBack>.48?0xd17846:hero?G.items[g.armor]?.tint||(robeOn?0x364978:hood?0x295a36:g.armor?0x816146:0x829199):o.body||({frost:0x9bbace,stone:0x827164,sentry:0x60456d})[o.variant]||(troll?0x535f49:gob?(x<110?0xa3301f:0x374b7a):o.id==='morana'?0xdbe9ed:o.id==='lesnik'?0x365335:0x4d3936);
     const flesh=troll?0x7a805f:gob?0x7e8f4b:hero?skin:[0xbe835e,0xd39872,0xd5a17e,0xb87c55,0xd2a07c][seed%5];
     const act=hero&&p.action;
@@ -551,7 +551,7 @@ Dolina.actors=function(K,G,L,B){
       if(o.elf)part(ears,0,0,0,0,0,0,flesh);
       if(gob)part(imp,0,0,0);
       else{
-        const style=seed%6;
+        const style=o.id==='krpanVrh'?4:seed%6;
         if(!lady&&o.id!=='jurij'&&(style>2||o.dwarf||boss||troll))part(beard,0,0,0,0,0,0,o.hair||0x56493a);
         if(!boss&&!troll){
           part(eyes,0,0,0);

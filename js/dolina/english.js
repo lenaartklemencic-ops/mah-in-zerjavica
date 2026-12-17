@@ -17,6 +17,16 @@
   }
   if(!en)return;
   const dict=new Map(Object.entries({
+    "Odpri dnevnik":"Open journal","Napredek":"Progress","1–6 · Klikni za sledenje":"1–6 · Click to track","Miroslavina hiša":"Miroslava’s house",
+    "Pot proti Bizancu":"Road to Byzantium","Grad Ojstrica":"Ojstrica Castle",
+    "Celjski pisar":"Scribe of Celje","Glajenje robov":"Edge smoothing",
+    "Obraz v steni Prisanka":"The face of Prisank","Poškodovani voz":"Broken cart",
+    "Bohinjski ribič":"Bohinj fisherman","Vodnik s prelaza":"Pass guide",
+    "Martin Krpan":"Martin Krpan","Peter Klepec":"Peter Klepec","Ajdovska deklica":"The Giant Girl",
+    "Vrh pri Sveti Trojici":"Vrh pri Sveti Trojici","Osilnica · Kolpa":"Osilnica · Kolpa",
+    "Zadnja žerjavica":"The Last Ember","Pod svobodnim soncem":"Under the Free Sun",
+    "Krst pri Savici":"The Baptism at the Savica","Vsa izročila":"All tales","Šest zgodb":"Six tales","Brez cilja":"No goal","Zgodbe":"Tales","Vse zgodbe so končane":"All tales complete",
+
     "Vratar Janko": "Janko the Gatekeeper",
     "Kar naravnost. Za dvema križiščema zagledaš rdeče platno na tržnici.": "Straight on. Two crossings and you’ll see the red market awnings.",
     "Pismonoša": "Courier",

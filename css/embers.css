@@ -1,0 +1,137 @@
+/* One visual hierarchy for objectives, journal, dialogue, settings and rewards. */
+.three{
+  --night:#0c1a19;--fir:#19332d;--vellum:#fff1d2;--brass:#d9af66;
+  --hairline:#d5b46d69;--muted-gold:#e0cca5;--copy:'Alegreya Sans',Georgia,serif;
+  --hero:Jelsa,Georgia,serif;--surface:linear-gradient(112deg,#1d342efc,#0f1f1efc 62%,#0a1616fc)
+}
+.three #valley{image-rendering:auto;filter:none}
+.three #premise{font:500 clamp(18px,1.58vw,24px)/1.2 var(--copy);max-width:23em;letter-spacing:.01em;text-transform:none;color:#f9e9c9}
+.three #objectivePin{
+  position:absolute;display:flex;align-items:center;gap:12px;top:22px;left:24px;
+  width:clamp(308px,26vw,392px);max-width:calc(100vw - 175px)!important;
+  background:linear-gradient(103deg,#091817f5,#122520ea 73%,#10201ddc);border:1px solid var(--hairline);
+  border-left:3px solid var(--brass);border-radius:3px;padding:13px 15px 11px 11px;
+  pointer-events:auto;cursor:pointer;box-shadow:0 6px 24px #060e1138;color:var(--brass);
+  text-align:left;text-shadow:0 1px 3px #050907;z-index:5;white-space:normal;user-select:none
+}
+.three #objectivePin.secondary{--brass:#93d0b1}
+.three #objectivePin:focus-visible,.three #objectivePin:hover{border-color:#f5cf82;outline:none}
+.three #objectivePin .spark{width:34px;flex-shrink:0;filter:drop-shadow(0 1px 5px #0007)}
+.three .goalCopy{min-width:0;flex:1}
+.three .goalHead,.three .goalFoot{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.three #objectivePin #storyName,.three #actNumber{
+  display:block;margin:0;font:700 13px/1.12 var(--copy);letter-spacing:.105em;text-transform:uppercase;
+  color:var(--brass)
+}
+.three #actNumber,.three #actDistance{white-space:nowrap;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+.three #objectivePin #pinText{display:block;color:var(--vellum);font:500 clamp(17px,1.35vw,21px)/1.12 var(--copy);margin:5px 0 7px;text-wrap:pretty}
+.three #actLine:not([hidden]){display:flex;gap:4px;margin:6px 0 7px}
+.three #actLine i{height:3px;background:#a5ab9154;border-radius:1px;flex:1}
+.three #actLine i.past{background:var(--brass)}
+.three #actLine i.here{background:linear-gradient(90deg,#ffdf94 35%,#d997473f 35%);box-shadow:0 0 5px #d695372e}
+.three .goalFoot{color:var(--muted-gold);font:500 14px/1.12 var(--copy)}
+.three #actHint{flex:1}
+.three #actDistance{font-size:13px;color:#ffdfa4}
+.three #journalKey,.three #dialogue kbd,.three .map-head kbd,.three #pauseBag kbd{
+  padding:2px 6px;border:1px solid #dcb06a99;background:#111917;border-radius:3px;color:#ffe0a6;font:600 12px/1.1 var(--copy)
+}
+.three #firstVoice{display:none;pointer-events:none}
+.three #firstVoice.heard{
+  display:block;position:absolute;z-index:4;bottom:25%;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:min(94vw,740px);color:var(--vellum);padding:10px 38px;text-shadow:0 1px 5px #000;
+  background:linear-gradient(90deg,transparent,#08120fde 14% 86%,transparent);text-align:center;
+  font:italic clamp(18px,1.7vw,27px)/1.25 Georgia,serif;animation:heard 6.4s both
+}
+@keyframes heard{0%{opacity:0}10%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+.three:has(#dialogue:not(.hidden),#questReward:not(.hidden),#mapOverlay:not(.hidden),#panorama:not([hidden])) :is(#firstVoice,#objectivePin,#job,#prompt,#toast),
+.three:is(.bag-open,.at-menu) :is(#firstVoice,#objectivePin),
+.three:has(#dialogue:not(.hidden),#questReward:not(.hidden)) :is(#minimapOpen,#vitals,.mobile-controls,footer,.topbar,#groundLoot){
+  visibility:hidden!important;pointer-events:none!important
+}
+.three #dialogue:not(.hidden),.three #questReward:not(.hidden),.three #menuPanel,.three #saveSlots,.three.bag-open .hud,.three #shopOverlay .shop-card,.three #hutPanel{
+  background:var(--surface);color:var(--vellum);border:1px solid #ba985f;outline:1px solid #d0ab6448;
+  outline-offset:-6px;box-shadow:0 12px 50px #050b0a86;scrollbar-color:#b9a06b #16231d;scrollbar-width:thin;border-radius:5px
+}
+.three #dialogue:not(.hidden){
+  align-items:start;bottom:5%;left:0;right:0;margin-inline:auto;max-height:min(75vh,580px);overflow:auto;
+  width:min(745px,94vw);padding:22px 30px 21px;gap:16px;box-sizing:border-box
+}
+.three #dialogue #portrait{
+  border-radius:50%;width:52px;height:52px;font:600 21px/1 var(--hero);display:grid;place-items:center;
+  border:3px double var(--brass);background:radial-gradient(#87402c,#42271c);color:#ffe5ae
+}
+.three #dialogue .dialogue-copy{min-width:0;flex:1}
+.three #dialogue #speaker{font:600 25px/1.08 var(--hero);color:#ffdc95}
+.three #dialogue #dialogueText{font:500 20px/1.27 var(--copy);margin:5px 0 12px;color:#fff4db}
+.three #dialogue:has(#taleChoices){cursor:default}
+.three #taleChoices{display:grid;grid-template-columns:1fr;gap:5px}
+.three #taleChoices button{
+  display:flex;align-items:center;text-align:left;gap:12px;padding:8px 11px;min-height:44px;background:#ffffff07;
+  color:var(--vellum);border:1px solid #c8b37e52;border-radius:3px;cursor:pointer
+}
+.three #taleChoices button span{font:600 18px/1.12 var(--copy);color:var(--vellum);text-transform:none;letter-spacing:0}
+.three #taleChoices button small{display:block;font:500 15px/1.18 var(--copy);color:#e2bf7f;margin-top:3px;letter-spacing:.01em}
+.three #taleChoices button:last-child{justify-self:end;min-height:30px;padding:3px 4px;background:none;border-color:transparent}
+.three #taleChoices button:last-child span{font-size:15px;color:var(--muted-gold)}
+.three #taleChoices button:is(:hover,:focus-visible),.three .hud .story-row:is(:hover,:focus-visible):enabled,.three #questIndex .story-row.chosen{
+  background:linear-gradient(100deg,#98703b54,#7556321f);outline:none;border-color:var(--brass);color:var(--vellum)
+}
+.three #questReward #rewardTitle,.three #menuPanel h3,.three #saveSlots h3,.three #questTitle,.three #questIndex h3{
+  color:#ffdd9e;text-shadow:none;font-family:var(--hero)
+}
+.three #questReward #rewardTitle{font-size:clamp(27px,3vw,40px);margin:0}
+.three #questReward #rewardText{font:500 clamp(17px,1.46vw,22px)/1.25 var(--copy);color:var(--vellum);white-space:pre-line;text-shadow:none}
+.three #questReward #rewardKicker,.three #questIndex h3{color:var(--brass)}
+.three #questReward:before,.three #questReward:after{border-color:var(--brass)}
+.three #questReward #rewardBtn,.three .hud .tabs button.active,.three #bagTabs [aria-pressed=true]{
+  background:linear-gradient(115deg,#c59e59,#efd09a);color:#19221b;border:1px solid #ffe4a8;text-shadow:none
+}
+.three .hud #quest .quest-head{padding:10px 14px 8px;border-left:3px solid var(--brass);background:linear-gradient(90deg,#63482c55,transparent)}
+.three .hud #quest .quest-head strong{font:600 25px/1.15 var(--hero)}
+.three .hud #quest :is(#questText,#objectives){font:500 17px/1.25 var(--copy);margin:10px 4px}
+.three .hud #quest #objectives{color:#ffdaa0;display:block;padding:9px 10px;border-block:1px solid #c7a36152}
+.three #questIndex .choicesMade{font-style:italic;color:#c1d9c2;font-size:16px}
+.three #questIndex .story-row{font:600 17px/1.16 var(--copy);border:1px solid #d5bb812b;padding:9px 10px;border-radius:3px;background:#080e0b42}
+.three #questIndex .story-row small{color:#dfd3b8;font:500 15px/1.25 var(--copy);display:block;margin-top:3px}
+.three #questIndex .story-row:disabled{opacity:.64}
+.three #questIndex .quest-jumps{gap:4px}
+.three #questIndex .quest-jumps button{font:600 15px/1.12 var(--copy);background:#15231d;color:#ffe1a6;border-color:#c8a05a80;padding:8px 5px}
+.three .hud .tabs.expanded button:focus-visible,.three #questIndex .quest-jumps button:is(:focus-visible,:hover){outline:1px solid var(--brass);outline-offset:-2px}
+.three #menuPanel .display-controls select{background:#10231f;color:var(--vellum);font:600 15px/1.2 var(--copy);border:1px solid var(--hairline)}
+@media(max-width:850px),(max-height:540px){
+  .three #objectivePin{top:12px;left:12px;width:min(311px,55vw);padding:9px 12px;gap:8px}
+  .three #objectivePin .spark{width:24px}
+  .three #objectivePin #pinText{font-size:16px}
+  .three #objectivePin #storyName,.three #actNumber{font-size:12px;letter-spacing:.06em}
+  .three .goalFoot{font-size:13px}
+  .three #dialogue:not(.hidden){display:block;padding:16px 21px;bottom:3%;max-height:91vh}
+  .three #dialogue #portrait,.three #objectivePin .spark{display:none}
+  .three #dialogue #dialogueText,.three #taleChoices button span{font-size:17px}
+  .three #dialogue #speaker{font-size:21px}
+}
+@media(max-width:560px){
+  .three #objectivePin{width:calc(100vw - 154px);max-width:none!important;left:9px;top:10px;padding:8px 9px}
+  .three #journalKey{display:none}
+  .three #actHint{font-size:12px}
+  .three #firstVoice.heard{bottom:38%;padding:10px 18px}
+  .three #premise{font-size:17px;max-width:19em}
+  .three #dialogue #dialogueText{font-size:18px}
+  .three #dialogue #taleChoices button small{font-size:14px}
+}
+@media(max-height:500px){
+  .three #objectivePin{top:7px;left:7px}
+  .three #taleChoices button{padding:5px 8px;min-height:34px}
+  .three #dialogue:not(.hidden){max-height:93vh}
+  .three #dialogue #dialogueText{margin:4px 0 6px}
+  .three #firstVoice.heard{bottom:35%}
+}
+@media(prefers-reduced-motion:reduce){.three #firstVoice.heard{animation-timing-function:steps(1,end);animation-name:voiceStill}}
+@keyframes voiceStill{from{opacity:1}to{opacity:0;visibility:hidden}}
+
+.three.bag-open aside.hud,.three #mapOverlay.map-overlay,.three #menuPanel,.three #saveSlots,.three #shopOverlay .shop-card{
+  background:var(--surface)!important;color:var(--vellum);border-color:#b99761
+}
+.three #sealKey{color:var(--brass);font-weight:600}
+@media(min-width:761px){
+  .three :is(#quickFood,#quickSpell,#quickDew,#quickPick,#quickAxe){left:368px}
+}

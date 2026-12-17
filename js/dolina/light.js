@@ -7,6 +7,20 @@ Dolina.light=function(T,renderer){
   const output=new T.Scene(),screen=new T.Mesh(surface,null);
   screen.frustumCulled=false;output.add(screen);
   let frame=null,reduced=null,shafts=null,hdr=false,tier=-1;
+  // MSAA belongs on the actual scene target. The last full-screen quad has no geometry edges.
+  const gl=renderer.getContext();
+  const formats=fmt=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,fmt,gl.SAMPLES)||[]);
+  const depth=formats(gl.DEPTH_COMPONENT24);
+  const supportedSamples=fmt=>formats(fmt).filter(n=>n>1&&n<=4&&depth.includes(n));
+  const ldrSamples=supportedSamples(gl.SRGB8_ALPHA8),hdrSamples=supported&&gl.RGBA16F?supportedSamples(gl.RGBA16F):[];
+  let mode=localStorage.getItem('mah-smoothing');
+  if(!['auto','fxaa','msaa'].includes(mode))mode='auto';
+  let resolved=0,rejected=false;
+  function selectSamples(q,w,h){
+    if(rejected||mode==='fxaa'||mode==='auto'&&(!q||w*h>3250000))return 0;
+    const pool=hdr?hdrSamples:ldrSamples;
+    return pool.length?Math.max(...pool):0
+  }
   const fromClip=new T.Matrix4(),toShadow=new T.Matrix4(),origin=new T.Vector3(),key=new T.Vector3();
   const shaftColor=new T.Vector3();
   const sunUV=new T.Vector3(),pixel=new T.Vector2(),clip=new T.Vector2();
@@ -96,20 +110,34 @@ Dolina.light=function(T,renderer){
       gl_FragColor=vec4(sqrt(clamp(intensity*strength,0.,1.)),z/22.,0.,1.);
     }`,{fromClip:{value:fromClip},toShadow:{value:toShadow},eye:{value:origin},key:{value:key},
          shadowAtlas:{value:null},clock:{value:0},hasAtlas:{value:0},steps:{value:20}});
-  // Resolve high contrast edges only; keep text, terrain and fine detail sharp.
-  const edges=`    vec3 fetchAt(vec2 d){return texture2D(picture,p+pixel*d).rgb;}
+  // Directional FXAA in perceptual luma, with a bounded subpixel filter.
+  // Limit smoothing across thin strokes. Typography is composited separately.
+  const edges=`
+    vec3 atOffset(vec2 d){return texture2D(picture,p+pixel*d).rgb;}
+    float lum(vec3 c){return sqrt(max(.0,valleyLuma(c)));}
     vec3 smoothEdge(vec3 c){
-      vec3 a=fetchAt(vec2(-.75,-.75)),b=fetchAt(vec2(.75,-.75));
-      vec3 d=fetchAt(vec2(-.75,.75)),e=fetchAt(vec2(.75,.75));
-      vec4 l=vec4(valleyLuma(a),valleyLuma(b),valleyLuma(d),valleyLuma(e));
-      float lo=min(min(l.x,l.y),min(l.z,l.w)),hi=max(max(l.x,l.y),max(l.z,l.w));
-      if(hi-lo<max(.012,hi*.15))return c;
-      vec2 v=vec2(l.x+l.y-l.z-l.w,l.y+l.w-l.x-l.z);
-      v=clamp(v/(min(abs(v.x),abs(v.y))+.09*hi+.001),-3.,3.);
-      vec3 along=(fetchAt(-v*.29)+fetchAt(v*.29))*.5;
-      return mix(c,along,.52);
+      vec3 a=atOffset(vec2(-1.,-1.)),b=atOffset(vec2(1.,-1.));
+      vec3 d=atOffset(vec2(-1.,1.)),e=atOffset(vec2(1.,1.));
+      vec4 l=vec4(lum(a),lum(b),lum(d),lum(e));
+      float m=lum(c),lo=min(m,min(min(l.x,l.y),min(l.z,l.w))),hi=max(m,max(max(l.x,l.y),max(l.z,l.w)));
+      if(hi-lo<max(.030,hi*.112))return c;
+      vec2 v=vec2(l.z+l.w-l.x-l.y,l.x+l.z-l.y-l.w);
+      float low=max(.0078,dot(l,vec4(.03125)));
+      v=clamp(v/(min(abs(v.x),abs(v.y))+low),-6.,6.);
+      vec3 fine=(atOffset(-v/6.)+atOffset(v/6.))*.5;
+      vec3 wide=fine*.5+.25*(atOffset(-v*.5)+atOffset(v*.5));
+      float y=lum(wide);
+      vec3 result=y<lo||y>hi?fine:wide;
+      float isolated=smoothstep(.55,1.,abs(dot(l,vec4(.25))-m)/(hi-lo));
+      return mix(c,mix(result,(a+b+d+e)*.25,.25*isolated),.8);
     }
 `;
+  const fast=shader(`
+    ${edges}
+    void main(){
+      gl_FragColor=vec4(smoothEdge(texture2D(picture,p).rgb),1.);
+      #include <colorspace_fragment>
+    }`);
   const simple=shader(`
     ${edges}
     void main(){
@@ -156,9 +184,6 @@ Dolina.light=function(T,renderer){
       float depth=zAt(p);
       vec3 rgb=smoothEdge(texture2D(picture,p).rgb);
       rgb*=mix(1.,g.a,.88);
-      // Low mist near the valley floor, with cool shadows and warm sun-facing haze.
-      float layer=smoothstep(5.,33.,depth)*(1.-smoothstep(58.,110.,depth))*outdoor;
-      rgb=mix(rgb,mix(vec3(.021,.055,.098),vec3(.7,.74,.72),day),layer*mix(.081,.022,day));
       rgb+=bloom*.253+sunlightAt(depth);
       float y=valleyLuma(rgb);
       rgb*=mix(vec3(.84,.966,1.06),vec3(1.05,1.,.945),smoothstep(.003,.29,y));
@@ -182,7 +207,15 @@ Dolina.light=function(T,renderer){
     if(frame&&frame.width===w&&frame.height===h&&tier===quality)return;
     release();tier=quality;hdr=quality===2&&supported;
     const target=hdr?{type:T.HalfFloatType}:{colorSpace:T.SRGBColorSpace};
-    frame=new T.WebGLRenderTarget(w,h,{...target,depthTexture:new T.DepthTexture(w,h)});
+    resolved=selectSamples(quality,w,h);
+    const make=()=>new T.WebGLRenderTarget(w,h,{...target,samples:resolved,depthTexture:new T.DepthTexture(w,h)});
+    frame=make();
+    if(resolved){
+      renderer.setRenderTarget(frame);
+      const ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+      renderer.setRenderTarget(null);
+      if(!ready){frame.dispose();rejected=true;resolved=0;frame=make()}
+    }
     if(hdr){
       reduced=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),{type:T.HalfFloatType,depthBuffer:false});
       compose.uniforms.lightMap.value=reduced.texture
@@ -198,12 +231,15 @@ Dolina.light=function(T,renderer){
     const {day,heat,clear,energy}=source;
     key.copy(source.key);
     const facing=camera.getWorldDirection(worldDir).dot(key);
-    if(quality===0||indoor&&quality<2){
-      if(frame&&tier!==quality)release();
-      renderer.render(scene,camera);return
-    }
     const {width,height}=renderer.domElement;
     allocate(width,height,quality);clip.set(camera.near,camera.far);
+    if(quality===0||indoor&&quality<2){
+      try{
+        renderer.setRenderTarget(frame);renderer.render(scene,camera);
+        screen.material=fast;renderer.setRenderTarget(null);renderer.render(output,quadCamera)
+      }finally{renderer.setRenderTarget(null)}
+      return
+    }
     origin.copy(camera.position);
     fromClip.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     sunUV.copy(origin).addScaledVector(key,100).project(camera).multiplyScalar(.5).addScalar(.5);
@@ -226,5 +262,7 @@ Dolina.light=function(T,renderer){
       screen.material=hdr?compose:simple;renderer.setRenderTarget(null);renderer.render(output,quadCamera)
     }finally{renderer.setRenderTarget(null)}
   }
-  return {draw,active:()=>hdr,dispose(){release();surface.dispose();simple.dispose();beams.dispose();gather.dispose();compose.dispose()}}
+  return {draw,active:()=>hdr,samples:()=>resolved,mode:()=>mode,setMode(value){
+    mode=value;localStorage.setItem('mah-smoothing',mode);release()
+  },dispose(){release();surface.dispose();fast.dispose();simple.dispose();beams.dispose();gather.dispose();compose.dispose()}}
 };

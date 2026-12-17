@@ -24,7 +24,13 @@ Dolina.paths=(()=>{
     [[155,72.1],[148,79],[144,87],[137,90],[130,88]],
     [[188,35.9],[204,40],[219,53],[228,68],[240,72],[246,82],[232,106],[219,124],[204,134],[189,141],[157,141],[125,135]]
   ];
-  routes.push(...Dolina.east.paths);
+  routes.push(...Dolina.east.paths,
+    [[106,142],[109,150],[106,156],[112,159],[118,161],[125,194]],
+    [[67,201],[61,203],[59,207]],
+    [[128,23,9.3],[135,21,11.25],[140,23,11.25],[146,23,11.25],[150,22,10],[157,26,4.2]],
+    [[344,100],[350,103],[357,106]],
+    [[232,106],[238,105],[243,112],[248,116]],
+    [[457,214],[462,215],[464,197]]);
   const bins=new Map(),lines=[],grades=new Map(),climbs=[];
   for(const [j,route] of routes.entries()){
     const points=[],radius=j===0?1.13:j===3?.92:.81;lines.push(points);
@@ -114,7 +120,13 @@ Dolina.land = function (K,G,scene) {
     const ruins=ease(21,7.5,hypot(x-28,(z-99)*.92));
     if(ruins)return base+(13.6-base)*ruins;
     if(x>210)return Dolina.east.height(x,z,base);
-    return wild.mountain(x,z,base);
+    const mountain=wild.mountain(x,z,base);
+    // A continuous shelf beneath the face, connected to the switchbacks on both sides.
+    if(x>128&&x<154&&z>17&&z<33){
+      const shelf=ease(17.2,20.4,z)*ease(33,26,z)*ease(128,133,x)*ease(154,148,x);
+      return mountain+(11.25-mountain)*shelf
+    }
+    return mountain;
   }
   const ground=(x,z)=>nearBridge(x,z)?.51:height(x,z);
   function road(x,z){
@@ -548,7 +560,7 @@ Dolina.grove = function(K,G,L){
   const tint={value:new T.Color()},sunVec={value:new T.Vector3()};
   function green(key,tex,wind) {
     const foliage=['leaf','pine','spray'].includes(key);
-    const m=materials[key]=new T.MeshBasicMaterial({map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:foliage?.32:.44});
+    const m=materials[key]=new T.MeshBasicMaterial({map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:foliage?.32:.44,alphaToCoverage:true});
     m.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{clock:time,canopy:tint,sunVec});
       s.vertexShader='uniform float clock;uniform vec3 canopy,sunVec;\n'+s.vertexShader.replace('#include <begin_vertex>',`

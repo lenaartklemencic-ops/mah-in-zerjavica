@@ -9,7 +9,7 @@ Dolina.atlas=function(G,canvas){
     p.strokeStyle=ink;p.lineWidth=w;p.beginPath();p.moveTo(...points[0]);points.slice(1).forEach(v=>p.lineTo(...v));p.stroke()
   }
   function text(p,s,x,y,n=19){
-    s=Dolina.i18n.t(s);n=Math.max(22,n);
+    s=Dolina.i18n.t(s);n=Math.max(26,n);
     p.textAlign='center';p.font='600 '+n+'px Jelsa, Georgia, serif';p.lineJoin='round';
     p.strokeStyle='#e7c78fe6';p.lineWidth=4;p.strokeText(s,x,y);p.fillStyle='#422216';p.fillText(s,x,y)
   }
@@ -206,6 +206,16 @@ Dolina.atlas=function(G,canvas){
     for(const o of G.adventure.lots)if(G.adventure.eligible(o))text(c,G.adventure.own(o)?'⌂ Dom':'⌂ '+o.name,o.x*u,o.y*u,17);
     for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda'),...G.npcs.filter(n=>n.market)]){
       if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.merchant?'✧':o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
+    }
+    // Numbered seals connect the six tales to the same locations as the journal.
+    for(const [i,v] of Dolina.places.settings.entries()){
+      const [id,,region,u,z]=v,active=s.track===id,done=s.tales[id]>=3;
+      c.save();c.translate(u*6,z*6);
+      c.fillStyle=done?'#3e5e48':active?'#904023':'#693c29';c.strokeStyle='#ffdc96';c.lineWidth=2;
+      c.beginPath();c.arc(0,0,23,0,2*Math.PI);c.fill();c.stroke();
+      c.font='bold 29px Georgia';c.fillStyle='#ffedbf';c.textAlign='center';c.fillText(done?'✓':i+1,0,10);
+      c.restore();
+      text(c,region,(i===5?446:u)*6,(z+(i===2||i===3?-7:10))*6,active?36:32)
     }
     const a=Date.now()/1000;
     pin(q.x*u,q.y*u,false,a);pin((world?s.x:s.returnX)*u,(world?s.y:s.returnY)*u,true,a);

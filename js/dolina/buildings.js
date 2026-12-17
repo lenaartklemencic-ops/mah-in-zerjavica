@@ -691,6 +691,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   }
   for(const o of G.lore.places)if(o.shape==='oak'||o.shape==='snake'||o.shape==='loom')obstacle(o.x/32,o.y/32,.45,.387,1.22);
   function wall(x,z,r,y=-Infinity,vault=false){
+    if(Dolina.places.solid(x,z,r)&&y<L.ground(x,z)+3)return true;
     const lot=G.adventure.home();
     if(lot&&G.state.cabin.built&&abs(x-lot.x/32)<1.53+r&&abs(z-lot.y/32+1.69)<1.33+r&&y<L.ground(lot.x/32,lot.y/32)+4.41)return true;
     const near=barriers.get(Math.floor(z/4)*160+Math.floor(x/4));
