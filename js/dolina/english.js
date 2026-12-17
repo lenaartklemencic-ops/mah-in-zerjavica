@@ -17,6 +17,7 @@
   }
   if(!en)return;
   const dict=new Map(Object.entries({
+    "Prikaži FPS": "Show FPS",
     "Mah in žerjavica": "Moss and Ember",
     "KRONIKE DOLINE JELŠE": "CHRONICLES OF ALDER VALLEY",
     "Namig: v gorah poslušaj kamen. Škrati pravijo, da votla skala skriva pot.": "Listen to the rock. The dwarves say it rings hollow where a path lies hidden.",
@@ -1269,7 +1270,21 @@
     "Odpri izvirno 2D igro": "Open original 2D game (Slovenian)",
     "Desni gumb in vlečenje za pogled. Kolesce za povečavo. V letu tipko za počep na kratko pritisni za preval ali jo drži za spust.": "Right-drag to look around. Scroll to zoom. In flight, tap crouch to roll or hold to descend.",
     "Privzete tipke": "Reset bindings",
-    "Samodejna izbira": "Auto select"
+    "Samodejna izbira": "Auto select",
+    "Postelja": "Bed",
+    "Prespi do jutra": "Sleep until morning",
+    "Svita se. Življenje in mana sta obnovljena.": "Dawn breaks. Health and mana restored.",
+    "Premalo mane": "Not enough mana",
+    "HIŠNI REMI": "HOUSE RUMMY",
+    "KRČMA": "TAVERN",
+    "Označene karte": "Selected cards",
+    "Prisedi k remiju · 4 igralci": "Play rummy · 4 players",
+    "Prostor za nize in skupine": "Play sets and runs here",
+    "Pravila hišnega remija": "House rules",
+    "K točilnemu pultu": "Back to the bar",
+    "2 · Kresnica · 20 MP · 3 s": "2 · Firefly · 20 MP · 3 s",
+    "3 · Vilinska rosa · 30 MP": "3 · Fairy Dew · 30 MP",
+    "Ti in trije domačini dobite po sedem kart. Vzemi eno. Označi vsaj tri iste vrednosti ali zaporedne karte iste barve in jih položi. As je nizek. Izbrane karte lahko dodaš tudi s klikom na niz na mizi. Odvrzi eno karto, vendar ne ravnokar vzete odprte. Zmaga prvi brez kart. Če zmanjka kupa ali po 72 potezah zmaga najmanjši seštevek (as 1, slike 10, ob izenačenju prvi po vrstnem redu). Brez stav. Ko vstaneš, se partija konča.": "You and three locals each start with seven cards. Draw one, then lay down sets of at least three equal ranks or runs in the same suit. Aces are low. To extend a meld, select cards and click the meld. Discard one card, except the face-up card you just took. Empty your hand to win. After 72 turns or an empty deck, lowest hand wins. Aces count as one, faces as ten, and turn order breaks ties. No stakes. Leaving ends the game."
   }));
   // Old saves and the original quests still use the early character names.
   for(const [sl,eng] of [...dict]){

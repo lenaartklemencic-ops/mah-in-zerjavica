@@ -60,28 +60,35 @@ Dolina.inn=(()=>{
     g.log=g.log.slice(-3)
   }
   const face=c=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'][rank(c)]+'♠♥♦♣'[suit(c)];
-  function open(id,s,save){
+  function open(id,s,save,title='Srebrni petelin'){
     const el=document.getElementById('tavern');
     let g,selected=[],msg='',timer;
     const btn=(k,v,css='')=>'<button data-move="'+k+'" class="'+css+'">'+v+'</button>';
-    const card=c=>btn('c'+c,face(c),'card '+([1,2].includes(suit(c))?'red ':'')+(selected.includes(c)?'held':''));
+    const card=c=>{
+      const f=face(c),suit=f.slice(-1),rank=f.slice(0,-1),active=selected.includes(c);
+      return '<button class="card '+('♥♦'.includes(suit)?'red ':'')+(active?'held':'')+'" data-move="c'+c+'" aria-label="'+f+'" aria-pressed="'+active+'"><b>'+rank+'</b><i>'+suit+'</i><b>'+rank+'</b></button>'
+    };
     const meals=[['Jabolčnik',2,14],['Rženi kruh',3,22],['Ješprenj z jurčki',5,46],['Studenčnica',0,4]];
     function paint(){
-      let html='<header><div><small>KRESNIKOVO · GOSTILNA</small><h2>Srebrni petelin</h2></div>'+btn('close','Vstani ×')+'</header>';
+      const expanded=el.querySelector('details')?.open,focus=el.querySelector(':focus')?.dataset.move;
+      let html='<header><div><small>'+(g?'HIŠNI REMI':'KRČMA')+'</small><h2>'+title+'</h2></div>'+btn('close','Vstani ×')+'</header>';
       if(!g){
         html+='<p>Življenje '+s.hp+' / '+s.maxHp+'　 ·　 '+s.inventory.coin+' bakrencev</p><div class="meals">'+meals.map(([n,c,h],i)=>btn('eat'+i,n+' <small>+'+h+' življenja · '+(c?c+' bakr.':'brezplačno')+'</small>')).join('')+'</div><p>'+msg+'</p>'+btn('play','Prisedi k remiju · 4 igralci');
       }else{
         const h=g.hands[0],end=g.won!==null;
-        html+='<div class="seats">'+names.map((n,i)=>'<span class="'+(g.turn===i?'turn':'')+'">'+n+' · '+g.hands[i].length+'</span>').join('')+'</div>';
-        html+='<div class="felt">'+(g.melds.map((a,i)=>btn('m'+i,a.map(face).join(' '))).join('')||'Prostor za nize in skupine')+'</div>';
+        html+='<div class="seats">'+names.map((n,i)=>'<span class="'+(g.turn===i?'turn':'')+'">'+n+' <b>'+g.hands[i].length+'</b></span>').join('')+'</div>';
+        html+='<div class="felt">'+(g.melds.map((a,i)=>btn('m'+i,a.map(face).join(' '))).join('')||'<span>Prostor za nize in skupine</span>')+'</div><div class="moves">';
         if(end)html+='<h3>'+names[g.won]+' zmaga! '+(g.points?'Točke v roki · '+g.points.join(' / '):'')+'</h3>'+btn('play','Nova igra')+btn('bar','K točilnemu pultu');
         else if(g.turn)html+='<p>Na potezi · '+names[g.turn]+'</p>';
         else if(!g.drawn)html+=btn('draw','Vzemi s kupa · '+g.stock.length)+btn('take','Vzemi odprto · '+face(g.discard.at(-1)));
         else html+=btn('meld','Položi niz ali skupino')+btn('drop','Odvrzi eno');
-        html+='<div class="hand">'+h.sort((a,b)=>a-b).map(card).join('')+'</div><p aria-live="polite">'+(msg||g.log.join(' · ')||'Najprej vzemi karto.')+'</p>'+
+        const prompt=end?'':g.turn?g.log.at(-1):!g.drawn?'Najprej vzemi karto.':selected.length?'Označene karte · '+selected.length:'Izberi karte za mizo ali eno za odmet.';
+        html+='</div><div class="hand">'+h.sort((a,b)=>a-b).map(card).join('')+'</div><p aria-live="polite">'+(msg||prompt||'')+'</p>'+
         '<details><summary>Pravila hišnega remija</summary>Ti in trije domačini dobite po sedem kart. Vzemi eno. Označi vsaj tri iste vrednosti ali zaporedne karte iste barve in jih položi. As je nizek. Izbrane karte lahko dodaš tudi s klikom na niz na mizi. Odvrzi eno karto, vendar ne ravnokar vzete odprte. Zmaga prvi brez kart. Če zmanjka kupa ali po 72 potezah zmaga najmanjši seštevek (as 1, slike 10, ob izenačenju prvi po vrstnem redu). Brez stav. Ko vstaneš, se partija konča.</details>'
       }
-      el.innerHTML=html
+      el.innerHTML=html;
+      if(expanded&&el.querySelector('details'))el.querySelector('details').open=true;
+      if(focus)el.querySelector('[data-move="'+focus+'"]')?.focus({preventScroll:true})
     }
     function next(){
       if(g&&g.won===null&&g.turn)timer=setTimeout(()=>{if(!el.open||!g)return;bot(g);paint();next()},610)
@@ -103,7 +110,7 @@ Dolina.inn=(()=>{
       }else if(!g||g.won!==null)return;
       else if(a==='draw'||a==='take'){draw(g,a==='take');msg='Izberi karte za mizo ali eno za odmet.'}
       else if(!g.drawn)msg='Najprej vzemi karto.';
-      else if(a[0]==='c'){const c=+a.slice(1);selected=selected.includes(c)?selected.filter(v=>v!==c):selected.concat(c)}
+      else if(a[0]==='c'){const c=+a.slice(1);selected=selected.includes(c)?selected.filter(v=>v!==c):selected.concat(c);GameAudio.play('paper')}
       else if(a==='drop'){
         if(selected.length===1&&drop(g,selected[0])){selected=[];next()}else msg='Izberi eno drugo karto za odmet.'
       }else if(a[0]==='m'){

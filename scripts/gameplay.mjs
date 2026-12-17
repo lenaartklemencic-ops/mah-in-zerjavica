@@ -158,7 +158,7 @@ try{
     tap(' ');tick(70);key('w',false);check(s.y<51.6*32&&!test.solidAt(s.x,s.y),'vault');
     Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});view.centre();
     Object.assign(enemy,{x:s.x,y:s.y-90,hp:100});
-    s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1,'magic cooldown');
+    s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1&&s.mana===80,'magic cooldown and mana');
     tick(50);check(enemy.hp===89,'magic damage');
     tap('f');tick(60);check(enemy.hp===85,'wand damage');
     s.weapon='yewBow';s.dir=.07;tap('f');tick(8);
@@ -359,6 +359,9 @@ try{
     }
     G.adventure.disarm();
     ok(S().skills.woodcut===savedSkills.woodcut&&S().skills.mining===savedSkills.mining,'early XP');
+    S().hp=0;$('wakeBtn').click();
+    ok(S().hp===S().maxHp&&Math.hypot(S().x-G.camp.x,S().y-G.camp.y)>=60,'revive outside campfire');
+    for(const [x,y] of [[0,0],[20,0],[-20,0],[0,20],[0,-20]])ok(!t.solidAt(S().x+x,S().y+y,11),'camp exit');
     let mazesChecked=0;
     for(const [x,z] of G.bridges){
       for(let j=-17;j<=17;j++)ok(!t.solidAt((x+j/4)*32,z*32),'bridge span');
@@ -373,9 +376,16 @@ try{
         for(const [x,z] of [[11.45,7.68],[12.22,11.06],[15,7.88],[19.22,8.52],[7,10]])ok(t.solidAt(x*32,z*32),'mill furnishings');
         ok(!t.solidAt(15*32,15*32),'mill floor')
       }
+      if(portal.home||portal.id==='miraHouse'){
+        const {bed,span,north}=G.lore.plan();
+        ok(span*2*(17.56-north)<115&&t.solidAt(bed.x,bed.y),'compact room and solid bed');
+        S().hp=8;S().mana=2;G.player.cooldown=2;G.player.dew=13;
+        approach(bed);t.interact();
+        ok(S().hp===S().maxHp&&S().mana===100&&!G.player.dew&&!G.player.cooldown&&Math.abs(G.hour-6.5)<.001,'sleep in '+portal.id);
+        ok(!t.solidAt(S().x,S().y),'wake up beside bed');
+      }
       if(portal.cellar){
-        ok(t.solidAt((portal.style%2?6:23)*32,6*32),'bed');
-        ok(t.solidAt(7.4*32,9.39*32),'stool');
+        ok(t.solidAt(18.14*32,14.52*32),'stool');
         warp(13*32,13.2*32);t.interact();
         ok(S().scene===portal.cellar,'stairs '+portal.id)
       }
@@ -431,7 +441,9 @@ try{
     for(const site of G.exploreSites)approach(site);
     ok(mazesChecked===37,'expected all seven caves and 30 cellars');
     const cache=G.lore.places.find(o=>o.shape==='cache'),roll=S().cacheRolls[cache.id];
-    ok(G.items[roll],'valid stash');use(cache);finish();ok(S().discoveries[cache.id],'open cache');t.saveSlot(2);t.loadSlot(2);ok(S().cacheRolls[cache.id]===roll&&S().discoveries[cache.id],'persistent loot');
+    ok(G.items[roll],'valid stash');const beforeLoot={...S().inventory};use(cache);finish();ok(S().discoveries[cache.id],'open cache');t.saveSlot(2);t.loadSlot(2);ok(S().cacheRolls[cache.id]===roll&&S().discoveries[cache.id],'persistent loot');
+    // Keep an item from the randomly rolled chest out of the subsequent shop test.
+    S().inventory=beforeLoot;t.updateUI();
     ok(G.resources.filter(o=>o.snag).length>20&&G.resources.some(o=>o.frost),'regional trees');
     ok(Dolina.wilds.mountain(100,10.6,0)>21&&Dolina.wilds.mountain(82,17,0)>6,'mountain relief');
     // Walk the switchbacks with normal collision and movement, stopping within reach
@@ -524,8 +536,8 @@ try{
     }
     t.saveSlot(3);t.loadSlot(3);
     ok(S().blessing&&JSON.parse(localStorage.getItem('mah-dolina-auto')).blessing,'persistent blessing');
-    S().hp-=34;const lowHp=S().hp;$('quickDew').click();
-    ok(S().hp===lowHp+32&&G.player.invuln===3,'forest blessing');$('quickDew').click();
+    S().mana=100;S().hp-=34;const lowHp=S().hp;$('quickDew').click();
+    ok(S().mana===70&&S().hp===lowHp+32&&G.player.invuln===3,'forest blessing');$('quickDew').click();
     ok(S().hp===lowHp+32,'dew cooldown');
     ok(S().tales.eagle===4&&G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
     use(G.lore.known('kresnikInn'));S().hp=S().maxHp-10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
@@ -557,7 +569,7 @@ try{
     use(plot);ok(S().scene==='hearthHome','enter home');draw();
     const station=id=>{const o=a.inside.find(v=>v.id===id);approach(o);t.interact()};
     station('vault');click('p:fenBow');click('close');ok(S().cabin.chest.fenBow===1&&!S().inventory.fenBow,'bank deposit');
-    station('bed');ok(S().hp===S().maxHp&&Math.abs(G.hour-6.5)<.001,'sleep');
+    S().mana=0;station('bed');ok(S().mana===100&&S().hp===S().maxHp&&Math.abs(G.hour-6.5)<.001,'sleep');
     station('prayer');ok(S().prayer===3,'home blessing');
     station('song');click('river');ok(S().cabin.music==='river','song');
     station('fireplace');draw();ok(G.player.sitting,'sit');a.stand();

@@ -39,17 +39,17 @@
       <button id="quickFood" class="only3" aria-label="Pojej hrano" title="1 · Hitro zdravljenje">
         <kbd>1</kbd><svg viewBox="0 0 42 38" width="32" height="32" aria-hidden="true"><path fill="#9e5429" stroke="#f8c677" stroke-width="1.5" d="M4 29C-3 15 24-1 35 6S35 25 24 31Q12 37 4 29Z"/><path fill="#dda14f" d="M4 24C3 13 27 1 34 8S27 23 19 27Q10 32 4 24Z"/><path fill="none" stroke="#ffe0a2" stroke-linecap="round" stroke-width="3" d="M9 17q6 0 7 6m-1-11q6 0 8 6m-1-10q6 1 7 6"/></svg><b id="foodCount">1</b>
       </button>
-      <button id="quickSpell" class="only3" aria-label="Kresnica" title="2 · Kresnica · 3 s">
+      <button id="quickSpell" class="only3" aria-label="Kresnica" title="2 · Kresnica · 20 MP · 3 s">
         <kbd>2</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><g fill="#e1ff95" stroke="#fdffbd" transform="rotate(32 21 21)"><ellipse cx="14" cy="14" rx="4" ry="10" transform="rotate(-33 14 14)" opacity=".72"/><ellipse cx="28" cy="14" rx="4" ry="10" transform="rotate(33 28 14)" opacity=".72"/><circle cx="21" cy="16" r="3" fill="#96783b"/><ellipse cx="21" cy="27" rx="5.6" ry="8" fill="#efff59"/></g></svg><b id="spellCount"></b>
       </button>
-      <button id="quickDew" class="only3" aria-label="Vilinska rosa" title="3 · Vilinska rosa" hidden>
+      <button id="quickDew" class="only3" aria-label="Vilinska rosa" title="3 · Vilinska rosa · 30 MP" hidden>
         <kbd>3</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M21 3C18 13 9 18 9 25a12 12 0 0 0 24 0C33 18 25 13 21 3Z" fill="#65ceb8" stroke="#adfcef" stroke-width="2"/><path d="M16 20Q11 27 19 32M31 4V14M26 9H36" fill="none" stroke="#ecfff5" stroke-width="2"/></svg><b id="dewCount"></b>
       </button>
       <button id="quickPick" class="only3" aria-label="Kramp" aria-pressed="false"><kbd>4</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M7 36L29 10" stroke="#975f30" stroke-width="5"/><path d="M8 35L29 10" stroke="#f4c679" stroke-width="2"/><path d="M6 4Q29 3 38 32L26 17L22 15Z" fill="#91bfc5" stroke="#eef8e4" stroke-width="1.5"/></svg></button>
       <button id="quickAxe" class="only3" aria-label="Sekira" aria-pressed="false"><kbd>5</kbd><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><path d="M9 37L29 5" stroke="#b9763e" stroke-width="5"/><path d="M10 36L30 5" stroke="#efcb83" stroke-width="1.6"/><path d="M20 3L35 11L33 17L29 16L26 25Q16 22 12 13L20 11Z" fill="#9ab9bb" stroke="#ffedc5" stroke-width="1.4"/><path d="M12 13Q16 22 26 25" stroke="#ffebae" fill="none" stroke-width="3"/></svg></button>
       <aside id="groundLoot" class="only3" hidden aria-label="Plen"></aside>
       <button id="panorama" hidden></button><div id="job" hidden></div>
-      <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><b><u id="life"></u></b><b><u id="growth"></u></b></div></div>
+      <div id="vitals" class="only3"><i>✦</i><div><span id="healthText"></span><small id="manaCount"></small><b><u id="life"></u></b><b><u id="mana"></u></b><b><u id="growth"></u></b></div></div>
       <div class="vignette"></div><div class="weather"></div>
       <button id="minimapOpen" class="minimap-frame" title="Odpri zemljevid (M)" aria-label="Odpri veliki zemljevid">
         <canvas id="minimap" width="184" height="184" aria-label="Mini zemljevid bližnje okolice"></canvas>

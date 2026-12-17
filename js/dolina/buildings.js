@@ -503,11 +503,9 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     for(const i of [-1,1])line('wood',black,[.06,1.47,0],[.06,1.14,i*.36],.059)
   });
   function interior(id,t,eye,occluded){
-    const cave=!!G.lore.room(),mill=id==='riverMill'||G.lore.known(id)?.mill;
-    if(mill)add(woodFloor,15,0,12.1,0,10.94,1,10.86);
-    else if(G.lore.known(id)?.home)add(woodFloor,15,0,10.32,0,21.02,1,14.53);
-    else add(cave?floor:woodFloor,15,0,9.7,0,27.7,1,15.92);
-    const room=G.lore.room();
+    const room=G.lore.room(),plan=room?null:G.lore.plan(id);
+    if(room)add(floor,15,0,9.7,0,27.7,1,15.92);
+    else add(woodFloor,15,0,(17.56+plan.north)/2,0,2*plan.span+.08,1,17.62-plan.north);
     let furniture;
     if(room){
       // Frame the maze with a broken rock wall beyond the navigable grid.
@@ -570,12 +568,11 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       }
     }else{
       // Only remove the wall separating the eye from the player. A turned camera sees a closed room.
-      const home=G.lore.known(id)?.home;
-      const north=mill?6.74:home?3.14:2.52,span=mill?5.36:home?10.43:13.61,mid=(17.56+north)/2;
+      const {home,north,span,mill,inn,hall,fireX,fireZ}=plan,mid=(17.56+north)/2;
       if(eye.y<4.27)add(ceiling,15,0,mid,0,span*2+.44,1,17.92-north);
       const panel=(x,z,a,w)=>{
         add(eaves,x,0,z,a,w,1,1);
-        add(wainscot,x,0,z,a,w,1,1,home?[0xffead9,0xead4b5,0xbcb4a8,0xf4dda1][G.lore.known(id).style]:0xf3dbbe);
+        add(wainscot,x,0,z,a,w,1,1,home?[0xffead9,0xead4b5,0xbcb4a8,0xf4dda1][G.lore.known(id).style||0]:0xf3dbbe);
         const count=Math.ceil(w/3.5);
         for(let i=0;i<=count;i++){
           const u=(i/count-.5)*(w-.27);
@@ -583,8 +580,8 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
           add(slabs,x+cos(a)*u+sin(a)*.23,0,z-sin(a)*u+cos(a)*.23,a,.16,4.64,.18)
         }
       };
-      for(const z of mill?[10.5]:[6.15,11.31,15.77]){
-        for(const sx of (mill?[15]:[9.5,19.5])){
+      for(const z of [mid+.57]){
+        for(const sx of (inn||hall?[11.7,18.3]:[15])){
           if(!occluded(sx,z,.81,4.25)){
             add(sconces,sx,0,z,0,.83,1,.83);
             add(glow,sx,3.19,z,0,2.9,1.44,1);
@@ -598,17 +595,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
         add(door,15,0,17.22,pi);add(glow,15,1.18,16.91,pi,2.93,2.98,1)
       }
       for(const side of [-1,1])if((eye.x-15)*side<span-.33)panel(15+span*side,mid,-side*pi/2,17.56-north);
-      if(!mill&&eye.z>2.9&&!G.lore.known(id)?.home&&id!=='kresnikInn'&&!G.lore.known(id)?.inn)for(const x of [3,26]){
-        if(occluded(x,3.59,1.36,2.1,.52))continue;
-        add(table,x,0,3.59);add(id==='elfLodge'?spike:coffer,x,.88,3.6,0,.72)
-      }
-      if(['kresnikTemple','dwarfHall','kresnikHall'].includes(id))for(let x of [7,15,23])if(!occluded(x,4.6,1,3.4))add(idol,x,0,4.6,0,1.38);
-      const house=G.lore.known(id)?.home;
-      const x=house?19.22:15,z=house?9.14:mill?8.41:4.19;
-      const showHearth=eye.z>(mill?8.38:house?9.1:4.1)&&!occluded(x,z-.37,1.56,3.45,.95);
-      if(showHearth)firelight(x,0,z,t)
-      const showTable=mill&&!occluded(12.22,11.06,1.37,1.41,.57);
-      if(showTable)add(table,12.22,0,11.06);
+      if(hall)for(const u of [10.1,19.9])if(!occluded(u,6.99,.68,3.4))add(idol,u,0,6.99,0,1.38);
+      const showHearth=eye.z>north+.57&&!occluded(fireX,fireZ-.57,1.36,3.4,.7);
+      if(showHearth)firelight(fireX,0,fireZ+.28,t);
+      const tx=mill?12.22:18.14,tz=mill?11.06:13.52;
+      const showTable=!inn&&!hall&&!occluded(tx,tz,1.37,1.41,.57);
+      if(showTable)add(table,tx,0,tz);
       furniture={showHearth,showTable}
     }
     const goal=room?.goal||{x:615,y:300};
@@ -735,12 +727,12 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
   // Depth-tested instanced halos keep light out of intervening walls and tree trunks.
   // A separate tinted pane batch lets the same house sleep while its neighbours glow.
   const panes=new WeakMap();
-  function houseParts(mesh,h){
+  function houseParts(mesh,h,opacity=1){
     let pair=panes.get(mesh);
     if(!pair){pair=[mesh.filter(e=>e.m!=='glass'),mesh.filter(e=>e.m==='glass')];panes.set(mesh,pair)}
     const {x,y,z,w}=h;
-    add(pair[0],x,y-.055,z,0,w,w,w,h.dye);
-    add(pair[1],x,y-.055,z,0,w,w,w,h.lit?0xffffff:0x303743)
+    add(K.fadeModel(pair[0],opacity),x,y-.055,z,0,w,w,w,h.dye);
+    add(K.fadeModel(pair[1],opacity),x,y-.055,z,0,w,w,w,h.lit?0xffffff:0x303743)
   }
   function draw(see,occluded,t,quality,day,dusk,eye,cloud){
     renderLandmarks(see,occluded,t);
@@ -766,11 +758,15 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
     for(const h of houses){
       const {x,z,y,w,i}=h;
-      h.hidden=!see(x,z,3)||occluded(x,z,1.76*w,y+(i===3?4.6:3.81)*w,1.68*w,h.hidden);
-      if(h.hidden)continue;
-      const threshold=(x===61?14:[4.52,7.63,12.8][quality])+(h.detailed?.77:0);
+      if(!see(x,z,3*w)){h.offscreen=true;continue}
+      h.offscreen=false;
+      h.hidden=occluded(x,z,1.42*w,y+(i===3?4.6:3.81)*w,1.34*w,h.hidden,y-.61);
+      const step=min(.08,max(0,t-(h.when??t-.02)));h.when=t;
+      const opacity=h.alpha=K.sat((h.alpha??1)+(h.hidden?-6.5:3.8)*step);
+      if(opacity<.04)continue;
+      const d=(x-px)**2+(z-pz)**2;
       h.lit=sin(.73*x+z+G.hour*.43)>-.46||x===61;
-      if(h.lit&&strength>.19){
+      if(opacity>.9&&h.lit&&strength>.19){
         const side=eye.z>z?1:-1,d2=(x-eye.x)**2+(z-eye.z)**2;
         const rad=w*strength*(1.68+.46*cloud+.095*sin(t*4.27+x));
         if(air||d2>144){
@@ -781,8 +777,8 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
           add(glow,x+i*.88*w,y+.05,z+side*1.86*w,0,rad*1.45,rad*1.38,1,0xffae6a,-pi/2)
         }
       }
-      const far=G.state.ride||(x-px)**2+(z-pz)**2>threshold**2;
-      if(air&&strength>.18&&h.lit){
+      const far=!!G.state.ride;
+      if(air&&opacity>.9&&strength>.18&&h.lit){
         const distance=hypot(x-eye.x,z-eye.z),alpha=min(1,distance/22)*strength;
         const yaw=Math.atan2(eye.x-x,eye.z-z);
         for(const s of [-1,1]){
@@ -791,23 +787,19 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
           add(glow,u,y+1.24*w,v,yaw,1.38*alpha,1.4*alpha,1,0xffc25a)
         }
       }
-      if(x>72&&x<94&&z<24||Dolina.east.snow(x,z)>.56)add(snowCap,x,y+(i===3?2.674:1.834)*w,z,0,w);
-      h.detailed=!far;
-      if(far){
-        houseParts(distantHomes[i],h);
-        add(shade,x,y+.019,z,0,5.1*w,4.44*w,1);
-        continue
-      }
-      houseParts(styles[i],h);
-      add(shade,x,y+.024,z,0,5.23*w,4.88*w,1);
-      const d=(x-px)**2+(z-pz)**2;
-      if((x===61||d<[5.4,8.5,12][quality]**2)&&i!==3){
-        add(porch,x,y-.055,z,0,w);
-        if(i===0&&quality>0&&d<144)add(straw,x,y-.055,z,0,w)
-      }
-      if(d<[5.7,8.5,12][quality]**2&&i!==3){
-        add(barrel,x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
-        if(x!==61&&(quality||d<25))add(quality?logStack:smallStack,x-1.6*w,y-.087,z+.278*w,-pi/2,w)
+      if(x>72&&x<94&&z<24||Dolina.east.snow(x,z)>.56)add(K.fadeModel(snowCap,opacity),x,y+(i===3?2.674:1.834)*w,z,0,w);
+      // Keep roofline, facade and porch fixed through the entire approach.
+      if(far){houseParts(distantHomes[i],h,opacity);continue}
+      const mesh=d>400&&quality?K.unshadowed(styles[i]):styles[i];
+      houseParts(mesh,h,opacity);
+      if(opacity>.55)add(shade,x,y+.024,z,0,5.23*w,4.88*w,1);
+      if(i!==3){
+        add(K.fadeModel(porch,opacity),x,y-.055,z,0,w);
+        if(i===0&&quality===2)add(K.fadeModel(straw,opacity),x,y-.055,z,0,w);
+        if(quality||d<169){
+          add(K.fadeModel(barrel,opacity),x+1.317*w,y-.072,z+1.59*w,.016,w*.89);
+          if(x!==61)add(K.fadeModel(quality===2?logStack:smallStack,opacity),x-1.6*w,y-.087,z+.278*w,-pi/2,w)
+        }
       }
     }
     for(const o of monuments){

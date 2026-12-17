@@ -201,8 +201,8 @@ Dolina.ognjisce=function(G,ops){
   const home=()=>lots.find(o=>s().cabin.plot===o.id);
   const own=o=>o.id===s().cabin.plot&&s().cabin.built;
   const room={id:'hearthHome',home:true,style:0,name:'Kresnikova koča'};
-  const inside=[spot('vault','Domača skrinja',13.37,6.17),spot('fireplace','Sedi ob ognju',19.22,10.05),
-    spot('bed','Počivaj do jutra',22,6.3),spot('prayer','Moli pri znamenju',16.65,5.08),spot('song','Izberi glasbo',9,9.43)];
+  const inside=[spot('vault','Domača skrinja',13.64,9.08),spot('fireplace','Sedi ob ognju',19.22,10.05),
+    spot('bed','Prespi do jutra',12.22,9.68),spot('prayer','Moli pri znamenju',16.5,9),spot('song','Izberi glasbo',18.14,12.9)];
   const places=[...lots,spot('trail','Sled v blatu',19,64,'trail'),spot('rescue','Lumi',24,73,'dog')];
   const dogStory={id:'lumi',name:'Po sledeh v blatu',reward:25,skill:'spirit',path:[
     ['iva','Vprašaj Živano v Jelševi vasi o pogrešanem hrtu','Ponoči je počilo v hrastu in Lumi je planil čez polje. Poišči odtise južno od vasi. Dolge tačke in en sam krempelj, ki pušča črto.'],
@@ -287,6 +287,16 @@ Dolina.ognjisce=function(G,ops){
       save();close();notify('♫ '+music[id])
     })
   }
+  function sleep(){
+    const a=s(),hero=p();clear();
+    a.hp=a.maxHp;a.mana=100;hero.cooldown=hero.dew=0;
+    $('spellCount').textContent=$('dewCount').textContent='';
+    a.playtime+=((6.5-G.hour+24)%24||24)*10;
+    GameAudio.play('heal');refresh();save();
+    notify('Svita se. Življenje in mana sta obnovljena.');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('stage').animate([{opacity:1},{opacity:.04,offset:.34},{opacity:.04,offset:.54},{opacity:1}],{duration:940})
+  }
   function roomTarget(base){
     if(s().scene!==room.id)return base;
     let t=base?.kind==='exit'?base:null,d=57;
@@ -312,10 +322,7 @@ Dolina.ognjisce=function(G,ops){
       $('sitHint').textContent=key('e')+'  Vstani     ·     ♫  Glasba';$('sitHint').hidden=false;
       GameAudio.play('hearth')
     }
-    if(id==='bed'){
-      a.hp=a.maxHp;a.playtime+=((6.5-G.hour+24)%24||24)*10;
-      GameAudio.play('heal');notify('Svita se. Življenje je obnovljeno.')
-    }
+    if(id==='bed'){sleep();return true}
     if(id==='prayer'){
       if(a.prayer>0)notify('Blagoslov že varuje tvoj korak.');
       else{a.prayer=3;GameAudio.play('quest');notify('Blagoslov doma · naslednji trije udarci povzročijo pol manj škode.')}
@@ -396,5 +403,5 @@ Dolina.ognjisce=function(G,ops){
     '<p>Močnejša oprema se odklene na 4., 8., 12. in 15. ravni. Troli in poglavarji vedno pustijo kos opreme. Nove oprave lahko izdelaš tudi sam.</p></section>');
   return {damage,strike,difficulty,tune,forgeDrop,recipes,kits,discard,grant,space,free,reserve,slots,
     tool,disarm,category,list,pickup,reset,update,home,lots,own,room,inside,places,dogStory,eligible,plotLabel,plotJournal,
-    get dog(){return dog},use,roomTarget,stand,get open(){return dialog.open},close}
+    get dog(){return dog},use,sleep,roomTarget,stand,get open(){return dialog.open},close}
 };

@@ -485,7 +485,7 @@ Dolina.actors=function(K,G,L,B){
       y+(hero?p.ascent||0:0)+jump+(.707*(1-cos(lean))-drop)*f,z+cos(a.rot)*offset+(z-g.y/32)*recoil);
     if(hero&&p.dismount){base.position.x+=cos(a.rot)*p.dismount;base.position.z-=sin(a.rot)*p.dismount}
     base.scale.set(w,f,w);base.rotation.set(lean,a.rot+twist,kick*.073,'YXZ');base.updateMatrix();
-    const cutoff=g.ride||G.lore.look?0:[1.93,3.18,5.15][G.detail]+(a.full?.29:0);
+    const cutoff=g.ride||G.lore.look?0:(enemy?[3,5.8,7.7]:[4.2,8.6,11.4])[G.detail]+(a.full?.93:0);
     a.full=hero||d<cutoff||o===partner||troll||boss||o.elite||bodies[type];
     if(!a.full){
       part(distant,0,0,0,0,0,0,o.body||(gob?0x983925:0xa77154));

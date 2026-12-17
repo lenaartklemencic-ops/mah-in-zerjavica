@@ -115,9 +115,9 @@ Dolina.pot=function(K,G,L,buildings){
     }
   }
   function home(t,occluded){
-    if(!occluded(13.37,5.8,.72,1.01,.44))add(buildings.coffer,13.37,0,5.8,0,1.17);
-    add(marker,16.65,0,4.78);add(glow,16.65,1.3,4.88,0,1.5,1.45,1);
-    add(seat,19.22,0,11.4);add(lute,9,.89,8.48,1.25)
+    if(!occluded(13.64,8.47,.72,1.01,.44))add(buildings.coffer,13.64,0,8.47,0,1.17);
+    add(marker,16.5,0,8.4);add(glow,16.5,1.3,8.5,0,1.5,1.45,1);
+    add(seat,19.22,0,11.4);add(lute,18.14,.91,13.49,1.25)
   }
   function drop(o,x,y,z,t){
     const coin=o.item==='coin',bone=o.item==='bones';

@@ -27,7 +27,7 @@ check('continuous hydrology', game.includes('drawHydrology()'));
 check('spam-hit combat', game.includes("keys[' ']"));
 check('hit sound', game.includes("A.play('hit')"));
 check('save slots', game.includes("'mah-save-'"));
-check('day/night clock', game.includes("ui.clock.textContent"));
+check('day/night clock', game.includes("setLabel(ui.clock,clock)") && game.includes("String(hour).padStart(2,'0')") && game.includes("hour<6?'Noč'"));
 check('weather settings', game.includes('weatherFx'));
 check('inventory panel', html.includes('id="inventory"'));
 check('skills panel', html.includes('id="skillList"'));

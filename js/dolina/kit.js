@@ -18,7 +18,7 @@ Dolina.kit = function (scene) {
       const ctx=patch.getContext('2d');
       ctx.fillStyle=id.endsWith('-n')?'#8080ff':({meadow:'#675e34',trail:'#705237',slate:'#62594f',lime:'#d2bc9e',paving:'#8a7a68',bark:'#604b38'})[id]||'#a38b73';
       ctx.fillRect(0,0,size,size);tex.image=patch;tex.needsUpdate=true;
-      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=id.endsWith('-n')?1:2;
       if(!id.endsWith('-n'))tex.colorSpace=T.SRGBColorSpace;
       maps[id]=tex;
     }
@@ -110,15 +110,54 @@ Dolina.kit = function (scene) {
       const key=m+'fade'+k;
       if(!materials[key]){
         const a=materials[m],b=a.clone();b.onBeforeCompile=a.onBeforeCompile;b.customProgramCacheKey=()=>a.customProgramCacheKey()+'-fade';
+        if(treated.has(a))treated.add(b);
         b.transparent=true;b.opacity=a.opacity*k/6;b.alphaTest=Math.min(a.alphaTest,.042);b.depthWrite=false;b.forceSinglePass=true;
         materials[key]=b
       }
       return {g,m:key,far:true}
     })
   }
+  // Fold distant geometry into the same haze as the ground *before* range culling.
+  // Compute horizontal distance per vertex so a wide field of view has no visible corners.
+  const horizon={value:44},treated=new WeakSet();
+  function aerial(m){
+    if(treated.has(m)||!m.fog)return m;
+    treated.add(m);
+    const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+'-aerial';
+    m.onBeforeCompile=function(s,r){
+      compile.call(this,s,r);
+      s.uniforms.horizon=horizon;
+      s.vertexShader='varying float vHaze;uniform float horizon;\n'+s.vertexShader.replace('#include <fog_vertex>',`
+        #include <fog_vertex>
+        vec4 groundPos=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          groundPos=instanceMatrix*groundPos;
+        #endif
+        float span=length((modelMatrix*groundPos).xz-cameraPosition.xz);
+        vHaze=smoothstep(horizon*.84,horizon+2.,span);`);
+      s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>',`
+        #include <fog_fragment>
+        #ifdef USE_FOG
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,vHaze);
+        #endif`)
+    };
+    return m
+  }
+  const staticCopies=new WeakMap();
+  function unshadowed(shape){
+    let copy=staticCopies.get(shape);
+    if(!copy){copy=shape.map(e=>({...e,far:true}));staticCopies.set(shape,copy)}
+    return copy
+  }
   function begin(){for(const b of batches.values())b.n=0}
   function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
-    tmp.position.set(x,y,z);tmp.scale.set(size,sy,sz);tmp.rotation.set(rx,angle,rz,'YXZ');tmp.updateMatrix();
+    if(!rx&&!rz){
+      const c=Math.cos(angle),s=Math.sin(angle);
+      tmp.matrix.set(c*size,0,s*sz,x, 0,sy,0,y, -s*size,0,c*sz,z, 0,0,0,1)
+    }else{
+      tmp.position.set(x,y,z);tmp.scale.set(size,sy,sz);tmp.rotation.set(rx,angle,rz,'YXZ');tmp.updateMatrix()
+    }
     put(shape,tmp.matrix,tint)
   }
   function put(shape,matrix,tint=0xffffff){
@@ -127,7 +166,7 @@ Dolina.kit = function (scene) {
       if(!b){b={n:0,cap:0};batches.set(entry,b)}
       if(b.n===b.cap){
         const prev=b.mesh;b.cap=Math.max(8,b.cap*2);
-        const mesh=new T.InstancedMesh(entry.g,materials[entry.m],b.cap);
+        const mesh=new T.InstancedMesh(entry.g,aerial(materials[entry.m]),b.cap);
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         mesh.setColorAt(0,tmpC.set(0xffffff));
         mesh.instanceColor.setUsage(T.DynamicDrawUsage);
@@ -137,6 +176,7 @@ Dolina.kit = function (scene) {
           scene.remove(prev);prev.dispose()
         }
         mesh.frustumCulled=false;
+        mesh.renderOrder=materials[entry.m].alphaTest>0?2:0;
         if(!entry.far&&['wood','reed','tile','stone','slate','lime','glass','bark','cliff','pine','spray','leaf'].includes(entry.m))mesh.layers.enable(1);
         mesh.castShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace','grass','field','flower','distant'].includes(entry.m);
         mesh.receiveShadow=!entry.far&&!['glow','shade','lit','flame','glass','trace'].includes(entry.m);
@@ -174,5 +214,5 @@ Dolina.kit = function (scene) {
     for(const m of Object.values(materials)){m.map?.dispose();m.dispose()}
     for(const t of Object.values(maps))t.dispose()
   }
-  return {T,V,pi,sat,ease,rand,color,model,fadeModel,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
+  return {T,V,pi,sat,ease,rand,color,model,fadeModel,unshadowed,aerial,horizon,add,put,begin,end,dispose,shade,glow,materials,map,time,canvas,up,fade}
 };

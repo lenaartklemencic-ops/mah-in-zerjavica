@@ -133,7 +133,7 @@ Dolina.land = function (K,G,scene) {
         vec3 path=texture2D(dirt,vMapUv*1.36).rgb*vec3(2.5,2.1,1.68);
         vec3 stonePath=texture2D(stone,vMapUv*1.7).rgb;
         vec3 cliff=texture2D(rocks,vMapUv*.48).rgb;
-        cliff=mix(cliff,texture2D(rocks,vMapUv*1.73+.13*cliff.rg).rgb,.29);
+        if(vMasks.z>.005)cliff=mix(cliff,texture2D(rocks,vMapUv*1.73+.13*cliff.rg).rgb,.29);
         float gravel=smoothstep(.15,.83,vMasks.x+.6*path.g-.07);
         vec3 ground=mix(meadow*vec3(.76,1.54,.79),mix(path,stonePath,vMasks.y),gravel);
         diffuseColor.rgb*=mix(ground,cliff*vec3(.84,.94,1.04),vMasks.z);
@@ -151,6 +151,7 @@ Dolina.land = function (K,G,scene) {
         diffuseColor.rgb=mix(diffuseColor.rgb,peat*(.69+.87*path.g),vZone.y*.91);
       `)
     };
+    K.aerial(mat);
     const holder=new T.Group();scene.add(holder);
     // 16 x 16 tile bounding boxes keep off-screen valleys off the GPU.
     const ready=new Set();
@@ -176,7 +177,7 @@ Dolina.land = function (K,G,scene) {
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('masks',new T.Float32BufferAttribute(masks,3));
       geo.setAttribute('zone',new T.Float32BufferAttribute(zones,2));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;holder.add(mesh);
+      const mesh=new T.Mesh(geo,mat);mesh.renderOrder=1;mesh.receiveShadow=true;holder.add(mesh);
       // Airborne mesh reuses every second row/column and the same GPU attributes.
       // All patches switch together so borders always have matching heights.
       const air=new T.BufferGeometry(),indices=[],stride=2*sizeX+1;
@@ -273,7 +274,7 @@ Dolina.land = function (K,G,scene) {
       gl_FragColor=sRGBTransferEOTF(vec4(mix(haze,c,smoothstep(.0,.115,alt)),1.));
       #include <colorspace_fragment>
     }`
-  }));sky.renderOrder=-10;scene.add(sky);
+  }));sky.renderOrder=8;scene.add(sky);
   // Bake three continuous, eroded alpine skylines once, with separate parallax.
   // Elevation, snow cover and rock aspect are packed into a single texture per ridge.
   const mountains=[];
@@ -333,7 +334,7 @@ Dolina.land = function (K,G,scene) {
           #include <colorspace_fragment>
         }`
     }));
-    scene.add(m);mountains.push(m)
+    m.renderOrder=7;scene.add(m);mountains.push(m)
   }
   // Reflect the sky, distant ridges, trees and buildings in a small linear buffer.
   // Clip everything below the water plane in the reflected camera's view space.
@@ -390,7 +391,7 @@ Dolina.land = function (K,G,scene) {
       outgoingLight=mix(lake,reflectedSky,fresnel)+vec3(2.4,1.66,.93)*glitter*(1.-.82*marsh)*sunPower*(1.-cloudy);
       #include <opaque_fragment>`)
   };
-  water.position.set(WW/2,0,WH/2);water.receiveShadow=true;scene.add(water);
+  water.position.set(WW/2,0,WH/2);water.renderOrder=5;water.receiveShadow=true;scene.add(water);
   function releaseWater(){
     reservoir?.dispose();reservoir=null;reflected.value=null;blend.value=0;reflectionActive=false;
   }
@@ -459,29 +460,24 @@ Dolina.land = function (K,G,scene) {
 Dolina.grove = function(K,G,L){
   const {T,pi,model,add,shade,rand,materials,canvas,time,color}=K;
   const {sin,cos,hypot,floor,max,min,abs}=Math,r=rand(1234);
+  // Light broad patches at the vertices instead of paying for shadow taps
+  // on every overlapping leaf pixel. The ground still receives their shadows.
+  const tint={value:new T.Color()},sunVec={value:new T.Vector3()};
   function green(key,tex,wind) {
     const foliage=['leaf','pine','spray'].includes(key);
-    const m=materials[key]=new T.MeshLambertMaterial({map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:foliage?.32:.44});
+    const m=materials[key]=new T.MeshBasicMaterial({map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:foliage?.32:.44});
     m.onBeforeCompile=s=>{
-      s.uniforms.clock=time;
-      s.vertexShader='uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      Object.assign(s.uniforms,{clock:time,canopy:tint,sunVec});
+      s.vertexShader='uniform float clock;uniform vec3 canopy,sunVec;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         vec3 stem=instanceMatrix[3].xyz;
         transformed.x+=sin(clock*1.72+stem.x*.83+stem.z*.73+position.y*1.6)*${wind}*max(0.,position.y);
-      `).replace('#include <defaultnormal_vertex>',`
-        #include <defaultnormal_vertex>
-        transformedNormal=normalize(transformedNormal*.35+mat3(viewMatrix)*vec3(.14,.86,.09));
-      `);
-      s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',`
-        #include <normal_fragment_begin>
-        normal*=faceDirection;
-      `).replace('#include <opaque_fragment>',`
-        float litBack = max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-        outgoingLight += diffuseColor.rgb * directionalLights[0].color * (0.02+0.15*pow(litBack,3.0));
-        #include <opaque_fragment>
+        vec3 N=normalize(mat3(instanceMatrix)*normal+vec3(.2,2.1,.19));
+        float scatter=max(0.,dot(normalize(cameraPosition-stem),-sunVec));
+        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.18*scatter*scatter);
       `)
     };
-    m.customProgramCacheKey=()=>key;
+    m.customProgramCacheKey=()=>key+'-leaf'
   }
   function stroke(c,x,z,u,v,w,col){
     c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke()
@@ -725,42 +721,47 @@ Dolina.grove = function(K,G,L){
   }
   const {WH,WW}=G;
   const winter=Dolina.winterTrees(K,fan);
-  function draw(x,z,quality,dist,see,occluded,day,clock){
+  function draw(x,z,quality,dist,see,occluded,day,clock,sun,cloud){
+    sunVec.value.copy(sun);
+    tint.value.setRGB(.083+day*1.24,.137+day*1.13,.207+day*.92).multiplyScalar(1-cloud*.38);
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
     const air=G.state.ride;
     const fade=(tree,block)=>{
-      if(!block&&(tree.alpha==null||tree.alpha===1))return 1;
+      if(!block&&(tree.alpha==null||tree.alpha===1)&&!tree.hidden)return 1;
       tree.hidden=block;
       const d=min(.09,max(0,clock-(tree.clock??clock-.03)));tree.clock=clock;
       const prev=tree.alpha??1;
-      return tree.alpha=K.sat(prev+(block?-6.5:4.7)*d)
+      return tree.alpha=K.sat(prev+(block?-5.15:3.3)*d)
     };
     for(const tree of trees){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
-      if(G.state.harvested[o.id]||!see(u,v,3))continue;
+      if(G.state.harvested[o.id]||!see(u,v,3.7))continue;
       const d=(u-x)**2+(v-z)**2;
       if(o.type==='tree'){
         // Cull the crown, trunk, undergrowth and contact shadow together.
         if(o.snag||o.frost){
-          const radius=(o.snag?1.09:1.26)*size;
-          const alpha=fade(tree,occluded(u,v,radius,h+size*(o.snag?4.7:5.8),radius,tree.hidden));
+          const radius=(o.snag?.31:1.12)*size;
+          const alpha=fade(tree,occluded(u,v,.21*size,h+3*size,.21*size,tree.hidden,h)||
+            occluded(u,v,radius,h+size*(o.snag?4.7:5.8),radius,tree.hidden,h+1.38*size));
           if(alpha>.04){
             add(K.fadeModel(o.snag?winter.dead[(o.x+o.y*7>>5)%3]:winter.pine,alpha),u,h-(o.frost?.35:.12),v,yaw,size,size,size,0xffffff,0,o.bump*.055||0);
             if(d<156&&h>0)add(shade,u,h+.019,v,0,1.87*size,1.87*size,1)
           }
           continue
         }
-        const radius=(conifer?1.57:2.17)*size;
-        const alpha=fade(tree,occluded(u,v,radius,h+size*(conifer?7.04:5.54),radius,tree.hidden));
+        const r=(conifer?1.04:1.56)*size;
+        const alpha=fade(tree,occluded(u,v,.195*size,h+3.1*size,.195*size,tree.hidden,h)||
+          occluded(u,v,r,h+size*(conifer?6.51:5.46),r,tree.hidden,h+size*(conifer?1.33:1.97)));
         if(alpha<.04)continue;
-        const near=tree.near=d<((air||G.lore.look?10:[10,16,24][quality])+(tree.near?.88:0))**2;
-        const close=tree.close=!air&&d<([4.75,7.75,12][quality]+(tree.close?.76:0))**2;
-        const crown=conifer?(close?fir:near?midFir:farFir):(close?oak:near?midOak:farOak);
-        const treeTint=conifer?0xb5c4aa:tone;
-        add(K.fadeModel(crown,alpha),u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,treeTint,0,o.bump*.055||0);
-        if(close&&quality&&size>1.08)add(K.fadeModel(shrub,alpha),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
-        if(near)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
+        // An identical silhouette for the entire walk. Only the shadow pass has a short radius.
+        const detailed=quality===2&&!air&&!G.lore.look;
+        const crown=air||G.lore.look?(conifer?farFir:farOak):detailed?(conifer?fir:oak):(conifer?midFir:midOak);
+        const near=tree.near=d<(tree.near?324:256);
+        const mesh=near||air||!quality?crown:K.unshadowed(crown);
+        add(K.fadeModel(mesh,alpha),u,h-.11,v,yaw,size,size*(conifer?1.13:.99),size,conifer?0xb5c4aa:tone,0,o.bump*.055||0);
+        if(near&&size>1.08&&quality&&!air)add(K.fadeModel(shrub,alpha),u+.53*sin(yaw),h-.128,v+.45*cos(yaw),-yaw,.89,.82,.89,tone);
+        if(near&&alpha>.6)add(shade,u,h+.025,v,0,3.12*size,3.12*size,1)
       }else if(d<(o.type==='flower'&&day<.66?25:air?16:[10,14,18][quality])**2){
         if(o.type==='rock'&&occluded(u,v,.58*size,h+.92*size))continue;
         if(o.type==='flower'&&day<.93)add(aura,u,h,v,yaw,size*1.27,size*1.22,size*1.27);

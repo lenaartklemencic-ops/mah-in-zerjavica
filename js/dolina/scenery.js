@@ -322,65 +322,44 @@ Dolina.scenery=function(K,G,L){
       add(throne,x+.2*sin(yaw),0,z+.2*cos(yaw),yaw,.53,.85,.53);return
     }
     if(G.lore.room())return;
-    const style=G.lore.known(id)?.style||0,inn=id==='kresnikInn'||G.lore.known(id)?.inn;
-    const home=G.lore.known(id)?.home;
-    const mill=id==='riverMill'||G.lore.known(id)?.mill,span=mill?4.95:home?10.04:13.21;
+    const style=G.lore.known(id)?.style||0;
+    const {north,span,home,inn,mill,bed:sleeper,fireX,fireZ,hall}=G.lore.plan(id);
+    const edge=span-.38;
     for(const side of [-1,1]){
-      const x=15+side*(span-.23);
-      if((eye.x-15)*side<span-.24){
-        add(weaving,x,0,mill?12.4:12.15,-side*pi/2,1.12,1.07,1,[0xffffff,0x99ccff,0xdaf18b,0xffcca1][style]);
-        add(plants,x,0,mill?8.21:7.8,-side*pi/2)
+      if(eye.z<17.16)add(windowFrame,15+side*3.1,0,17.24,pi,.73);
+      if((eye.x-15)*side>edge)continue;
+      const x=15+side*edge;
+      add(weaving,x,0,12.76,-side*pi/2,.83,.96,1,[0xffffff,0x99ccff,0xdaf18b,0xffcca1][style]);
+      for(const z of [north+2.35,15.39]){
+        add(windowFrame,x,0,z,-side*pi/2,.79);
+        add(glow,x-side*.26,1.64,z,-side*pi/2,2.1,2.26,1)
       }
     }
-    if(home){
-      for(const [x,z,a] of [[15,4.05,0],[21.7,11.25,-.11],[9,12.95,0]]){
-        if(!occluded(x,z,1.12,2.24,.51)){
-          add(x===9?cabinet:cupboard,x,0,z,a);
-          add(shade,x,.022,z,a,3.8,1.85,1);
-          if(x===15)add(plants,x,0,z)
-        }
-      }
-      add(rug,19.84,0,13.52,-.069,.49,1,.71,0xf5cdb2)
+    if(eye.z>north+.38){
+      for(const x of (home?[14.9]:[12.64,17.44]))add(windowFrame,x,0,north+.39,0,.7);
+      if(mill)add(cabinet,11.45,0,7.68)
     }
-    if(eye.z<17.16)for(const side of [-1,1])add(windowFrame,15+side*(mill?3.14:4),0,17.24,pi,.8);
-    for(const side of [-1,1])if((eye.x-15)*side<span-.22){
-      for(const z of mill?[10,14.4]:[5.6,10,14.4]){
-        add(windowFrame,15+side*span,0,z,-side*pi/2,.84);
-        add(glow,15+side*(span-.41),1.6,z,-side*pi/2,2.42,2.48,1)
-      }
+    if(eye.z<17.16&&!inn&&!mill&&!hall&&!occluded(11.4,16.42,1.12,2.24,.51)){
+      add(style%2?cupboard:cabinet,11.4,0,16.42,pi);
+      add(shade,11.4,.022,16.42,0,3.17,1.81,1)
     }
-    if(mill){
-      add(rug,15.92,0,12.4,0,.52,1,.65,0xffdbac);
-      if(showTable){
-        add(supper,12.22,0,11.06);add(glow,11.354,1.25,11.06,0,.75,.86,1)
-      }
-      if(showHearth)add(hearth,15,0,8.12);
-      if(eye.z>7.23&&!occluded(11.45,7.68,1.02,2.16,.47))add(cabinet,11.45,0,7.68);
-      if(eye.z>7.23)add(windowFrame,17.62,0,7.08,0,.79);
-      return
-    }
-    if(eye.z>3)for(let j=0;j<(home?4:5);j++){
-      const x=home?7.34+j*5.12:3.38+j*5.79;add(windowFrame,x,0,home?3.41:2.77,0,home?.84:1);
-      add(glow,x,1.86,3.21,0,3.32,3.54,1)
-    }
-    add(rug,home?13.66:15,0,home?7.4:12,0,home?.66:1,1,home?.73:1,[0xffffff,0xc0ffda,0xf6cb96,0xabddff][style]);
-    const counter=(x,z)=>{
-      if(occluded(x,z,2.42,1.65,.61))return;
-      add(bar,x,0,z);
-      for(const i of [-1,1])add(glow,x+1.53*i,1.62,z-.175,0,.94,1.11+.13*sin(9*t+i),1)
-    };
+    add(rug,15.25,0,12.34,-.03,.44,1,.62,[0xffffff,0xc0ffda,0xf6cb96,0xabddff][style]);
     if(G.lore.known(id)?.cellar)add(hatch,G.lore.stairs.x/32,0,G.lore.stairs.y/32);
-    if(showHearth)add(hearth,G.lore.known(id)?.home?19.22:15,0,G.lore.known(id)?.home?9:4);
+    if(showHearth)add(hearth,fireX,0,fireZ);
+    if(showTable){
+      const x=mill?12.22:18.14,z=mill?11.06:13.52;
+      add(supper,x,0,z);add(glow,x-.866,1.25,z,0,.75,.86,1)
+    }
     if(inn){
-      counter(12,9.45);counter(6,6);
+      if(!occluded(12,9.45,2.42,1.65,.61)){
+        add(bar,12,0,9.45);
+        for(const i of [-1,1])add(glow,12+1.53*i,1.62,9.275,0,.94,1.11+.13*sin(9*t+i),1)
+      }
       if(!occluded(18,11.67,1.71,1.84,1.19))add(cards,18,0,11.67);
       actor(host,false,false,t,dt,true)
-    }else{
-      const x=style%2?6:23;
-      if((G.lore.known(id)?.home||id==='miraHouse')&&!occluded(x,6,1.24,2.65,1.81))add(bed,x,0,6);
-      counter(9,8.5);
-      if(home&&style===0&&!occluded(9,8.5,2.42,2.98,.61))add(plants,9,0,8.22)
     }
+    if(sleeper&&!occluded(sleeper.x/32,sleeper.y/32,.76,1.24,1.25))
+      add(bed,sleeper.x/32,0,sleeper.y/32,0,.65,.82,.67)
   }
   return {world,room}
 };

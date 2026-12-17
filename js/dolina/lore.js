@@ -245,31 +245,36 @@ Dolina.lore=function(G,ops){
     }
     return false
   }
+  // Geometry, interaction anchors and collision share one plan for each building.
+  const plans=new Map();
+  function plan(id=G.state.scene){
+    if(plans.has(id))return plans.get(id);
+    const info=known(id),home=!!info?.home,mill=id==='riverMill'||info?.mill,inn=id==='kresnikInn'||info?.inn;
+    const hall=['kresnikTemple','dwarfHall','kresnikHall'].includes(id);
+    const span=hall?7.53:inn?6.7:mill?5.36:5.48,north=hall?5.87:mill?6.74:inn?6.29:7.53;
+    const bed=home||id==='miraHouse'?point('sleep','Prespi do jutra',11.29,9.68,'bed'):null;
+    const fireX=home?19.22:15,fireZ=home?8.86:north+1.38;
+    const p={span,north,home,inn,mill,hall,bed,fireX,fireZ};
+    plans.set(id,p);return p
+  }
   function furniture(x,z,r){
-    const id=G.state.scene,home=known(id)?.home;
+    const id=G.state.scene;
     const rect=(u,v,w,h)=>abs(u-x)<w+r&&abs(v-z)<h+r;
     const chamber=room(),prop=chamber?.prop;
     if(chamber?.mode&&chamber.mode!=='lava'&&chamber.pads.some(([u,v])=>hypot(u-x,v-z)<r+.38))return true;
     if(prop)return rect(prop.x,prop.z,prop.side?.28:.43,prop.side?.43:.28);
+    if(chamber)return false;
+    const {north,span,home,inn,mill,hall,bed,fireX,fireZ}=plan(id);
+    if(abs(x-15)>span-.36-r||z<north+.36+r||z>17.37-r)return true;
     if(known(id)?.cellar&&(rect(12.2,12.6,.074,1.07)||rect(13.8,12.6,.074,1.07)))return true;
-    if(id==='riverMill'||known(id)?.mill){
-      return x<9.91+r||x>20.09-r||z<7.08+r||z>17.31-r||
-        rect(15,7.88,1.42,.83)||rect(615/T,8.52,.52,.36)||
-        rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34)
-    }
-    if(id===path.room.id&&(rect(13.37,5.8,.72,.44)||rect(16.65,4.78,.44,.39)||rect(19.22,11.4,.51,.36)))return true;
-    if(home&&(x<4.96+r||x>25.04-r||z<3.53+r||rect(15,4.05,1.59,.48)||rect(21.7,11.25,1.16,.55)||rect(9,12.95,1.2,.46)))return true;
-    if(z<3.19+r||x<1.69+r||x>28.31-r||z>17.31-r)return true;
-    const bar=(u,v)=>rect(u,v,2.38,.55)||rect(u-1.6,v+.89,.32,.32)||rect(u+1.6,v+.89,.32,.32);
-    if(!home&&(rect(15,3.8,1.42,.8)||rect(615/T,8.52,.52,.36)))return true;
-    if(id==='kresnikInn'||known(id)?.inn){
-      return bar(12,9.45)||bar(6,6)||rect(12,8.47,.38,.38)||hypot(x-18,z-11.67)<1.02+r||
-        [0,1,2,3].some(j=>hypot(x-18-1.32*Math.sin(j*Math.PI/2),z-11.67-1.32*Math.cos(j*Math.PI/2))<.38+r)
-    }
-    const bed=known(id)?.style%2?6:23;
-    return (home||id==='miraHouse')&&rect(bed,6,1.17,1.86)||bar(9,8.5)||
-      (home?rect(19.22,8.48,1.39,.51):rect(3,3.59,1.2,.64)||rect(26,3.59,1.2,.64))||
-      (['kresnikTemple','dwarfHall','kresnikHall'].includes(id)&&[7,15,23].some(u=>rect(u,4.6,.68,.68)))
+    if(rect(fireX,fireZ-.57,1.36,.71)||!home&&rect(615/T,8.52,.52,.36))return true;
+    if(mill)return rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34);
+    if(inn)return rect(12,9.45,2.38,.55)||rect(12,8.47,.38,.38)||[10.4,13.6].some(u=>rect(u,10.34,.32,.32))||
+      hypot(x-18,z-11.67)<1.02+r||[0,1,2,3].some(j=>hypot(x-18-1.32*Math.sin(j*Math.PI/2),z-11.67-1.32*Math.cos(j*Math.PI/2))<.38+r);
+    if(bed&&rect(bed.x/T,bed.y/T,.76,1.25))return true;
+    if(id===path.room.id&&(rect(13.64,8.47,.72,.44)||rect(16.5,8.4,.44,.39)||rect(19.22,11.4,.51,.36)))return true;
+    if(hall)return [10.1,19.9].some(u=>rect(u,6.99,.68,.68));
+    return rect(18.14,13.52,1.38,.54)||rect(18.14,14.52,.34,.34)||rect(11.4,16.42,1.11,.48)
   }
   function restore(){
     cached=null;closeLook();
@@ -303,6 +308,11 @@ Dolina.lore=function(G,ops){
       return null
     }
     if(s.scene!=='world'&&base?.kind==='chest'&&known(s.scene)?.home)base={kind:'hearth',label:'Pogrej se ob ognju'};
+    if(s.scene!=='world'&&s.scene!==path.room.id){
+      const bed=plan().bed;
+      if(bed&&hypot(Math.max(0,abs(s.x/T-bed.x/T)-.76),Math.max(0,abs(s.y/T-bed.y/T)-1.25))<1.12)
+        return {kind:'bed',o:bed,label:bed.name}
+    }
     const pool=s.scene==='world'?places:s.scene==='kresnikInn'||known(s.scene)?.inn?inn:known(s.scene)?.cellar?[stairs]:[];
     let best=base?.o?hypot(s.x-base.o.x,s.y-base.o.y):base?0:56;
     for(const o of pool){
@@ -326,6 +336,7 @@ Dolina.lore=function(G,ops){
       GameAudio.play('door');updateUI();save();notify(known(s.scene).name);return true
     }
     if(ritual(t))return true;
+    if(t.kind==='bed'){path.sleep();return true}
     if(t.kind==='hearth'){s.hp=Math.min(s.maxHp,s.hp+12);notify('Toplota ognja · '+s.hp+' / '+s.maxHp);updateUI();save();return true}
     if(t.kind==='chest'&&s.scene==='matjazCave'){
       const q=current('matjazCave');
@@ -364,7 +375,7 @@ Dolina.lore=function(G,ops){
     }
     if(q)advance(q);
     else if(o.shape==='ledge')panorama(o);
-    else if(inn.includes(o)){clearControls();Dolina.inn.open(o.id,s,()=>{updateUI();save()})}
+    else if(inn.includes(o)){clearControls();Dolina.inn.open(o.id,s,()=>{updateUI();save()},building?.inn?building.name:'Srebrni petelin')}
     else{
       const tale=steps.find(a=>a.path.some(([id])=>id===o.id));
       if(tale&&now(tale)){s.track=tale.id;updateUI();save();notify(now(tale)[1])}
@@ -416,6 +427,6 @@ Dolina.lore=function(G,ops){
     }
     resources.length=0;resources.push(...keep)
   }
-  const api={trialStep,stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
+  const api={plan,trialStep,stairs,places,ledges,steps,known,inn,mazes,room,furniture,hint,focus,restore,current,closest,use,journal,thin,closeLook,look:null};
   return api
 };

@@ -120,3 +120,61 @@
 .three .firstSteps{margin:8px 0 14px;padding:12px 16px;border:1px solid #b189555c;border-left:3px solid #c29448;background:#ad814318;text-align:left;line-height:1.28}
 .three .firstSteps p{margin:6px 0}
 @media(max-height:600px),(max-width:670px){#languages{top:6px;right:6px}#languages button{font-size:14px;padding:3px 6px}}
+.three #vitals #mana{background:linear-gradient(90deg,#397bd1,#8fddf7)}
+.three #vitals #manaCount{margin-left:10px;font:600 13px 'Alegreya Sans';color:#ace5ff}
+/* Keep the header and navigation out of each individual scrolling page. */
+.three.bag-open .hud,.three.bag-open .hud:has(#bag.active){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);
+  width:min(494px,96vw);height:auto;max-height:none;overflow:hidden;padding:12px 14px;align-content:stretch
+}
+.three.bag-open .hud #bagClose{grid-column:2;grid-row:1;align-self:center;float:none;position:static}
+.three.bag-open .hud .hero-card,.three.bag-open .hud:has(.active) .hero-card{
+  grid-column:1;grid-row:1;display:block;margin:0;padding:7px 10px;height:60px;overflow:hidden
+}
+.three.bag-open .hud .hero-card :is(label,.meter){display:none}
+.three.bag-open .hud .tabs.expanded{grid-row:2;grid-column:1/-1;position:static;overflow:hidden;grid-template-rows:repeat(2,36px);gap:3px;align-self:start;margin:0}
+.three.bag-open .hud .tabs.expanded button{padding:3px;min-height:0;height:36px;font:600 16px 'Alegreya Sans'!important}
+.three.bag-open .hud .tab-panel.active{display:block;grid-column:1/-1;grid-row:3;min-height:0;max-height:none;height:auto;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;padding-bottom:24px}
+.three.bag-open .hud #bag #itemDetail{top:0}
+.three.bag-open .hud .music-card{display:none}
+@media(max-height:520px){.three.bag-open .hud .tabs.expanded{grid-template-columns:repeat(6,1fr);grid-template-rows:36px}.three.bag-open .hud .tabs.expanded button{font-size:13px!important}}
+/* Shared palette for map leaves, inn tables and future paper panels. */
+.three{--ink:#392718;--leaf:#eed4a1;--gilt:#c5a468;--binding:#29291f;--seal:#803722;--paper:radial-gradient(ellipse at 42% 34%,#f4dfb3aa,transparent 71%),repeating-linear-gradient(17deg,#613d1c09 0 1px,transparent 1px 5px),linear-gradient(118deg,#c59c5e,#ebcd97 38%,#e0bb81 76%,#c69759)}
+.three #tavern{width:min(812px,96vw);padding:clamp(13px,2.4vw,25px);background:var(--paper);color:var(--ink);border:6px double #704423;outline:1px solid #e6c691;outline-offset:-6px;box-shadow:inset 0 0 46px #60330d86,0 13px 60px #080604bb;scrollbar-color:#956341 var(--leaf)}
+.three #tavern::backdrop{background:#100f0cbc}
+.three #tavern header{border-bottom:3px double #7a512f;padding:0 2px 12px;margin:0 0 13px;gap:8px;flex-wrap:nowrap}
+.three #tavern h2{font:600 clamp(24px,3vw,37px)/1.04 Jelsa,Georgia,serif;color:#41281a;margin:5px 0 0}
+.three #tavern header small{font-weight:bold;letter-spacing:.23em;color:var(--seal)}
+.three #tavern header div{padding-left:12px;border-left:3px solid var(--seal)}
+.three #tavern button:not(.card){background:linear-gradient(#433424,#2a201a);color:#ffe8b5;border:1px solid #705133;box-shadow:inset 0 0 0 2px #382819,inset 0 0 0 3px #ab8554;min-height:41px}
+.three #tavern button:focus-visible{outline:3px solid #874426;outline-offset:1px}
+.three #tavern :is(.moves,.meals) button:hover,.three #tavern button[data-move=play]{background:var(--seal);color:#fff3d4}
+.three #tavern header button{white-space:nowrap;margin:0}
+.three #tavern .seats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 12px}
+.three #tavern .seats span{display:flex;align-items:center;justify-content:space-between;font-weight:600;background:#94622920;border:1px solid #875e3899;padding:5px 10px}
+.three #tavern .seats b{font:600 16px Georgia;opacity:.86}
+.three #tavern .seats .turn{background:var(--seal);color:#ffebbe;border-color:#652918}
+.three #tavern .felt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:clamp(76px,15vh,143px);max-height:24vh;overflow:auto;color:#eed8a8;background:radial-gradient(ellipse,#34483b,#1b2b24);border:4px double var(--gilt);box-shadow:0 0 0 2px #66401f,inset 0 1px 31px #070d08ab;border-radius:4px;padding:8px}
+.three #tavern .felt span{font:italic 20px Jelsa,Georgia}
+.three #tavern .felt button{font-family:Georgia;background:#f8e6bf;color:#372416}
+.three #tavern .moves{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;min-height:54px}
+.three #tavern p,.three #tavern h3{margin:8px 0;color:var(--ink);min-height:1.45em}
+.three #tavern .hand{display:flex;gap:clamp(3px,.75vw,9px);margin:18px auto 10px;justify-content:center}
+.three #tavern button.card{width:clamp(34px,10.2vw,72px);min-width:0;height:auto;aspect-ratio:.69;margin:0;border:1px solid #82542f;background:linear-gradient(123deg,#fff8e4,#f8ebca 70%,#dfc59c);outline:1px solid #966b4344;outline-offset:-4px;box-shadow:1px 3px 4px #29160444;display:flex;flex-direction:column;justify-content:space-between;padding:5px 7px;line-height:1;font-size:clamp(14px,2vw,21px);transition:transform .13s ease}
+.three #tavern .card b{align-self:flex-start;line-height:1}
+.three #tavern .card b:last-child{align-self:flex-end;transform:rotate(180deg)}
+.three #tavern .card i{align-self:center;font:normal clamp(17px,3vw,34px)/1 Georgia}
+.three #tavern .card:hover{transform:translateY(-4px)}
+.three #tavern .card.held{background:#ffe5a0;box-shadow:0 0 0 2px var(--seal),0 6px 6px #57300f73;transform:translateY(-11px)}
+.three #tavern details,.three #tavern summary{color:#4a301f}
+.three #tavern details{border-top:1px solid #865c3499;padding-top:9px}
+.three #tavern summary{font-weight:700;cursor:pointer}
+@media(max-width:540px){.three #tavern .seats span{font-size:14px;padding:3px}.three #tavern button.card{padding:3px;min-height:56px}.three #tavern .moves button{font-size:15px;padding:6px 9px}}
+
+.three.bag-open .hud:has(.tab-panel.active){grid-template-rows:60px 92px minmax(0,1fr)}
+.three.bag-open .hud:has(#quest.active) .hero-card{display:block}
+.three.bag-open .hud:has(#quest.active) .tabs.expanded{margin:0}
+.three.bag-open .hud .hero-card .hero-row{margin:0;height:44px}
+.three.bag-open .hud .hero-card .hero-avatar{height:40px;width:40px}
+@media(max-height:520px){.three.bag-open .hud:has(.tab-panel.active){grid-template-rows:60px 53px minmax(0,1fr)}}
+.three #frameStats{position:absolute;z-index:5;pointer-events:none;right:13px;top:12px;padding:4px 10px;color:#ffe9bb;border:1px solid #9a7a4c80;background:#161912dc;font:600 14px 'Alegreya Sans';font-variant-numeric:tabular-nums}
