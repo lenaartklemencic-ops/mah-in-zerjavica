@@ -141,3 +141,497 @@
 .three #quest .resume-main{display:block;width:100%;margin:12px 0;padding:11px 15px;text-align:left;background:#272a20;color:#ffda8a;border:1px solid #d5ab59;font:600 19px/1.2 Jelsa,Georgia,serif;cursor:pointer}
 .three #quest .resume-main small{display:block;margin-top:3px;color:#faecd3;font:16px/1.2 var(--copy)}
 @media(max-height:560px),(max-width:640px){.three #actClue{display:none}}
+
+/* Listine doline. The inn, flight guide and all other panels share one paper,
+   walnut trim, iron-gall ink and red wax for the current choice. */
+.three{
+  --ink:#2f2015;--faint:#492f1f;--rule:#84573375;--seal:#63200e;
+  --surface:var(--paper);--rim:#704423;--oak:linear-gradient(112deg,#503722,#302015 68%,#412c1b);
+  --pressed:linear-gradient(#8b3923,#652316);--cream:#ffe8b7;
+  --leaf-edge:inset 0 0 0 2px #f4d492,inset 0 0 0 3px #87542f88,inset 0 0 32px #79380f39,0 6px 21px #180e0759;
+  --key-edge:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px #cca56691;
+  --hud-gap:clamp(12px,1.55vw,28px);--ring:clamp(180px,15vw,222px)
+}
+.three :is(#dialogue,#questReward):not(.hidden),
+.three :is(#menuPanel,#saveSlots,#hutPanel,#shopOverlay,#groundLoot):not([hidden]),
+.three.bag-open aside.hud,.three #death:not(.hidden){
+  color:var(--ink);background:var(--paper)!important;border:3px double var(--rim)!important;
+  border-radius:3px;box-shadow:var(--leaf-edge);outline:0;text-shadow:none;
+  font-family:var(--copy);scrollbar-color:#835534 #dec38a;scrollbar-width:thin;
+  overscroll-behavior:contain
+}
+.three :is(#menuPanel,#saveSlots,#hutPanel,#shopOverlay,#mapOverlay,#questReward,#death,.hud) button:not(.slot,.story-row,.resume-main,[data-keep],[data-best],[data-tab],[data-bind]){
+  background:var(--oak);color:var(--cream);border:1px solid var(--rim);border-radius:3px;
+  box-shadow:var(--key-edge);text-shadow:none;outline-offset:-3px;cursor:pointer
+}
+.three :is(#menuPanel,#saveSlots,#hutPanel,#shopOverlay,#mapOverlay,#questReward,#death,.hud) button:disabled{cursor:default}
+.three :is(#hutPanel,#menuPanel,#saveSlots,#shopOverlay,#mapOverlay,#death,.hud,#questReward)
+  button:not(:disabled,.slot,.story-row,[data-tab],[data-bind]):is(:hover,:focus-visible,[aria-pressed=true],[data-buy],#rewardBtn,#panelClose,#wakeBtn){
+    color:#fff1ce;background:var(--pressed);border-color:#542010
+}
+.three button:focus-visible,.three summary:focus-visible,.three input:focus-visible,.three select:focus-visible{
+  outline:2px solid #fff4bf;outline-offset:-3px
+}
+.three #mapOverlay.map-overlay{
+  background:var(--oak)!important;color:var(--cream);border-color:var(--gilt)!important;
+  box-shadow:0 0 0 100vmax #130d0899,inset 0 0 0 3px #352414,inset 0 0 0 4px #dca76e67
+}
+.three #mapOverlay #map{border:3px double #6d4527!important;box-shadow:0 2px 6px #1c0c0688!important}
+.three #mapOverlay .map-legend{color:var(--cream);flex-wrap:wrap;row-gap:2px}
+.three #mapOverlay .map-head strong{color:var(--cream);font-style:normal}
+.three #mapOverlay .map-head button{padding-inline:13px}
+
+/* Only the next action, its key and the chapter are needed while moving.
+   The compass carries range. Full context stays in the journal. */
+.three #objectivePin{
+  left:var(--hud-gap);top:var(--hud-gap);width:clamp(308px,23vw,358px);
+  align-items:flex-start;padding:12px 15px 11px 13px;gap:10px;
+  background:var(--paper);border:3px double var(--rim);box-shadow:var(--leaf-edge);
+  text-shadow:none;color:var(--seal);--mark:var(--seal)
+}
+.three #objectivePin.secondary{--mark:#113d26}
+.three #objectivePin:is(:hover,:focus-visible){outline:2px solid #f6d692;outline-offset:1px}
+.three #objectivePin .spark{width:24px;color:var(--rim);filter:none;margin-top:1px}
+.three #objectivePin .spark path:nth-child(1){fill:var(--mark)}
+.three #objectivePin .spark path:nth-child(2){stroke:var(--cream)}
+.three #objectivePin :is(#storyName,#actNumber){font:600 13px/1.12 var(--copy);letter-spacing:.045em;color:var(--mark)}
+.three #objectivePin #pinText{max-width:none;color:var(--ink);font:600 clamp(18px,1.23vw,21px)/1.1 var(--copy);text-wrap:balance;margin:4px 0}
+.three #objectivePin #actClue{display:none;font:500 16px/1.2 var(--copy);color:var(--faint);margin:7px 0}
+@media(min-width:850px) and (min-height:570px) and (pointer:fine){
+  .three #objectivePin:is(:hover,:focus-visible) #actClue:not(:empty){display:block}
+}
+.three #actLine:not([hidden]){gap:3px;margin:6px 0}
+.three #actLine i{height:3px;background:#643d2036}
+.three #actLine i.past{background:var(--mark)}
+.three #actLine i.here{background:linear-gradient(90deg,var(--mark) 36%,#93633157 36%);box-shadow:none}
+.three .goalFoot{color:var(--faint);font:500 15px/1.1 var(--copy);gap:4px}
+.three #actDistance{display:none;color:var(--seal)}
+.three #journalKey,.three #dialogue kbd,.three .map-head kbd,.three #pauseBag kbd,.three #rewardBtn:after{
+  font:600 13px/1.1 var(--copy);letter-spacing:0;color:var(--cream);background:#49301d;
+  border-color:#89613c;border-bottom:2px solid #28180d;padding:2px 5px
+}
+.three #minimapOpen{
+  top:var(--hud-gap);right:var(--hud-gap);width:var(--ring);height:var(--ring);
+  outline:1px solid #edcd93;box-shadow:0 0 0 5px #4e331f,0 5px 15px #1a100a88
+}
+.three #minimapOpen #minimap{filter:none}
+.three #minimapOpen #trailHint{
+  top:calc(100% + 9px);min-width:0;width:max-content;max-width:calc(100% + 12px);
+  padding:4px 12px 5px;line-height:1.04;font-size:15px;letter-spacing:0;white-space:normal;
+  background:var(--oak);border:1px solid var(--gilt);box-shadow:var(--key-edge);color:var(--cream);text-shadow:none
+}
+.three :is(#prompt,#toast,#job,#panorama,#sitHint,#frameStats){
+  text-shadow:none;color:var(--cream);background:var(--oak);border:1px solid #e3b676;
+  box-shadow:var(--key-edge),0 2px 7px #1a0d0566;border-radius:3px;white-space:normal;
+  width:max-content;max-width:min(91vw,500px);text-align:center;line-height:1.16
+}
+.three #prompt{bottom:max(116px,16vh);padding:10px 17px}
+.three #job{bottom:max(157px,calc(16vh + 44px));padding:5px 12px}
+.three #toast{top:clamp(148px,17vh,209px);padding:9px 16px}
+.three #frameStats{padding:6px 12px}
+.three #vitals{
+  gap:10px;left:var(--hud-gap);bottom:42px;width:294px;padding:8px 12px;
+  background:var(--oak);border:1px solid var(--gilt);box-shadow:var(--key-edge);border-radius:3px;
+  text-shadow:none;color:var(--cream);letter-spacing:0;font:500 15px/1.1 var(--copy)
+}
+.three #vitals i{flex:none;width:36px;height:36px;line-height:35px;font-size:22px;background:var(--pressed)}
+.three #vitals>div{flex:1}
+.three #healthText{white-space:normal}
+.three #vitals #manaCount{margin-left:7px;color:#c4e7ef}
+.three #vitals b{width:100%;border:0;transform:none;box-shadow:none}
+.three #vitals #mana{background:linear-gradient(90deg,#497ba7,#81cbd9)}
+.three #vitals #growth{background:#e2af55}
+.three footer{left:var(--hud-gap);right:var(--hud-gap);bottom:10px;font-size:13px;letter-spacing:.05em}
+.three footer span{background:#322011e8;border:1px solid #c69b6299;padding:3px 8px;color:var(--cream);text-shadow:none}
+.three #flightHUD:not([hidden]){background:var(--paper);box-shadow:var(--leaf-edge);border-radius:3px}
+.three .stage :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew){
+  left:calc(var(--hud-gap) + 310px);border:1px solid #e7bd77;background:var(--oak);
+  box-shadow:var(--key-edge),0 2px 6px #151811a8;border-radius:5px;bottom:46px
+}
+.three .stage :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew) :is(kbd,b){
+  color:var(--ink);background:#f2d69d;border:1px solid var(--rim);font:600 13px/1.15 var(--copy);padding:1px 5px
+}
+.three :is(#quickPick,#quickAxe)[aria-pressed=true],.three .stage :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew):hover{
+  background:var(--pressed);outline:1px solid #ffdc80
+}
+.three :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew) b:empty{display:none}
+.three #groundLoot:not([hidden]){
+  box-shadow:var(--leaf-edge);max-height:max(120px,calc(100dvh - var(--ring) - 186px));right:var(--hud-gap);bottom:106px
+}
+.three #groundLoot :is(header,h4,i){color:var(--seal)}
+.three #groundLoot :is(button,header small,.loot-count){color:var(--ink)}
+.three #groundLoot button:enabled:is(:hover,[aria-pressed=true]){background:#91522122;border-color:var(--rim)}
+.three #groundLoot button:disabled{opacity:.64}
+
+/* Conversations and milestones. Choices use the same keyboard glyph as the journal. */
+.three #dialogue :is(#speaker,.dialogue-copy>span){color:var(--seal)}
+.three #dialogue #dialogueText{color:var(--ink);font:500 clamp(18px,1.35vw,22px)/1.26 var(--copy);max-width:60ch}
+.three #dialogue #portrait,.three.bag-open .hud .hero-avatar{
+  background:radial-gradient(ellipse at 42% 34%,#9a482a,#682215 80%);
+  color:var(--cream);border:3px double #dbb26e;border-radius:50%;box-shadow:0 0 0 1px #723a20;
+  font:600 24px/1 var(--hero)
+}
+.three #dialogue #taleChoices button{
+  min-width:0;background:#fff0c250;color:var(--ink);border-color:var(--rule);
+  font:500 17px/1.2 var(--copy);white-space:normal
+}
+.three #dialogue #taleChoices button span{color:var(--ink)}
+.three #dialogue #taleChoices button small{color:var(--faint);font-weight:500;line-height:1.15}
+.three #dialogue #taleChoices button:last-child{background:none;border-color:transparent;color:var(--faint)}
+.three #dialogue #taleChoices button:is(:hover,:focus-visible){
+  color:var(--cream);background:var(--oak);box-shadow:var(--key-edge);outline:0
+}
+.three #dialogue #taleChoices button:is(:hover,:focus-visible) span{color:var(--cream)}
+.three #dialogue #taleChoices button:is(:hover,:focus-visible) small{color:#f4cd8a}
+.three #questReward:not(.hidden),.three #shopOverlay:not(.hidden),.three #death:not(.hidden){
+  box-shadow:var(--leaf-edge),0 0 0 100vmax #130d087a
+}
+.three #questReward :is(#rewardTitle,#rewardText){color:var(--ink)}
+.three #questReward #rewardKicker{color:var(--seal);letter-spacing:.13em}
+.three #questReward:before,.three #questReward:after{border-color:var(--rim);pointer-events:none}
+.three #death:not(.hidden){
+  width:min(440px,93vw);height:fit-content;max-height:91dvh;inset:0;margin:auto;padding:28px
+}
+.three #death h2{color:var(--seal);font:600 34px/1.04 var(--hero);margin:0}
+.three #death p{color:var(--ink);font-size:19px}
+
+/* Ledger. Keep the hero, tabs, filter widths and close target stable. */
+.three.bag-open aside.hud{
+  color:var(--ink);max-width:calc(100vw - 24px);margin:0
+}
+.three.bag-open aside.hud :is(.hero-card,.tabs.expanded){background:transparent!important;border-bottom:1px solid var(--rule)}
+.three.bag-open aside.hud .hero-card :is(.hero-row,span,strong,#coins){
+  color:var(--ink);font:500 15px/1.07 var(--copy)
+}
+.three.bag-open aside.hud .hero-card .hero-row strong{font:600 23px/1 var(--hero);color:var(--seal)}
+.three.bag-open aside.hud .hero-card .hero-avatar{flex-shrink:0}
+.three.bag-open aside.hud .hero-card #coins{font-weight:600;white-space:nowrap;margin-right:2px;color:var(--seal)}
+.three.bag-open aside.hud #bagClose{min-width:60px;margin-left:4px;padding:8px 11px;font-size:16px}
+.three.bag-open aside.hud .tabs.expanded button{
+  box-shadow:none;background:#fff0c258;color:var(--ink);border:1px solid var(--rule)
+}
+.three.bag-open aside.hud .tabs.expanded button:is(:hover,:focus-visible,.active){
+  background:var(--oak);color:var(--cream);border-color:var(--rim);box-shadow:var(--key-edge)
+}
+.three.bag-open aside.hud .tabs.expanded button.active{background:var(--pressed)}
+.three.bag-open aside.hud .tab-panel.active{
+  min-height:0!important;padding:10px 6px 24px 2px;scrollbar-color:#835534 transparent
+}
+.three #bag #kits,.three .hud .quest-head,.three #recipeList .recipe,.three #shopList .shop-item{
+  background:#ffedc04d;border:1px solid var(--rule);border-radius:3px;color:var(--ink)
+}
+.three #bag #kits{margin-top:0}
+.three #bag #kits :is(header,b,small),.three .hud #quest .quest-head span,.three .hud .quest-head :is(strong,span){
+  color:var(--seal)
+}
+.three #bag #kits header span,.three #bag #kits small{color:var(--faint)}
+.three .hud #kits .kit-save button{color:var(--seal);margin:0;padding:4px;line-height:1.14}
+.three .hud #kits .kit-save button:enabled:is(:hover,:focus-visible){color:#48170f;background:#a65e3026;box-shadow:none}
+.three .hud #bag #bagTabs button{background:transparent;color:var(--faint);box-shadow:none;border:0;border-bottom:2px solid transparent;padding:6px}
+.three .hud #bag #bagTabs button:is(:hover,:focus-visible,[aria-pressed=true]){
+  color:var(--seal);background:#8c4c241c;border-bottom:2px solid var(--seal)
+}
+.three.bag-open #bag #inventory{background:var(--oak)!important;border:2px solid var(--rim)!important;padding:6px;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.three #bag #inventory .slot .qty{color:#fff3b1}
+.three #bag #inventory .slot.equipped{border-color:#b9d591!important}
+.three #bag #inventory .slot:is(:hover,:focus,.selected){outline-color:#ffde9a}
+.three .hud #bag #itemDetail{
+  color:var(--cream);background:var(--oak);border:1px solid #6f4326;
+  display:flow-root;box-shadow:var(--key-edge);min-height:75px
+}
+.three .hud #bag #itemDetail button{
+  background:var(--pressed);border:1px solid #d3b075;min-height:36px;font-size:16px;padding:7px 12px
+}
+.three #bag #itemDetail button:enabled:is(:hover,:focus-visible){filter:brightness(1.2)}
+.three .hud .quest-head{padding:10px 12px}
+.three .hud .quest-head span{font-size:12px;letter-spacing:.1em}
+.three .hud .quest-head strong,.three .hud .codex h3{font:600 24px/1.08 var(--hero);color:var(--seal)}
+.three .hud :is(p,.codex p,.skill-row,.skill-row span,.field-guide,.recipe),.three .hud .codex .story-reader p,.three .hud .story-reader summary{
+  color:var(--ink);border-color:var(--rule)
+}
+.three .hud :is(.codex b,.field-guide h3,.recipe span,.field-guide b,.story-reader h3){color:var(--seal)}
+.three .hud .field-guide>div{grid-template-columns:26px minmax(0,1fr) auto;overflow-wrap:anywhere;align-items:center}
+.three #recipeList .recipe.ready{background:#f8eabd9c;border-color:#805836}
+.three #recipeList .recipe small,.three .field-guide small{color:var(--faint);font:500 15px/1.14 var(--copy)}
+.three #skillList .skill-row div{font:500 16px/1 var(--copy);gap:8px;align-items:center}
+.three #skillList .mini-meter{background:#89522933;height:6px}
+.three #skillList .mini-meter i{background:var(--seal)}
+
+/* One active entry, with a direct route back to the main quest. */
+.three .hud #quest .quest-head{
+  color:var(--ink);background:none;border:none;padding:2px 6px
+}
+.three .hud #quest :is(#questTitle,#questText){color:var(--ink)}
+.three .hud #quest #objectives{
+  color:#4b2513;font-weight:600;background:#fff0c280;
+  border-block:1px solid var(--rule);border-left:3px solid var(--seal)
+}
+.three #quest .resume-main{box-shadow:var(--key-edge);background:var(--pressed);color:var(--cream);border:0}
+.three #quest .resume-main small{color:var(--cream)}
+.three .hud #questIndex .quest-jumps{
+  position:sticky;top:0;z-index:2;gap:4px;background:var(--paper);border-bottom:1px solid var(--rule)
+}
+.three .hud #questIndex .quest-jumps button{font-size:15px;min-height:36px;padding:5px 7px}
+.three #questIndex h3{
+  color:var(--seal);font:600 21px/1.08 var(--hero);letter-spacing:0;border-bottom:1px solid var(--rule);padding:3px 0 6px
+}
+.three #questIndex .choicesMade{color:var(--faint)}
+.three #questIndex .story-row{
+  color:var(--ink);background:#fff0c237;border:1px solid transparent;
+  border-bottom-color:var(--rule);box-shadow:none;border-radius:0;padding:7px 8px;gap:8px;margin:0
+}
+.three #questIndex .story-row i{width:20px;flex-shrink:0;text-align:center;color:var(--seal)}
+.three #questIndex .story-row small{color:var(--faint)}
+.three .hud #questIndex .story-row.chosen,.three .hud #questIndex .story-row:enabled:is(:hover,:focus-visible){
+  color:var(--ink);background:#fff1c59c;border-color:var(--rim);border-left:3px solid var(--seal);padding-left:6px
+}
+.three #questIndex .story-row:disabled{opacity:.88;background:transparent;padding-block:5px;font-weight:500}
+.three #questIndex .story-row:disabled small{color:var(--faint)}
+.three #questIndex .story-row:disabled[data-track="main"]{font-size:16px}
+.three #questIndex .story-row[data-track="main"]:disabled span{flex:1}
+.three #questIndex .story-row[data-track="main"]:disabled small{display:inline;margin-left:.55em;font-style:italic;font-size:14px}
+@media(max-height:500px){
+  .three .hud #questIndex .quest-jumps{position:static}
+}
+
+/* The menu folds to a centered sheet. Control groups grow with bindings.
+   Keep the back button reachable without scrolling through the full list. */
+.three #mainMenu:has(:is(#saveSlots,#menuPanel):not(.hidden)) .opening{display:none}
+.three #mainMenu :is(#saveSlots,#menuPanel):not(.hidden){
+  position:relative;inset:auto;margin:auto;max-height:92dvh;max-width:95vw;
+  padding:clamp(16px,2.4vw,25px);overflow-y:auto;overflow-x:hidden;
+  box-shadow:var(--leaf-edge),0 0 0 100vmax #130d084f
+}
+.three #mainMenu #saveSlots{width:min(485px,95vw);gap:10px}
+.three #saveSlots .save-slot{
+  background:#ffe9b657;border:1px solid var(--rule);padding:10px;gap:7px
+}
+.three #saveSlots .save-slot>span{font-size:18px;font-weight:600;color:var(--ink)}
+.three #saveSlots .save-slot small{float:none;color:var(--faint);font-size:15px;font-weight:500;line-height:1.15}
+.three #saveSlots button{text-align:center;padding:9px 13px}
+.three #saveSlots button[data-load]{background:var(--pressed)}
+.three #saveSlots>button{justify-self:end}
+.three #mainMenu #menuPanel :is(h3,h4,summary){
+  color:var(--seal);text-shadow:none
+}
+.three #mainMenu #menuPanel h3{margin:0 12px 14px 0;font:600 clamp(25px,2.45vw,32px)/1.08 var(--hero)}
+.three #mainMenu #menuPanel:has(.bindings)>h3{padding-right:76px}
+.three #mainMenu #menuPanel :is(p,label,a,section,.story-reader,.sources){color:var(--ink)}
+.three #mainMenu #menuPanel :is(p,label){font:500 17px/1.26 var(--copy)}
+.three #menuPanel .display-controls{gap:4px 20px;margin-bottom:6px;clear:both}
+.three #menuPanel label,.three #menuPanel .display-controls a{
+  border-bottom:1px solid var(--rule);margin:0;padding:5px 0;min-height:42px;cursor:pointer
+}
+.three #menuPanel .display-controls a{
+  order:1;align-content:center;font-size:16px;text-decoration-color:var(--seal);text-underline-offset:3px
+}
+.three #menuPanel .display-controls select{
+  color:var(--ink);border:1px solid #855b35;border-radius:3px;
+  background:#fff0c6a8;padding:5px;max-width:59%;font:600 16px/1.1 var(--copy);cursor:pointer
+}
+.three #menuPanel .display-controls option{background:#f3dfb2;color:var(--ink)}
+.three #menuPanel input[type=checkbox]{width:17px;height:17px;margin:0 1px}
+.three #menuPanel input[type=range]{width:46%;min-width:0}
+.three #menuPanel :is(input[type=checkbox],input[type=range]){accent-color:var(--seal);cursor:pointer;flex:none}
+.three #menuPanel .bindings{gap:14px;clear:both;margin-top:12px}
+.three #menuPanel .bindings section{padding:10px 12px;border:1px solid var(--rule);background:#fff0c24a}
+.three #menuPanel .bindings section>div{line-height:1.12}
+.three #menuPanel .bindings h4{margin-bottom:4px}
+.three #menuPanel .bindings button[data-bind]{
+  float:none;flex:none;font:600 16px/1.18 var(--copy);min-height:32px;
+  padding:4px 10px;color:var(--ink);background:#f8e6bb;
+  border:1px solid var(--rim);border-bottom-width:2px;border-radius:3px
+}
+.three #menuPanel .bindings button[data-bind]:is(:focus,:hover){background:var(--seal);color:var(--cream)}
+.three #menuPanel .bindings #resetBindings{grid-column:1/-1;justify-self:end;padding:9px 15px}
+.three #menuPanel:has(.bindings) #panelClose,.three #menuPanel:has(.gallery) #panelClose{
+  position:sticky;float:right;top:0;bottom:auto;padding:9px 15px;z-index:5
+}
+.three #menuPanel .story-reader .sources{opacity:1;font-size:15px}
+.three :is(.hud,#menuPanel) .story-reader button{padding:7px 10px;font:500 16px/1.1 var(--copy)}
+.three #mainMenu .menu-actions #continueBtn{background:var(--pressed);border:1px solid #cfa867;box-shadow:var(--key-edge)}
+.three #mainMenu .menu-actions button{transform:none}
+.three #mainMenu .menu-actions button:not(#continueBtn):is(:hover,:focus-visible){
+  color:#ffe49e;text-decoration:underline;text-underline-offset:4px;outline:none
+}
+.three #mainMenu #languages{background:var(--oak);color:var(--cream);border-color:#b08b55}
+.three #mainMenu #languages button:disabled{background:var(--paper);color:var(--ink);box-shadow:none}
+.three #holdTale{background:var(--oak);border:1px solid #bd9860;box-shadow:var(--key-edge)}
+.three #holdTale:is(:hover,[aria-pressed=true]){background:var(--pressed)}
+
+/* Trade, home and stock lists retain the same type sizes and action emphasis. */
+.three #shopOverlay{max-height:91dvh}
+.three #shopOverlay .shop-head{border-bottom:3px double var(--rim)}
+.three #shopOverlay :is(.shop-head small,#shopGold,.shop-list span){color:var(--seal)}
+.three #shopOverlay #shopGold{font-size:18px;font-weight:600}
+.three #shopOverlay .shop-list small{color:var(--ink)}
+.three #shopOverlay .shop-list small:last-of-type{color:var(--faint);font-size:15px}
+.three #shopOverlay .shop-list i{background:var(--oak);color:var(--cream)}
+.three #shopOverlay button:disabled{opacity:.64;cursor:default}
+.three #shopOverlay .shop-item button{padding:9px 14px;font-size:16px}
+.three #hutPanel :is(small,h2,h3,b){color:var(--seal)}
+.three #hutPanel :is(p,.stock-line,.hut-cost){color:var(--ink)}
+.three #hutPanel .hut-cost{flex-wrap:wrap}
+.three #hutPanel .stock-line span{min-width:0;overflow-wrap:anywhere}
+.three #hutPanel .stock-line button{padding:6px 9px}
+.three #tavern .meals button small{color:var(--cream)}
+.three #tavern :is(.hand,.felt) .card.red{color:var(--seal)}
+
+/* The cinematic uses the same scene under a clean frame. */
+.three.boating :is(.topbar,footer,.hud),
+.three.boating #stage>:not(canvas,#boatCaption,#boatSkip,#graphicsPause){
+  visibility:hidden!important;pointer-events:none!important
+}
+.three:has(#death:not(.hidden)) :is(#firstVoice,#objectivePin,#minimapOpen,#vitals,#job,#prompt,#toast){visibility:hidden}
+
+/* Keep controls below the compass and out of the center on smaller screens. */
+@media(min-width:721px) and (pointer:fine){
+  .three:not(.mounted,.bag-open,.at-menu) #stage :is(#quickPick,#quickAxe){
+    left:calc(var(--hud-gap) + 310px);width:50px;height:50px;bottom:46px
+  }
+  .three:not(.mounted,.bag-open,.at-menu) #stage #quickPick{margin-left:174px}
+  .three:not(.mounted,.bag-open,.at-menu) #stage #quickAxe{margin-left:232px}
+  .three:not(:has(#quickDew:not([hidden]))) #stage #quickPick{margin-left:116px}
+  .three:not(:has(#quickDew:not([hidden]))) #stage #quickAxe{margin-left:174px}
+}
+@media(min-width:721px) and (max-width:970px) and (pointer:fine){
+  .three #frameStats{left:auto;right:var(--hud-gap);top:calc(var(--ring) + 70px);transform:none}
+  .three #toast{max-width:46vw;top:182px}
+  .three #groundLoot:not([hidden]){width:218px}
+}
+@media(min-width:721px) and (max-height:550px) and (pointer:fine){
+  .three #vitals{left:var(--hud-gap);transform:none;bottom:11px}
+  .three:not(.mounted,.bag-open,.at-menu) #stage :is(#quickFood,#quickSpell,#quickPick,#quickAxe,#quickDew){bottom:13px}
+  .three #prompt{bottom:76px}
+  .three #job{bottom:118px}
+  .three #toast{top:122px}
+  .three #groundLoot:not([hidden]){width:220px;bottom:78px;max-height:calc(100dvh - 238px)}
+}
+@media(max-height:550px){
+  .three{--ring:116px}
+  .three #objectivePin{padding:7px 10px}
+  .three #objectivePin #pinText{font-size:16px}
+  .three #actLine:not([hidden]){margin:4px 0}
+  .three .goalFoot{font-size:13px}
+  .three #minimapOpen #trailHint{display:none}
+  .three #actDistance{display:block}
+  .three #questReward:not(.hidden){padding:15px;gap:4px}
+  .three #questReward #rewardTitle{font-size:28px}
+  .three #questReward .reward-seal svg{width:45px;height:45px}
+  .three #questReward #rewardText{font-size:16px;padding:8px 0 0}
+  .three #mapOverlay .map-head strong{font-size:19px}
+  .three #mapOverlay .map-head button{min-height:28px;padding-block:4px}
+  .three #mapOverlay .map-legend{font-size:13px}
+  .three #dialogue:not(.hidden){padding:14px 18px}
+  .three #dialogue #taleChoices button{font-size:16px;padding:5px 7px}
+}
+@media(max-width:720px),(pointer:coarse){
+  .three{--hud-gap:10px;--ring:clamp(108px,29vw,137px);--safe-y:max(6px,env(safe-area-inset-bottom))}
+  .three .topbar{top:max(7px,env(safe-area-inset-top));right:var(--hud-gap)}
+  .three .top-actions button,.three .top-actions #bagBtn:not(#menuBtn){
+    display:block;color:var(--cream);background:var(--oak);box-shadow:var(--key-edge);
+    width:43px;height:40px;padding:0;min-height:40px;border:1px solid #d6b77c
+  }
+  .three .top-actions button span{display:none}
+  .three .top-actions #bagBtn{font:600 24px/1 Georgia,serif}
+  .three #minimapOpen{
+    width:var(--ring)!important;height:var(--ring)!important;right:12px!important;
+    top:calc(max(7px,env(safe-area-inset-top)) + 53px)!important
+  }
+  .three #minimapOpen #trailHint{font-size:13px;padding:5px 8px}
+  .three #objectivePin{
+    top:max(7px,env(safe-area-inset-top));left:8px;width:min(310px,calc(100vw - var(--ring) - 37px));
+    max-width:none!important;padding:9px 10px
+  }
+  .three #objectivePin .spark,.three #journalKey{display:none}
+  .three #objectivePin #storyName,.three #objectivePin #actNumber{font-size:12px;letter-spacing:0}
+  .three #objectivePin #pinText{font-size:16px;text-wrap:pretty;line-height:1.12}
+  .three #objectivePin #actHint{font-size:13px}
+  .three #vitals{
+    bottom:var(--safe-y);left:calc(50% + 21px);transform:translateX(-50%);width:min(235px,calc(100vw - 154px));
+    font-size:clamp(11px,3.2vw,14px);padding:4px 8px;line-height:1.06
+  }
+  .three #vitals i{display:none}
+  .three #vitals b{height:6px;margin-top:3px}
+  .three #vitals b+b{margin-top:2px;height:3px}
+  .three #vitals #manaCount{font-size:inherit;margin-left:4px}
+  .three .mobile-controls{bottom:calc(56px + var(--safe-y))!important;left:8px;right:8px}
+  .three .mobile-controls :is(.dpad,.touch-actions) button{
+    background:var(--oak)!important;border:1px solid #ac8b5a!important;color:var(--cream);
+    border-radius:7px;box-shadow:var(--key-edge);font-size:19px
+  }
+  .three .mobile-controls :is(.dpad,.touch-actions) button:is(:active,[aria-pressed=true]){
+    background:var(--pressed)!important;color:#ffefb6
+  }
+  .three .touch-actions [data-tap="parry"]{grid-area:2/4}
+  .three .touch-actions button[data-tap="interact"]{background:var(--pressed)!important}
+  .three:not(.mounted,.bag-open,.at-menu) #stage :is(#quickPick,#quickAxe,#quickDew):not([hidden]){
+    width:39px;height:39px;margin:0;bottom:calc(2px + var(--safe-y));left:8px
+  }
+  .three:not(.mounted,.bag-open,.at-menu) #stage #quickAxe:not([hidden]){left:53px}
+  .three:not(.mounted,.bag-open,.at-menu) #stage #quickDew:not([hidden]){left:auto;right:8px}
+  .three .stage :is(#quickPick,#quickAxe,#quickDew) kbd{display:none}
+  .three #flightHUD:not([hidden]){bottom:calc(157px + var(--safe-y));max-width:96vw;padding:6px 11px;font-size:13px}
+  .three #flightHUD span{display:inline}
+  .three #prompt{bottom:calc(158px + var(--safe-y));max-width:min(91vw,390px);font-size:15px;padding:7px 12px}
+  .three #job{bottom:calc(209px + var(--safe-y));font-size:13px}
+  .three #toast{top:calc(max(7px,env(safe-area-inset-top)) + 99px + var(--ring));max-width:min(90vw,390px);line-height:1.15}
+  .three #groundLoot:not([hidden]){
+    right:10px;bottom:calc(215px + var(--safe-y));max-height:clamp(102px,calc(100dvh - var(--ring) - 360px),36vh);width:min(250px,82vw)
+  }
+  .three #frameStats{top:auto;bottom:calc(262px + var(--safe-y));font-size:12px;padding:5px 8px}
+}
+@media(max-width:540px){
+  .three.bag-open aside.hud,.three.bag-open aside.hud:has(#bag.active){
+    inset:6px;margin:0;width:auto;max-width:none;padding:8px
+  }
+  .three.bag-open aside.hud .hero-card{padding:7px}
+  .three.bag-open aside.hud .hero-row{gap:7px}
+  .three.bag-open aside.hud .hero-card .hero-row span{font-size:13px}
+  .three.bag-open aside.hud #bag .slot .relic{font-size:25px}
+  .three.bag-open aside.hud #bag #inventory{gap:3px;padding:4px}
+  .three.bag-open aside.hud .tabs.expanded button{font-size:15px!important}
+  .three #mainMenu #saveSlots .save-slot{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .three #mainMenu #saveSlots .save-slot>span{grid-column:1/-1}
+  .three #mapOverlay .map-head{padding:0 3px}
+  .three #mapOverlay .map-head strong{font-size:21px}
+  .three #menuPanel .display-controls select{max-width:57%;font-size:15px}
+  .three #flightHUD:not([hidden]){gap:5px}
+  .three #flightHUD span{padding-left:6px}
+}
+@media(max-width:370px){
+  .three #objectivePin .goalHead{gap:3px}
+  .three #objectivePin #pinText{font-size:15px}
+  .three #objectivePin #actHint{font-size:12px}
+  .three #bag #inventory{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .three.bag-open aside.hud .hero-card .hero-avatar{display:none}
+  .three .dpad{width:120px;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,42px)}
+  .three .touch-actions{grid-template-columns:repeat(4,37px)}
+  .three .touch-actions button{width:37px}
+}
+@media(max-height:520px) and (min-width:540px) and (max-width:720px),(max-height:520px) and (min-width:540px) and (pointer:coarse){
+  .three{--ring:106px}
+  .three .mobile-controls{bottom:calc(54px + var(--safe-y))!important}
+  .three #prompt,.three #job,.three #flightHUD:not([hidden]){
+    bottom:calc(55px + var(--safe-y));left:calc(50% - 24px);max-width:calc(100vw - 353px);min-width:0;font-size:13px
+  }
+  .three #job{bottom:calc(104px + var(--safe-y));padding:5px}
+  .three #flightHUD span{font-size:12px}
+  .three #flightHUD strong{display:none}
+  .three #frameStats{bottom:auto;top:7px;left:auto;right:120px;transform:none;max-width:calc(100vw - 460px);font-size:11px}
+  .three #toast{top:110px;max-width:43vw;font-size:13px;min-width:0}
+  .three #groundLoot:not([hidden]){max-height:max(104px,calc(100dvh - 277px));bottom:calc(115px + var(--safe-y));right:50%;transform:translateX(50%)}
+}
+@media(max-height:520px) and (max-width:539px){
+  .three.bag-open aside.hud:has(.active){grid-template-rows:54px 84px minmax(0,1fr)}
+  .three.bag-open aside.hud .tabs.expanded{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,32px)}
+  .three.bag-open aside.hud .tabs.expanded button{height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  .three :is(#toast,#vitals u,.menu-actions button){transition:none}
+}
+
+body.boating #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:18;background:linear-gradient(to bottom,#130f0ae6 0 5%,transparent 5.2% 94.8%,#130f0ae6 95% 100%)}
+body.boating #stage #boatCaption,body.boating #stage #boatSkip{display:block;position:absolute;z-index:25;bottom:8%;color:#ffe7b0;font-family:Jelsa,Georgia,serif;text-shadow:0 2px 6px #160c04}
+body.boating #stage #boatCaption{left:5%;font-size:clamp(16px,2vw,27px);pointer-events:none;max-width:60%;letter-spacing:.03em}
+body.boating #stage #boatSkip{right:4%;font-size:15px;cursor:pointer;background:#2c1e14d9;border:1px solid #e8bf7b;border-radius:4px;padding:.44em .8em}

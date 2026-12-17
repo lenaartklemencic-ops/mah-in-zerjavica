@@ -206,10 +206,10 @@ Dolina.ognjisce=function(G,ops){
     spot('bed','Prespi do jutra',12.22,9.68),spot('prayer','Moli pri znamenju',16.5,9),spot('song','Izberi glasbo',18.14,12.9)];
   const places=[...lots,spot('trail','Sled v blatu',19,64,'trail'),spot('rescue','Lumi',24,73,'dog')];
   const dogStory={id:'lumi',name:'Po sledeh v blatu',reward:25,skill:'spirit',path:[
-    ['iva','Vprašaj Živano v Jelševi vasi o pogrešanem hrtu','Ponoči je počilo v hrastu in Lumi je planil čez polje. Poišči odtise južno od vasi. Dolge tačke in en sam krempelj, ki pušča črto.'],
-    ['trail','Poišči sled na južnem robu vasi','Ob odtisih v blatu leži nit iz rdeče ovratnice. Izpod bukev na jugovzhodu zaslišiš cviljenje.'],
-    ['rescue','Osvobodi Lumija iz robide','Odmakneš trnje, da se hrt izvije. Z gobčkom se ti dotakne dlani, potem pa steče proti vasi.'],
-    ['iva','Vrni se k Živani po Lumijevo ovratnico','Ko si odšel, je ves čas čakal na pragu. Vzemi ovratnico. Kar poglej, že ti nosi rokavico. Od zdaj bosta hodila skupaj.']
+    ['iva','V Jelševi vasi vprašaj Živano za Lumija','Moj hrt Lumi je med nevihto pobegnil. Poišči njegove sledi v blatu na južnem robu vasi.'],
+    ['trail','Preglej odtise južno od vasi','V blatu je košček Lumijeve rdeče ovratnice. Na jugovzhodu slišiš cviljenje. Preveri trnje pod bukvami.'],
+    ['rescue','Reši Lumija iz trnja','Odmakneš trnje in Lumi skoči na prosto. Steče domov. Vrni se k Živani po njegovo ovratnico.'],
+    ['iva','Vzemi Lumijevo ovratnico pri Živani','Odkar si ga rešil, te čaka na pragu. Vzemi ovratnico. Lumi te bo spremljal in ti pomagal v boju.']
   ]};
   const dogActive=()=>s().tales.lumi>=dogStory.path.length;
   const eligible=o=>o.shape==='plot'?!s().cabin.plot||s().cabin.plot===o.id:
@@ -358,7 +358,7 @@ Dolina.ognjisce=function(G,ops){
       checkAt=now+1;
       for(const e of G.enemies){
         if(!e.dead||!a.cleared[e.id]||a.cleared[e.id]>now||hypot(a.x-e.spawnX,a.y-e.spawnY)<490||blocked(e.spawnX,e.spawnY,7))continue;
-        Object.assign(e,{dead:false,x:e.spawnX,y:e.spawnY,hp:e.max,attack:0,hit:0});delete a.cleared[e.id]
+        Object.assign(e,{dead:false,x:e.spawnX,y:e.spawnY,hp:e.max,attack:0,hit:0,opening:0,parried:false,pulse:0,wind:0,prepare:0});delete a.cleared[e.id]
       }
     }
     if(a.scene!=='world'&&a.scene!==room.id||a.ride||!dogActive()||a.hp<=0){dog=null;return}

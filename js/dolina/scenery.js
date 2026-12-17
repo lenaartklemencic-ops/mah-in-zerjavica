@@ -152,7 +152,7 @@ Dolina.scenery=function(K,G,L){
     b('stone',0xa39a84,0,3.57,0,4,1.45,1.37);
     for(let j=-4;j<=4;j++)b('metal',0x493828,.27*j,2.57,.14,.057,.85,.063)
   });
-  // Two ribbons follow the spring down the continuous rock face into the terrain pool.
+  // A karst spring, an open stream and two linked curtains over the same lip.
   const T=K.T;
   K.materials.falls=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   K.materials.falls.onBeforeCompile=shader=>{
@@ -160,31 +160,51 @@ Dolina.scenery=function(K,G,L){
     shader.vertexShader='varying vec2 pour;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n pour=uv;');
     shader.fragmentShader='varying vec2 pour;uniform float seconds;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      float streak=.5+.5*sin(pour.x*49.+1.8*sin(26.*pour.y+seconds*7.)+sin(25.*pour.x));
-      float ripple=.5+.5*cos(pour.y*64.+seconds*12.+streak*2.);
+      float streak=.5+.5*sin(pour.x*41.+1.8*sin(24.*pour.y+seconds*7.)+sin(25.*pour.x));
+      float ripple=.5+.5*cos(pour.y*56.+seconds*12.+streak*2.);
       float mist=1.-smoothstep(.0,.21,pour.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.94,.98),.17+.28*streak+.17*ripple+.28*mist);
+      float bank=smoothstep(.35,.52,abs(pour.x-.5));
+      float flow=smoothstep(.08,.84,1.-pour.y);
+      float spray=.14+(.17+.16*flow)*streak+.14*ripple+.32*mist+.24*bank;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.94,.98),min(.96,spray));
     `)
   };
+  const lip=L.savica(99.5);
+  const fallPoint=(sign,u,f)=>{
+    // Both branches exactly tile the mouth of the feeder, then split around the rock.
+    const center=sign<0?-.44:.59,width=sign<0?.59:.44;
+    const x=(center+sign*f*.47)+u*width*(1+.18*f);
+    const z=99.5+4.12*Math.sqrt(f)+.07*sin(f*19+u*5)*f;
+    return [x,lip.y-(lip.y+.16)*f,z-100]
+  };
   const cascade=model(({part,rock,s})=>{
-    for(const side of [-1,1]){
-      const sheet=new T.PlaneGeometry(1,1,14,30),p=sheet.attributes.position;
+    const stream=new T.PlaneGeometry(1,1,14,48),a=stream.attributes.position;
+    for(let i=0;i<a.count;i++){
+      const z=90.12+9.38*(.5-a.getY(i)),bed=L.savica(z);
+      a.setXYZ(i,bed.x-238+2*a.getX(i)*(bed.w+.35),bed.y,z-100)
+    }
+    stream.computeVertexNormals();
+    part(stream,'falls',0x398993,0,0,0);
+    // A dark cleft above the upper basin. Water emerges from below its hood.
+    rock('cliff',0x484c49,0,10.38,-9.41,3.54,2.38,1.56,.37,.11,.08);
+    rock('cliff',0x747662,0,11.21,-9.19,3.34,.83,2.39,.19,.27,.11);
+    for(const sign of [-1,1]){
+      rock('cliff',0x7d817a,sign*1.24,10.29,-8.84,1.37,2.62,1.74,.07,.35,-.32*sign);
+      const sheet=new T.PlaneGeometry(1,1,12,38),p=sheet.attributes.position;
       for(let i=0;i<p.count;i++){
-        const f=.5-p.getY(i),u=p.getX(i);
-        const x=side*f*(side<0?.85:1.04)+u*(side<0?.85:.44)*(1+.39*f);
-        const z=99.45+1.86*Math.sqrt(f)+2.38*f+.11*sin(5*u+f*10);
-        const y=Math.max(L.ground(238+x,z)+.064,7.77-8.06*f);
-        p.setXYZ(i,x,y,z-100)
+        const f=.5-p.getY(i),u=p.getX(i)*2;
+        p.setXYZ(i,...fallPoint(sign,u,f))
       }
       sheet.computeVertexNormals();
-      part(sheet,'falls',side<0?0x74b9bc:0x9ed3d3,0,0,0);
-      for(let j=0;j<12;j++){
-        const x=side*(1.97+.19*j),z=101.42+.91*sin(j*.64);
+      part(sheet,'falls',sign<0?0x65b3b8:0x9ed3d3,0,0,0);
+      // Slabs are embedded into the slope, each layer follows the gorge.
+      for(let j=0;j<7;j++){
+        const x=sign*(1.68+.46*sin(j*1.21)),z=99.32+.54*j;
         const h=L.ground(238+x,z);
-        rock('cliff',j%3?0x777871:0x908973,x,h-.18,z-100,1.51,1.86,.97,.08,j,.26);
-        rock('plain',0x54653b,x,h+.41,z-100,1.22,.44,.89,.08,j,.26)
+        rock('cliff',j%3?0x777871:0x908973,x,h-.18,z-100,1.48,1.76,.94,.08,j,.26);
+        if(j<2)rock('plain',0x54653b,x,h+.41,z-100,1.22,.44,.89,.08,j,.26)
       }
-      for(let j=0;j<10;j++)s('plain',j%3?0xb4dddd:0xe1f8f2,side*(.98+.43*cos(j*2.4)),.04,3.54+.34*sin(j*2.4),.6,.15,.57)
+      for(let j=0;j<8;j++)s('plain',j%3?0xb4dddd:0xe1f8f2,sign*(.98+.43*cos(j*2.4)),.04,3.54+.34*sin(j*2.4),.6,.15,.57)
     }
   });
   const splash=model(({s})=>s('plain',0xe8f7f4,0,0,0,.09,.16,.086));
@@ -205,12 +225,13 @@ Dolina.scenery=function(K,G,L){
     place(sheep,65.2,201,.88+.17*sin(t),1,.93,.42);place(sheep,64.7,202,-.24,.86,.92,.4);
     place(ridge,146,20.8,0,1,8,2.5);
     place(arch,357,102,0,1,8.3,2.24);
-    if(see(238,102,9))add(cascade,238,0,100);
+    if(see(238,97,12))add(cascade,238,0,100);
     place(post,465.1,195.6,-.26,1,3.2,1.38);
     if(see(238,102,6)){
       for(let i=0;i<32;i++){
         const side=i%2?1:-1,f=(t*.83+i*.382)%1,a=(1.74*t+.735*i)%1;
-        add(splash,238+side*(.15+.84*f)+.17*sin(i*7),7.73-7.63*f,99.64+1.86*Math.sqrt(f)+2.38*f,0,.49,.59+f*1.41,.4);
+        const [u,h,v]=fallPoint(side,.74*sin(i*7),f);
+        add(splash,238+u,h+.13,100+v+.07,0,.49,.59+f*1.41,.4);
         add(splash,238+side*.96+sin(i*4)*(.41+.52*a),.07+4*a*(1-a)*(.38+.41*Math.abs(cos(i))),103.65+.78*a,.13+i,.5+.36*a,.46+.38*a,.6)
       }
     }
@@ -235,38 +256,48 @@ Dolina.scenery=function(K,G,L){
       s('plain',gold,x*1.35,h-.35,z*1.35,.078,.115,.078)
     }
   });
-  // The face is a single weathered limestone surface. Its edges sink into the ridge.
-  const carvedShades=[];
+  // Carve the eyes, brow, hair and mouth directly into a single limestone outcrop.
+  // Baked recess shading stays readable at twilight, even with cast shadows disabled.
+  const tones=[];
   shapes.mask=model(({part})=>{
-    const relief=new K.T.PlaneGeometry(5.5,6.6,72,88),p=relief.attributes.position;
+    const relief=new K.T.PlaneGeometry(5.96,6.6,88,102),p=relief.attributes.position;
     const g=(x,y,w,h)=>Math.exp(-x*x/(w*w)-y*y/(h*h));
     for(let i=0;i<p.count;i++){
-      const u=p.getX(i),v=p.getY(i),x=u+.073*v+.025*sin(4*v),y=v+.047*x;
-      const a=Math.abs(x),orbit=a-.61,corner=orbit*orbit;
-      const outline=g(x,y,1.56,2.1);
-      const eyes=g(orbit,y-.12-.1*orbit,.45,.215);
-      const lids=g(orbit,y-.102-.39*corner,.38,.048);
-      const brow=g(orbit,y-.49+.75*corner,.57,.137);
-      const bridge=g(x,y+.04,.19,.64),nose=g(x,y+.36,.26,.21);
-      const nostril=g(a-.165,y+.455,.085,.056);
-      const smile=y+.89-.38*x*x;
-      const lips=g(x,smile,.393,.05),chin=g(x,y+1.31,.53,.26);
-      const stone=.107*sin(5*u+1.1*v)+.052*sin(11*u-2.7*v)+.036*cos(19*v+9.5*u)+.021*sin(35*u+v)*sin(21*v);
-      const weather=stone*(1-.82*outline);
-      const depth=-.69+1.91*outline+.26*g(x,y-.88,1.075,.65)
-        +.2*g(a-.8,y+.36,.44,.42)+.24*brow-.205*eyes-.062*lids
-        +.32*bridge+.365*nose+.12*g(a-.225,y+.41,.18,.12)-.092*nostril
-        +.195*g(x,smile+.049,.48,.21)-.09*lips+.401*chin
-        +.365*g(a-1.6,y-.08,.46,1.82)+weather;
+      const u=p.getX(i),v=p.getY(i),x=u+.066*v+.019*sin(2*v),y=v-.066*u;
+      const a=Math.abs(x),q=a-.682,lift=y-.185-.123*q;
+      const jaw=1.57+.27*Math.min(.25,y+.46);
+      const outline=x*x/(jaw*jaw)+((y-.08)/2.16)**2;
+      const oval=K.ease(1.22,.67,outline);
+      const eye=g(q,lift,.471,.231),sclera=g(q,lift,.36,.104);
+      const lid=g(q,lift-.136+.94*q*q,.415,.056),lash=g(q,lift+.091-.52*q*q,.351,.042);
+      const iris=g(q+.023,lift-.016,.111,.123);
+      const brow=g(q,y-.617+.79*q*q-.13*q,.535,.088);
+      const tip=g(x,y+.467,.284,.218),nose=g(x,y+.14,.206,.71);
+      const wing=g(a-.236,y+.49,.171,.128),nostril=g(a-.182,y+.564,.089,.059);
+      const smile=y+1.062-.35*x*x+.034*cos(x*13);
+      const seam=g(x,smile,.485,.053),lips=g(x,smile+.054,.477,.168);
+      const chin=g(x,y+1.624,.68,.362),cheek=g(a-.846,y+.402,.52,.535);
+      const wave=a-.087*sin(y*4+x)-.071*cos(y*6)-.12*y;
+      const curls=g(wave-1.727,y+.12,.484,2.035)+.73*g(y-2.116+.315*a-.096*sin(x*5),x,.408,1.63);
+      const lock=.5+.5*cos(wave*18+2.25*y);
+      const stone=.14*sin(5*u+1.1*v)+.074*sin(11*u-2.7*v)+.041*cos(19*v+9.5*u)+.015*sin(35*u+v)*sin(21*v);
+      const background=K.ease(3,2.02,a)*K.ease(3.29,2.39,Math.abs(y));
+      const depth=-1.24+background*1.38+oval*(.65-.155*outline)+.21*g(x,y-.925,1.094,.628)
+        +.155*cheek+.17*brow-.199*eye+.087*sclera+.043*lid-.038*lash
+        +.293*nose+.407*tip+.142*wing-.087*nostril+.18*lips-.08*seam+.29*chin
+        +curls*(.485+.124*lock)+stone*(1-.89*oval);
       p.setZ(i,depth);
-      carvedShades.push(Math.max(.12,.67+.53*outline+.15*brow-.44*eyes-.58*lids-.42*lips-.38*nostril+.18*stone))
+      const light=.608+.43*oval+.176*cheek+.156*tip+.086*chin-.51*brow
+        -.717*eye-.44*lid-.366*lash+.44*sclera-.741*iris-.605*nostril-.853*seam-.151*lips
+        -.192*g(x,y+.616,.27,.11)+curls*(.43*lock-.214)+.366*stone;
+      tones.push(Math.max(.063,light))
     }
     relief.computeVertexNormals();
-    part(relief,'cliff',0xfff5dc,0,0,0,1,1,1,0,0,0,1.5,1.8);
-    relief.dispose();
+    part(relief,'cliff',0xffffff,0,0,0,1,1,1,0,0,0,1.34,1.46);
+    relief.dispose()
   });
   const limestone=shapes.mask[0].g.attributes.color;
-  carvedShades.forEach((v,i)=>limestone.setXYZ(i,v,v*.97,v*.91));
+  tones.forEach((v,i)=>limestone.setXYZ(i,v,v*.941,v*.825));
   shapes.sealBook=model(({b,pole})=>{
     pole('wood',oak,0,.48,0,.13,.24,.96);
     b('wood',brown,0,.97,0,.98,.08,.68);
@@ -415,10 +446,10 @@ Dolina.scenery=function(K,G,L){
       add(shapes.lostEwe,u,L.ground(u,v)+.026*Math.abs(sin(t*8)),v,a)
     }else{
       ewePath.length=0;
-      if(flock>=4&&see(336,29,2))add(shapes.lostEwe,336,L.ground(336,29),29,1.81)
+      if(flock>=4&&see(346.7,28,2))add(shapes.lostEwe,346.7,L.ground(346.7,28),28,1.81)
     }
     for(const o of G.lore.places){
-      if(!Dolina.places.visible(o,G.state)||o.shape==='cache'||o.custom||o.province||o.reward||o.id==='aerie'||o.id==='seal')continue;
+      if(!Dolina.places.visible(o,G.state)||o.shape==='cache'||o.custom||o.province||o.reward||o.shape==='aerie'||o.id==='seal')continue;
       const x=o.x/32,z=o.y/32;
       const dist=hypot(x-G.state.x/32,z-G.state.y/32);
       if(dist>32||!see(x,z,2))continue;
@@ -446,7 +477,7 @@ Dolina.scenery=function(K,G,L){
         continue
       }
       if(o.id==='alpineMask'){
-        add(shapes.mask,x,L.ground(146,20.8)+3.6,z-1.58);
+        add(shapes.mask,x,L.ground(146,20.8)+3.54,z-1.01);
         continue
       }
       const bounds=screens[o.shape];
@@ -456,7 +487,8 @@ Dolina.scenery=function(K,G,L){
         const goal=hypot(dx,dz)<196?Math.atan2(dx,dz):-1.05;
         const delta=goal-o.facing;
         o.facing+=Math.atan2(sin(delta),cos(delta))*(G.dialogue?.partner===o?1:1-Math.exp(-dt*9));
-        actor(o,false,false,t,dt,false)
+        actor(o,false,false,t,dt,false);
+        if(o.id==='minaHome')continue
       }
       add(shade,x,y+.02,z,0,1.49,1.13,1);
       add(simple||shapes[o.shape],x,y,z,goat?-.74+.047*sin(t):o===jurij?o.facing:0,1,goat?1+.009*sin(t*3):1,1)

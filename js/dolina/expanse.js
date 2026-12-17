@@ -19,7 +19,26 @@ Dolina.east=(()=>{
     const edge=d-radius(Math.atan2(v,u));
     return d<30?max(edge,(1-island(x,z))*8):edge
   }
-  const city=(x,z)=>max(abs(x-408)-50,abs(z-214)-38);
+  // Survey the same wall in the terrain, collision grid and parchment maps.
+  // The southern and uphill wards bow out slightly between the four gates.
+  const bulge=(u,v)=>1+u*v*(.071*(u*u-v*v)+.023*(u+v));
+  function city(x,z){
+    const u=(x-408)/50,v=(z-214)/43,r=Math.sqrt(u*u+v*v);
+    if(r<.71||r>1.3)return (r-1)*43;
+    return (r-bulge(u/r,v/r))*43
+  }
+  const walls=[],watchtowers=[];
+  for(let q=0;q<4;q++){
+    const turn=Math.PI/2,lo=q*turn+4/(q%2?50:43),hi=(q+1)*turn-4/(q%2?43:50);
+    let last;
+    for(let i=0;i<=16;i++){
+      const a=lo+(hi-lo)*i/16,u=cos(a),v=sin(a),r=bulge(u,v);
+      const here=[408+50*u*r,214+43*v*r];
+      if(i)walls.push([...last,...here]);
+      if(i===4||i===8||i===12)watchtowers.push([...here,i===8?1.52:1.16]);
+      last=here
+    }
+  }
   // The Savica pool uses the same water surface as the lake and river.
   const pool=(x,z)=>abs(x-238)>10||abs(z-104)>9?20:
       hypot((x-238)*.74,z-103.8)-2.04-.18*sin(2.4*x+z)-.14*cos(3*z);
@@ -34,7 +53,7 @@ Dolina.east=(()=>{
       const back=h+(lip+(7.65-lip)*ravine-h)*ridge;
       h=back+(h-back)*smooth(101,102.8,z)
     }
-    if(x>=350&&z>170)return h+(.64-h)*smooth(7,0,city(x,z));
+    if(x>=348&&z>163)return h+(.64-h)*smooth(7,0,city(x,z));
     if(x>230&&z>=94&&z<192){
       const q=island(x,z);
       if(q<1.17)return -.4+4.4*smooth(1.13,.53,q);
@@ -54,22 +73,26 @@ Dolina.east=(()=>{
     }
     const ripple=.67*sin(x*.32+z*.14)+.49*cos(z*.47-x*.21)+.17*sin(x*.78+z*.86);
     const base=3.6+crest+ripple*smooth(26,13,crest)+1.62*sin(x*.117)*cos(z*.16);
-    const l=max(abs(x-281)-8,abs(z-82)-5);
+    const l=max(abs(x-277)-16,abs(z-84)-7);
     const plateau=base+(4.2-base)*smooth(6,0,l);
-    const terrace=smooth(7,0,max(abs(x-331)-10.5,abs(z-24)-9));
+    const terrace=smooth(6,0,max(abs(x-331)-19.8,abs(z-23)-11.8));
     const village=plateau+(5.12-plateau)*terrace;
     const level=Dolina.paths.grade(x,z,h+(village-h)*a);
+    for(const [u,v,h] of terraces)if(abs(x-u)<6&&abs(z-v)<6)
+      return level+(h-level)*smooth(5.9,2.4,max(abs(x-u),abs(z-v)));
     if(abs(x-251)<6&&abs(z-32.7)<6)return level+(15.6-level)*smooth(5.8,2.1,max(abs(x-251),abs(z-32.7)));
     if(abs(x-410)<6&&abs(z-56.8)<6)return level+(26-level)*smooth(5.8,2.1,max(abs(x-410),abs(z-56.8)));
     return level
   }
+  // Shelves for the cave mouths and alpine crofts, with the approach facing downhill.
+  const terraces=[[248,56,18],[356,55,18],[456,60,17],[426,51,26.8],[242,38,14.4],[367,71,13],[464,41,7.5],[380,42,6.6]];
   const paths=[
     [[178,49.6],[194,55],[220,62],[243,75],[265,87],[280,84],[292,94],[297,105],[289,113],[268,117],[254,128],[246,151],[258,174],[281,184],[301,186]],
     [[301,186],[325,185],[345,173],[360,158],[358,137],[344,118],[333,112],[327,99],[308,96],[297,105]],
-    [[301,186],[304,204],[319,218],[341,212],[358,214],[408,214],[459,214],[469,201]],
-    [[360,158],[384,147],[410,142],[443,153],[460,170],[459,200],[459,214]],
-    [[408,142],[408,176],[408,214],[408,254],[409,264]],
-    [[241,74],[239,95],[232,106],[219,124],[232,142],[246,151]],
+    [[301,186],[304,204],[319,218],[341,212],[351,214],[358,214],[379,214],[408,214],[439,214],[458,214],[463,214],[469,201]],
+    [[360,158],[384,147],[410,142],[443,153],[460,170],[464,197],[463,214]],
+    [[408,142],[408,171],[408,196],[408,214],[408,235],[408,257],[409,264]],
+    [[241,74],[237,82],[231,90],[230,98],[232,106],[219,124],[232,142],[246,151]],
     [[20,136],[26,163],[39,179],[48,182.5],[58,182.5],[78,181],[98,196],[125,194],[153,209],[194,196],[221,211],[252,204],[280,219],[304,204]],
     [[26,163],[12,196],[26,224],[48,234.5],[58,234.5],[72,232],[126,248],[165,234],[203,247],[258,239],[293,250],[316,218]],
     [[67,182],[70,174],[65,165]],[[69,233],[64,228],[59,221]],
@@ -94,24 +117,64 @@ Dolina.east=(()=>{
     [[181,171],[168,176],[153,209]],[[184,214],[166,219],[165,234]],
     [[194,226],[211,228],[221,211]],[[326,28],[331,28],[338,28]],
     [[326,28],[321,27],[321,23],[326,21],[336,21],[341,24],[341,27],[338,28]]);
+  paths.push(
+    [[247,40],[242,40],[240,49],[244,59],[248,59],[254,61]],
+    [[267,84],[263,83],[258,85]],[[268,84],[266,89],[269,92],[277,94],[286,92],[288,89],[293,86],[291,83]],
+    [[305,33],[315,27],[320,27],[326,28]],[[315,27],[317,21],[323,17],[332,18],[343,18],[347,23],[347,28],[344,30],[338,28]],
+    [[343,18],[350,20],[358,25],[369,28]],[[317,21],[313,18],[307,17],[298,20],[290,26]],
+    [[350,58],[352,58],[356,58],[362,62],[365,71],[367,74],[371,88]],
+    [[355,41],[365,46],[380,44],[387,37],[394,19]],
+    [[410,62,25.7],[416,65,21.5],[422,63,21.4],[428,59,25],[426,51,26.8]],
+    [[427,25],[438,35],[458,42],[464,43],[469,51],[461,60],[456,59],[449,65]],
+    [[253,66],[266,56],[279,47],[292,45],[317,39]],[[348,56],[339,67],[345,78],[345,94]]
+  );
   const districts=['Lončarska četrt','Knežji breg','Trg tkalcev','Kovaška četrt'];
   const villages=[[277,82,'Podorlica'],[125,194,'Lipovec'],[203,247,'Brinov Dol'],[404,141,'Jesenik'],[232,141,'Višnje'],[26,224,'Dobrava']];
-  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[353,12,'Ledena krajina'],[331,17,'Trenta'],[181,171,'Pri oglarjih'],[184,214,'Čebelji laz'],[415,52,'Volčje sedlo'],[389,69,'Srebrno gorovje'],...villages];
+  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[353,12,'Ledena krajina'],[331,11.8,'Trenta'],[426,48,'Orlov rob'],[248,53,'Ledena žila'],[356,52,'Pojoča jama'],[456,57,'Ognjeno brezno'],[181,171,'Pri oglarjih'],[184,214,'Čebelji laz'],[415,52,'Volčje sedlo'],[389,69,'Srebrno gorovje'],...villages];
   const buildings=[],people=[],gates=[],stalls=[],pins=[];
   const home=(x,z,i,w,name,kind='house')=>buildings.push({x,z,i,w,name,kind});
-  for(const z of [190,202,226,238])paths.push([[361,z],[389,z],[431,z],[455,z]]);
-  for(const x of [372,390,426,444])paths.push([[x,179],[x,214],[x,250]]);
-  for(const [j,z] of [186,198,210,222,234,246].entries()){
-    for(const [i,x] of [365,379,385,397,403,413,419,432,438,451].entries()){
-      if((j===2||j===3)&&x>390&&x<426)continue;
-      if(j===0&&x>390&&x<426)continue;
-      const k=(i*3+j*5)%4;
-      home(x,z,k,1.08+((i*3+j*7)%7)*.078,['Pekarna','Hiša steklarja','Usnjarjev dom','Meščanska hiša','Izba tkalke','Lončarija'][(i+j*3)%6])
-    }
+  // A walk along the walls, crosstown roads through the square, then lanes
+  // linking the four guilds. The court is to the east of the north road.
+  paths.push(
+    [[366,214],[364.51,211.3],[369,202],[374,195],[382,191.9],[391,184],[399,179],[408,178]],
+    [[408,196],[420,195.2],[429,196],[435,191.9],[442,193],[447,203],[451.8,212],[450,214],[444,230],[434,240],[423,247],[408,250],[394,247],[380,240],[371,231],[366,214]],
+    [[384,214],[384,203],[397,196],[408,196]],
+    [[384,214],[386.3,222],[383,227.5],[395,234],[408,233],[422,233],[435,227.5],[430.8,223],[432,214],[433,201],[429,196]],
+    [[382,191.9],[384,203]],[[435,191.9],[433,201]],
+    [[408,225],[395,223],[391,214],[391,206],[396,205],[408,204],[421,204],[426,206],[425.8,214],[423.5,223],[408,225]],
+    [[383,227.5],[378,232],[380,240]],[[435,227.5],[440,231],[434,240]],
+    [[395,234],[392,240],[394,247]],[[422,233],[425,240],[423,247]],
+    [[397,196],[395,188],[391,184]],[[420,195.2],[420,192]]);
+  // Surveyed door positions, scale, facade and workshop. Keep the two batches
+  // in save-slot order, including their former ward and interior styles.
+  const trades=['Pekarna','Hiša steklarja','Usnjarjev dom','Meščanska hiša','Izba tkalke','Lončarija','Cehovska hiša','Zeliščarjeva izba','Hiša pri loku','Zidarska hiša'];
+  const plots=[
+    [371.3,194.36,1.02,0,0],[380.2,185.94,1.08,3,1],[385.1,186.12,1.07,2,2],[433.4,185.9,1.05,1,1],
+    [437.7,185.28,0.96,0,2],[441.2,190.36,1.1,3,3],[366,202.16,1.02,1,3],[379.6,198.76,1.02,0,4],
+    [387.4,197.87,1.03,3,5],[401.4,202.44,1.23,2,0],[400.5,192.77,1.18,1,1],[421,201.84,1.08,0,2],
+    [425.8,202.1,0.98,3,3],[430.2,203.37,1.03,2,4],[438.7,200.6,1.05,1,5],[449.7,202.63,1,0,0],
+    [371.5,209.31,1.21,2,0],[377.9,208.46,1.1,1,1],[387.1,208.54,1.16,0,2],[429.5,208.1,0.98,3,1],
+    [441,207.9,0.98,2,2],[445.6,208.91,1.06,1,3],[364.6,225.06,1.1,3,3],[375.9,222.71,1.06,2,4],
+    [383.2,222.47,1.03,1,5],[433.8,222.62,0.99,0,4],[441,222.99,1.12,3,5],[451.3,223.42,1.07,2,0],
+    [367.1,231.13,1,0,0],[382.3,234.13,1,3,1],[383.7,239.51,1.21,2,2],[400,232.19,1.27,1,3],
+    [398.9,239.62,1.14,0,4],[413.4,231.09,1.12,3,5],[418.2,229.95,0.94,2,0],[430.6,234.82,0.99,1,1],
+    [435.2,234.12,1.14,0,2],[449.5,233.9,0.98,3,3],[377.7,244.85,1.09,1,3],[384.4,248.95,1.09,0,4],
+    [388.8,242.68,1.04,3,5],[396.8,246.04,0.93,2,0],[401.4,247.3,1.2,1,1],[415,247.15,1.09,0,2],
+    [419.8,246.03,1.15,3,3],[431.3,248.59,1.12,2,4],[436.1,245.1,1.13,1,5],[443.3,238.97,1.18,0,0],
+    [376.3,191.83,1,3,6],[396.6,185.87,1.03,1,7],[419.1,179.13,1,2,8],[431.5,181,0.98,3,9],
+    [375,203.48,1.11,1,7],[392.2,203.31,1.21,2,8],[423,208.9,1.05,3,9],[436.6,205.67,1.03,1,6],
+    [400.9,186.9,0.98,2,8],[392.9,179.88,1.04,3,9],[424.6,178.2,1.13,1,6],[413.6,177.86,1.1,2,7],
+    [371.3,221.82,1.07,3,9],[389.9,225.7,1.05,1,6],[427.2,225.68,1.04,2,7],[449.7,229.15,1.09,3,8],
+    [377.9,228.24,1.08,1,6],[392.4,230.84,0.93,2,7],[422.8,230.84,1.16,3,8],[430.4,239.92,1.07,1,9],
+    [393.4,252.86,1.1,2,7],[398,253.97,1.03,3,8],[421,240.91,1.06,1,9],[415.4,238.2,1.13,2,6]
+  ];
+  function townHomes(from,to){
+    for(const [x,z,w,i,trade] of plots.slice(from,to))home(x,z,i,w,trades[trade])
   }
+  townHomes(0,48);
   for(const [x,z,name] of villages){
     paths.push([[x-8,z+2],[x,z+2],[x+8,z+2]]);
-    for(const [i,[u,v]] of [[-6,0],[0,0],[6,0],[-5,7],[5,7]].entries())home(x+u,z+v,i%4,1,name+' · '+['Pastirska izba','Hiša pod gabrom','Čebelarska hiša','Domačija','Hiša pri lipi'][i]);
+    for(const [i,[u,v]] of (x===277?[[-15,-1],[0,0],[12,-2],[-7,8],[7,9]]:[[-6,0],[0,0],[6,0],[-5,7],[5,7]]).entries())home(x+u,z+v,i%4,1,name+' · '+['Pastirska izba','Hiša pod gabrom','Čebelarska hiša','Domačija','Hiša pri lipi'][i]);
     const i=people.length;
     people.push([['Lovka Neža','Mizar Cene','Zeliščarka Jera','Pastir Gaber','Tkalka Urša','Ribič Tilen'][i],x-2,z+(i===0?3.41:2),[
       'Sledi serpentinam na vzhodu. Ko se steza obrne nazaj proti zahodu, boš že videl orlovo gnezdo.',
@@ -126,49 +189,45 @@ Dolina.east=(()=>{
     home(x,z,3,1.34,name,'inn');const h=buildings.at(-1);h.id=id;pins.push(h)
   }
   for(const x of [398,403,413,418])for(const z of [217,209])if(x!==398||z!==209)stalls.push([x,z]);
-  for(const [x,z,rot] of [[358,214,1],[458,214,1],[408,176,0],[408,252,0]])gates.push([x,z,rot]);
-  people.push(['Pek Urban',401,215,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317,111,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
+  for(const [x,z,rot] of [[358,214,1],[458,214,1],[408,171,0],[408,257,0]])gates.push([x,z,rot]);
+  people.push(['Pek Urban',401,215.28,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409.6,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317,111,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
   // Append plots after the old east IDs so an existing save keeps its original door.
-  for(const [j,z] of [186,198,210,222,234,246].entries()){
-    for(const [i,x] of [374.9,393.05,422.95,447.1].entries()){
-      home(x,z+.28,((j+i)%3===0?3:(j+i)%3),1.09,['Cehovska hiša','Zeliščarjeva izba','Hiša pri loku','Zidarska hiša'][(i+j)%4])
-    }
-  }
-  for(const [x,z] of [[382,189],[435,189],[382,225],[435,225],[367,211.6],[449,211.6]])stalls.push([x,z]);
+  townHomes(48,72);
+  for(const [x,z] of [[382,188.66],[435,188.66],[382,224.64],[435,224.64],[367,211.13],[449,211.13]])stalls.push([x,z]);
   const neighbours=[
-    [362,215,'Vratar Janko','Kar naravnost. Za dvema križiščema zagledaš rdeče platno na tržnici.'],
-    [371,212.9,'Pismonoša','Na severu je lončar naložil toliko gline, da so se mu polomile napere.'],
-    [376,214.8,'Klicar','Svež kruh pri zahodnih vratih! Še vroč je!'],
-    [384,213,'Branjevka','Zjutraj pridejo po jagode, zvečer samo še po cene sprašujejo.'],
-    [391,215,'Goslač','Pri jelenu sem sinoči z eno samo pesmijo zaslužil več kot ves teden na ulici.'],
-    [397,213.8,'Lučkar','Vse te luči moram obhoditi, preden zvon odbije večernice.'],
+    [362.5,215.16,'Vratar Janko','Kar naravnost. Za dvema križiščema zagledaš rdeče platno na tržnici.'],
+    [370.52,212.65,'Pismonoša','Na severu je lončar naložil toliko gline, da so se mu polomile napere.'],
+    [376,215.31,'Klicar','Svež kruh pri zahodnih vratih! Še vroč je!'],
+    [384,212.65,'Branjevka','Zjutraj pridejo po jagode, zvečer samo še po cene sprašujejo.'],
+    [391,215.31,'Goslač','Pri jelenu sem sinoči z eno samo pesmijo zaslužil več kot ves teden na ulici.'],
+    [397.2,215.29,'Lučkar','Vse te luči moram obhoditi, preden zvon odbije večernice.'],
     [404,211.9,'Pisar','Kronista sem videl severno od tržnice. Najbrž še išče svoje pero.'],
     [410,215.4,'Perica','Vsa ta rdeča volna! Še potok je bil rožnat.'],
-    [416,213,'Voznik','Če srečaš lokarko Vesno, ji povej, da je pošiljka prispela.'],
-    [424,214.8,'Kamnar','Za ta tlak smo pripeljali kamen izpod Orlovega vrha.'],
-    [431,213.5,'Vajenka','Pri Samu že tri zime vrtim meh. Jutri prvič primem kladivo.'],
-    [441,214.8,'Potujoči pevec','Na vzhodu za obzidjem veter zveni kakor piščal.'],
-    [454,213.4,'Vzhodna straža','Ob obzidju proti severu vodi pot v Jesenik.'],
+    [416,212.54,'Voznik','Če srečaš lokarko Vesno, ji povej, da je pošiljka prispela.'],
+    [424,215.29,'Kamnar','Za ta tlak smo pripeljali kamen izpod Orlovega vrha.'],
+    [431,212.69,'Vajenka','Pri Samu že tri zime vrtim meh. Jutri prvič primem kladivo.'],
+    [441.67,215.3,'Potujoči pevec','Na vzhodu za obzidjem veter zveni kakor piščal.'],
+    [453.1,212.61,'Vzhodna straža','Ob obzidju proti severu vodi pot v Jesenik.'],
     [372,190,'Lončar','Če po vrču potrkaš in zazveni, bo držal vodo.'],
     [389,190,'Barvarka','Za modro potrebujem celo košaro listov. Za zelene prste je dovolj eden.'],
     [379,201,'Studenčar','Voda iz severnega vodnjaka je najbolj mrzla sredi poletja.'],
     [397,202,'Apotekarka','Po mesečnice hodim šele po mraku. Tako jih lažje najdem.'],
-    [407,180,'Severna straža','Za snegom leži dežela brez poti. Vrni se pred nočjo.'],
-    [409,188,'Kočijaž','Do jezera pelji skozi zahodna vrata, potem zavij pri razcepu.'],
+    [406.52,179.6,'Severna straža','Za snegom leži dežela brez poti. Vrni se pred nočjo.'],
+    [409.32,188,'Kočijaž','Do jezera pelji skozi zahodna vrata, potem zavij pri razcepu.'],
     [415,202,'Knežji sel','Za nocojšnjo pojedino so naročili kar šestdeset hlebcev.'],
-    [426,190,'Čevljar','Dober podplat zdrži dve poti do Blejskega gradu. Slab niti ene.'],
+    [426.3,194.65,'Čevljar','Dober podplat zdrži dve poti do Blejskega gradu. Slab niti ene.'],
     [444,201,'Zlatar','Pod svetilko je še medenina videti zlata. Oglej si jo podnevi.'],
-    [450,190,'Čebelarka','Naš kostanjev med je temen kot jantar.'],
+    [440.15,192.65,'Čebelarka','Naš kostanjev med je temen kot jantar.'],
     [372,225,'Šivilja','Za tak plašč bi potrebovala tri dni in noč.'],
     [390,237,'Predica','Tkalci kupujejo lan pri južnem vodnjaku.'],
     [399,226,'Sodar','Po gorskih cestah vino še v sodu dobi morsko bolezen.'],
-    [408,220,'Krojač','Zelene plašče šivam za lovce, rdeče pa za ljudi, ki hočejo biti opaženi.'],
-    [407,231,'Poštarica','Od južnih vrat do trga štejem štiri pare svetilk.'],
-    [409,246,'Južna straža','Po temi pazi, kje stopaš. Stražarji slišimo tudi volkove.'],
+    [409.55,220,'Krojač','Zelene plašče šivam za lovce, rdeče pa za ljudi, ki hočejo biti opaženi.'],
+    [406.35,231,'Poštarica','Od južnih vrat do trga štejem štiri pare svetilk.'],
+    [409.42,246,'Južna straža','Po temi pazi, kje stopaš. Stražarji slišimo tudi volkove.'],
     [415,226,'Orožar','Kovač Samo ima delavnico na severni strani trga.'],
     [426,236,'Rudar','Če potrebuješ rudo, se oglasi v kovaški četrti.'],
     [440,226,'Oglarka','Tri noči sem pazila na kopo. Danes pa spat!'],
-    [450,238,'Kolar','Sodi na voz gredo zlahka. Dol še lažje.']
+    [441,234,'Kolar','Sodi na voz gredo zlahka. Dol še lažje.']
   ];
   people.push(...neighbours.map(([x,z,n,t])=>[n,x,z,t]));
   function setup(G){
@@ -180,15 +239,18 @@ Dolina.east=(()=>{
     }
     // Append only. Existing east IDs refer to the same doors in every slot.
     for(const [i,[x,z,w,sl,en]] of [
-      [324,26,1.08,'Pri pastirju','Shepherd’s house'],[330,26,1.18,'Trentarski dom','Trenta lodge'],
-      [337,26,1.02,'Sirarna','Dairy'],[326,19,.98,'Hiša vodnice','Guide’s cottage'],
-      [334,19,1.06,'Pod grebenom','Ridge cottage'],[339,32,.98,'Pri treh macesnih','Three larches'],
+      [316,25,1.08,'Pri pastirju','Shepherd’s house'],[330,26,1.18,'Trentarski dom','Trenta lodge'],
+      [345,26,1.02,'Sirarna','Dairy'],[321,15,.98,'Hiša vodnice','Guide’s cottage'],
+      [339,15,1.06,'Pod grebenom','Ridge cottage'],[347,34,.98,'Pri treh macesnih','Three larches'],
       [251,34,.97,'Zavetišče na prelazu','Pass shelter'],[410,58,.92,'Lovska koča','Hunting lodge'],
       [178,169,1.03,'Oglarska koča','Charcoal burner’s hut'],[188,212,1.06,'Pri čebelarju','Beekeeper’s house'],
-      [209,229,1.04,'Jablana','Apple Tree Inn']
+      [209,229,1.04,'Jablana','Apple Tree Inn'],
+      [242,39,1,'Dom pod skalo','Stonewatch lodge'],[367,72,.99,'Planina pod macesni','Larch farm'],
+      [464,42,1.03,'Gozdarska koča','Forester’s hut'],[380,43,1.12,'Pri orlu','Eagle Inn'],
+      [314,17,.94,'Čuvajnica','Watch house'],[335,33,1,'Predilnica','Spinning house']
     ].entries()){
-      home(x,z,i%3,w,Dolina.i18n.en?en:sl,i===1||i===10?'inn':'house');
-      const h=buildings.at(-1);h.id='trailHouse'+i;h.alpine=i<8;
+      home(x,z,i%3,w,Dolina.i18n.en?en:sl,[1,10,14].includes(i)?'inn':'house');
+      const h=buildings.at(-1);h.id='trailHouse'+i;h.alpine=i<8||i>10;
       if(h.kind==='inn')pins.push(h)
     }
     for(const [i,h] of buildings.entries()){
@@ -198,15 +260,20 @@ Dolina.east=(()=>{
   }
   function name(x,z){
     if(city(x,z)<0)return 'Zvezdograd · '+districts[(x>408?1:0)+(z>214?2:0)];
-    if(abs(x-331)<12&&abs(z-25)<10)return 'Trenta';
+    if(abs(x-331)<20&&abs(z-24)<13)return 'Trenta';
+    if(abs(x-426)<7&&abs(z-51)<7)return 'Orlov rob';
     if(abs(x-415)<11&&abs(z-52)<10)return 'Volčje sedlo';
+    if(abs(x-248)<7&&abs(z-57)<7)return 'Ledena žila';
+    if(abs(x-356)<7&&abs(z-56)<7)return 'Pojoča jama';
+    if(abs(x-456)<7&&abs(z-61)<7)return 'Ognjeno brezno';
+    if(abs(x-277)<16&&abs(z-84)<7)return 'Podorlica';
     if(x>231&&z<37)return 'Ledena krajina';
     if(x>231&&z<75)return abs(x-300)<19?'Orlov vrh':'Srebrno gorovje';
     for(const [u,v,n] of villages)if(hypot(x-u,z-v)<11)return n;
     if(shore(x,z)<5)return island(x,z)<1.07?'Blejski otok':'Blejsko jezero'
   }
   function clear(x,z){
-    return (abs(x-331)<11&&abs(z-25)<9)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
+    return (abs(x-238)<2.6&&z>88&&z<104)||(abs(x-331)<21&&abs(z-25)<13)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||hypot(x-316,z-110)<10||hypot(x-28,z-99)<10||
       villages.some(([a,b])=>abs(a-x)<9&&abs(b+2-z)<8)
   }
   function caches(G){
@@ -225,5 +292,5 @@ Dolina.east=(()=>{
       boxes.push({id:'pouch'+x,name:'Skrite bisage',shape:'cache',x:x*32,y:z*32});
     return boxes
   }
-  return {outline,caches,pool,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
+  return {outline,caches,pool,shore,island,snow,city,walls,watchtowers,districts,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
 })();

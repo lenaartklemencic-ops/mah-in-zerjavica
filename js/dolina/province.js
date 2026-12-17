@@ -15,26 +15,26 @@ Dolina.province=(()=>{
   const passages={ferry:[286,158.65,-PI/2],port:[303,185.4,PI/2]};
   const tales=[
     {id:'glade',name:'Dar žalik žene',reward:45,skill:'spirit',path:[
-      ['witch','Obišči žalik ženo v gozdu pod Smlednikom','Pastirica mi je vsako pomlad prinesla vodo. Letos je ni. Na jugu poišči njen izvir, morda je še čas.'],
-      ['dew','Zajemi vodo iz izvira','Z dlani spereš mah. V njem je vrezano dekletovo ime in poleg njega majhen rdeč cvet.'],
-      ['flowerSprig','Zalij mežikelj na robu gozda','Ko se listi zravnajo, zadiši po nageljnih. Eno seme ti pade v dlan.'],
-      ['witch','Vrni seme v gaj','Na mestu, kjer je sedela pastirica, bo zdaj cvetel njen vrt. Če te kdaj zapustijo moči, pokliči roso s tipko 3.']]},
+      ['witch','Poišči žalik ženo pod Smlednikom','Pastirica, ki je skrbela za cvetove, se ni vrnila. Pomagaj mi rešiti njen vrt. Najprej zajemi vodo iz izvira južno od gaja.'],
+      ['dew','Zajemi vodo južno od gaja','Zajameš hladno vodo. Na vzhodnem robu gozda se suši rdeč cvet. Zalij ga.'],
+      ['flowerSprig','Zalij rdeči cvet ob robu gozda','Cvet se odpre in v dlan ti pade seme. Vrni ga žalik ženi v gaj pod Smlednikom.'],
+      ['witch','Odnesi seme žalik ženi','Iz tega semena bo zrasel nov vrt. V zahvalo te naučim uroka Vilinska rosa. Z njim se lahko pozdraviš.']]},
     {id:'island',name:'Zvon pod gladino',reward:42,skill:'spirit',path:[
-      ['castle','Poišči vdovino pismo na Blejskem gradu','»Vse srebro sem dala za zvon. Čoln se je prevrnil tik pred otokom. Včasih ob brezvetrju ga še slišim.«'],
-      ['wish','S pletno z južne obale na otok. Pozvoni pri cerkvi.','Ko potegneš vrv, ti iz globine odgovori zamolkel ton. Ostrmiš. Še enkrat ga zaslišiš, čeprav se je vrv že umirila.'],
-      ['castle','Vrni se na grad in dopolni zapis','K pismu pripišeš, kako je zazvenel novi zvon na otoku. Pod gladino stari še vedno poje.']]},
+      ['castle','Preberi pismo na Blejskem gradu','»Za cerkev sem naročila zvon, a je čoln z njim potonil.« Pojdi na otok in pozvoni pred cerkvijo. Pletna te čaka na južnem bregu.'],
+      ['wish','Pozvoni pri cerkvi na otoku','Potegneš za vrv. Iz jezera odgovori še drugi zvon. Vdova je imela prav! Vrni se na Blejski grad in dopolni zapis.'],
+      ['castle','Dopolni zapis na Blejskem gradu','K pismu pripišeš, da zvon na dnu jezera še vedno odgovarja tistemu na otoku.']]},
     {id:'winterRoad',name:'Od vrat do vrat',reward:56,skill:'forage',path:[
-      ['winter','Poišči kurenta v južnih poljih','Zvonci so mi utihnili. Pri starem gradu visi pozabljen zvon. Daj mi njegov glas, da predramim polja.'],
-      ['oldKeep','Zazvoni v ruševinah Smlednika','Ko udariš po bronu, iz razpoke v zidu zleti jata kavk. Z juga odgovori globoko zvonjenje.'],
-      ['winter','Vrni glas zvoncem','Skozi vas greva! Gospodinji zaželiva dobro letino, na tem pragu pa pustiva zadnji sneg.']]},
+      ['winter','Poišči kurenta na južnih poljih','Brez zvoncev ne morem odgnati zime. Pojdi do ruševin gradu Smlednik in zazvoni na stari zvon. Morda se moji zvonci oglasijo v odgovor.'],
+      ['oldKeep','Zazvoni v ruševinah gradu Smlednik','Ko zazvoniš, se na jugu oglasijo kurentovi zvonci. Vrni se k njemu na polja.'],
+      ['winter','Vrni se h kurentu na polja','Zvonci spet delajo! Zdaj lahko obiščem vsako hišo, odženem zimo in ljudem zaželim dobro letino.']]},
     {id:'solstice',name:'Kresna noč',reward:60,skill:'spirit',path:[
-      ['ash','Prisluhni oglarjem na Kresni poljani','V pepelu leži kos ožganega lesa. Z vzhoda prinese veter vonj po nevihti.'],
-      ['thunderWood','Poišči hrast v Gromovem logu','Prastari hrast je razklal grom. Med koreninami še tli košček suhega lesa. Previdno ga zaviješ v gobo.'],
-      ['ash','Z žerjavico prižgi kres','S hriba na hrib si odgovarjajo ognji. V soju isker končno prepoznaš pot domov.']]},
+      ['ash','Preglej ugasli kres na Kresni poljani','Kres je ugasnil. V Gromovem logu je strela zadela hrast. Pri njegovih koreninah poišči žerjavico.'],
+      ['thunderWood','Vzemi žerjavico pod hrastom v logu','Med koreninami še tli kos lesa. Odnesi ga nazaj na Kresno poljano in prižgi kres pod lipo.'],
+      ['ash','Prižgi kres pod lipo na Kresni poljani','Ko plamen doseže vrh grmade, na sosednjem hribu prižgejo svoj kres. Kmalu gorijo po vsej dolini.']]},
     {id:'truce',name:'Prazni kašči',reward:25,skill:'forage',path:[
-      ['redSupply','Preglej kaščo pri rdečih praporih','Po dnu zaboja je raztresena moka. Sledi drobnih tačk vodijo pod deske.'],
-      ['blueSupply','Primerjaj zaloge pri modrih praporih','Tudi tu je pregrizena vreča. Niti enega odtisa čevlja ni v moki.'],
-      ['redSupply','Dvigni vreče s tal','Obe straži pomagata podložiti zaboje. Vsaj zaradi moke se danes nihče ne bo prepiral.']]}
+      ['redSupply','Preglej zaboj z moko v Rdečem taboru','Rdeči obtožujejo modre, da so ukradli moko. V zaboju vidiš drobne odtise tačk. Preveri še zaboj v Modrem taboru.'],
+      ['blueSupply','Preglej zaboj v Modrem taboru','Tudi tu so miši pregrizle vrečo. Vrni se v Rdeči tabor in dvigni zaboj s tal, da rešiš preostalo moko.'],
+      ['redSupply','Dvigni zaboj v Rdečem taboru','Stražarji iz obeh taborov podložijo zaboje. Zdaj vedo, da so moko odnesle miši.']]}
   ];
   const resettle={
     gostilnicar:[44.7,62.2,'V gostilni za modro stojnico že diši po enolončnici. Pod večer igramo tudi karte.'],
@@ -118,9 +118,9 @@ Dolina.landmarks=function(K,G,L,wall){
     }
   });
   // A pair of linden walks between the main gates and the market.
-  for(const [i,x] of [364,377,387,429,440,452].entries())for(const z of [211,217])
+  for(const [i,x] of [362.63,377.6,388,428.6,438.1,452.5].entries())for(const z of [211,217])
     place(lime,x,z,.17,.17,4.7,i*.53,1.12+.31*sin(x+z));
-  for(const z of [181,189,200,226,239,247])for(const x of [405,411])
+  for(const z of [181,190,199,226,239,247])for(const x of (z<194?[405]:[405,411]))
     place(lime,x,z,.17,.17,4.5,z*.24,1.13+.28*sin(z+x));
   for(const [x,z,k] of [[280,153,1.54],[281,150,1.44],[290,148,1.5],[292,153,1.6],[279,149,1.2],[289,155,.92],[282,156,.85]])place(lime,x,z,.1,.1,k*3.1,0,k);
   const manor=model(o=>cottage(o,0,0,2.31,2.52,4.87));
@@ -196,22 +196,19 @@ Dolina.landmarks=function(K,G,L,wall){
     place(entry,x,z,0,0,7*k,rot,k);
     for(const s of [-1,1])place(tower,x+cos(rot)*s*3.47*k,z-sin(rot)*s*3.47*k,1.36*k,1.36*k,9.81*k,0,1.57*k)
   }
-  for(const [x,z,r] of Dolina.east.gates){
-    const ang=r*pi/2,len=r?38:50;
-    arch(x,z,ang,1.16);
-    for(const j of [-1,1]){
-      const mid=j*(len+4)/2;
-      battlement(x+cos(ang)*mid,z-sin(ang)*mid,len-4,ang);
-      for(let i=15;i<len;i+=15)place(tower,x+cos(ang)*i*j,z-sin(ang)*i*j,1.02,1.02,7.6,0,1.19)
-    }
+  for(const [x,z,r] of Dolina.east.gates)arch(x,z,r*pi/2,1.16);
+  for(const [x,z,u,v] of Dolina.east.walls){
+    // Local X points towards negative Z after a positive yaw. Extend the
+    // stone sections a little where they meet to close the outside corner.
+    battlement((x+u)*.5,(z+v)*.5,hypot(u-x,v-z)+.085,Math.atan2(z-v,u-x))
   }
-  for(const x of [358,458])for(const z of [176,252])place(tower,x,z,1.5,1.5,11,0,1.78);
-  for(const x of [402,414]){
-    place(manor,x,185,2.76,5.75,9.7,0,2.42);
-    place(tower,x,191,1.59,1.59,12,0,1.92)
+  for(const [x,z,k] of Dolina.east.watchtowers)place(tower,x,z,k*.86,k*.86,6.45*k,0,k);
+  for(const x of [413.3,426.7]){
+    place(manor,x,184.65,2.49,5,8.48,0,2.06);
+    place(tower,x,191.62,1.31,1.31,9.67,0,1.48)
   }
-  place(church,408,185,2.91,3.31,15.2,0,3.09);
-  arch(408,192,0,1);
+  place(church,420,185,2.91,3.31,15.2,0,3.09);
+  arch(420,192,0,1);
   // Courtyards and tiered stone ramparts above the water.
   arch(316,106.25,0,.72);battlement(316,114.3,7.4,0,.59);
   battlement(34,100,6.37,pi/2,.62);
@@ -235,6 +232,24 @@ Dolina.landmarks=function(K,G,L,wall){
     }
   });
   place(steps,286,156,0,0,1);
+  // A low, half-buried vault to the west of the nave. The dark end recedes under the wall.
+  const hatch=model(({b,line,pole,s})=>{
+    b('plain',0x211c1a,0,.021,0,1.18,.074,1.26);
+    for(let i=0;i<5;i++){
+      const h=.19+.096*i;
+      for(const d of [-1,1])b('stone',i%2?rock:0xb6ac92,d*.59,h/2-.012,.5-i*.25,.18,h+.08,.25);
+      b('stone',0xd1c7b1,0,.16-i*.024,.51-i*.194,.99,.096,.2)
+    }
+    b('plain',0x171516,0,.32,-.48,1.04,.55,.09);
+    b('stone',rock,0,.638,-.52,1.46,.18,.51);
+    b('wood',oak,0,.48,-.41,.84,.05,.05);
+    for(const i of [-1,0,1])b('metal',dark,i*.25,.295,-.41,.027,.41,.035);
+    pole('metal',dark,-.56,.795,-.53,.125,.11,.08);
+    pole('lit',0xffb640,-.56,.91,-.53,.084,.085,.18);
+    pole('metal',dark,-.56,1.06,-.53,.147,.024,.12);
+    for(let i=0;i<10;i++)s('plain',i%2?0x4c6a37:0x778049,.39+.18*sin(2*i),.76-.049*i,-.23+.01*i,.16,.13,.062)
+  });
+  place(hatch,283.25,153.94,0,0,1.1);
   place(manor,290,151.7,1.04,2.14,3.43,0,.86);
   const trim=model(({b,line,pole})=>{
     for(const k of [-1,1]){
@@ -275,16 +290,6 @@ Dolina.landmarks=function(K,G,L,wall){
   for(const [x,z] of [[100,44],[119,57]]){
     for(const i of [-1,1])place(stakes,x+i*4.77,z,1.69,.13,1.54,pi/2)
   }
-  const boat=model(({b,pole})=>{
-    for(const i of [-1,1]){
-      b('wood',0x9d542c,i*.49,.22,0,.12,.41,2.85,0,0,-i*.25);
-      for(const j of [-1,1])pole('wood',oak,i*.44,.82,j*.81,.046,.039,1.45)
-    }
-    b('wood',oak,0,.06,0,1,.11,2.88);
-    for(let i=-3;i<=3;i++)b('plain',i%2?0x204e69:chalk,i*.178,1.54,0,.187,.071,2.05);
-    for(let j=-1;j<2;j++)b('wood',0xca8652,0,.22,j*.82,.93,.12,.21)
-  });
-  place(boat,303,182.45,0,1,1,.27,1.5,0);place(boat,286,161.29,0,1,1,.33,1.3,0);
   const icons={};
   icons.bell=model(({pole,b})=>{
     for(const i of [-1,1])b('wood',oak,i*.39,.89,0,.11,1.86,.12);

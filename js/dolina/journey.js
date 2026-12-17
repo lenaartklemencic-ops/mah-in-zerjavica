@@ -78,7 +78,7 @@ Dolina.journey=(()=>{
   const groups=[
     ['Premikanje',[['w','Naprej'],['s','Nazaj / zavri'],['a','Levo / zavij'],['d','Desno / zavij'],[' ','Skok / vzpon'],['c','Počep / preval / spust']]],
     ['Pogled',[['arrowleft','Levo'],['arrowright','Desno'],['arrowup','Navzgor'],['arrowdown','Navzdol'],['r','Poravnaj / sprosti tarčo']]],
-    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['1','Hrana'],['2','Kresnica'],['3','Vilinska rosa'],['4','Kramp'],['5','Sekira'],['6','Izvleci orožje'],['t','Zakleni / sprosti tarčo']]],
+    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['shift','Odbij udarec'],['1','Hrana'],['2','Kresnica'],['3','Vilinska rosa'],['4','Kramp'],['5','Sekira'],['6','Izvleci orožje'],['t','Zakleni / sprosti tarčo']]],
     ['Raziskovanje',[['q','Pokliči / pristani'],['i','Nahrbtnik'],['m','Zemljevid'],['j','Naloge']]]
   ];
   const list=groups.flatMap(([,a])=>a.map(b=>b[0])),defaults=()=>Object.fromEntries(list.map(a=>[a,a]));
@@ -86,7 +86,7 @@ Dolina.journey=(()=>{
   const valid=k=>/^[a-z0-9ščž]$/.test(k)||['arrowleft','arrowright','arrowup','arrowdown','tab',' ','shift','enter'].includes(k);
   try{
     const b=JSON.parse(localStorage.getItem('mah-bindings'));
-    if(b)for(const k of ['4','5','6','t'])if(!b[k])b[k]=[k,...'67890tyuopgklzxbnv'].find(v=>!Object.values(b).includes(v));
+    if(b)for(const k of ['4','5','6','t','shift'])if(!b[k])b[k]=[k,...'67890tyuopgklzxbnv'].find(v=>!Object.values(b).includes(v));
     if(b&&list.every(k=>valid(b[k]))&&new Set(list.map(k=>b[k])).size===list.length)binding=Object.fromEntries(list.map(k=>[k,b[k]]))
   }catch{}
   const name=k=>({' ':'Presledek',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',tab:'Tab',shift:'Shift',enter:'Enter'})[binding[k]]||binding[k].toUpperCase();

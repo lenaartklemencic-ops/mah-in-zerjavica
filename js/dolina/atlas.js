@@ -46,7 +46,7 @@ Dolina.atlas=function(G,canvas){
     for(let side=0;side<4;side++){
       const count=side%2?H:W;
       for(let t=0;t<=count;t+=6){
-        const edge=19+6*sin(t*.022+side)+2*sin(t*.086)+rnd()*3;
+        const edge=side===2||side===1&&t>186*6?19+6*sin(t*.022+side)+2*sin(t*.086)+rnd()*3:0;
         const x=[t,W-edge,W-t,edge][side],y=[edge,t,H-edge,H-t][side];
         if(!side&&!t)coast.moveTo(x,y);else coast.lineTo(x,y)
       }
@@ -86,10 +86,17 @@ Dolina.atlas=function(G,canvas){
       const a=Dolina.east.snow(x,z);if(!a)continue;
       p.fillStyle='rgba(226,234,225,'+a*(.83-.34*Math.sin(x*.31)*Math.sin(z*.09))+')';p.fillRect(x*6,z*6,6,6)
     }
-    for(const [x,z,r] of Dolina.east.gates)for(const d of [-1,1]){
-      const u=r?0:d*47,v=r?d*35:0;
-      stroke(p,'#614432',6,[x*6+u*.44,z*6+v*.44],[x*6+u*6.4,z*6+v*6.4])
+    // The ink follows the actual masonry and its four open entrances.
+    p.save();p.lineCap='round';
+    for(const [x,z,u,v] of Dolina.east.walls)stroke(p,'#614432',7,[x*6,z*6],[u*6,v*6]);
+    for(const [x,z,k] of Dolina.east.watchtowers){
+      p.beginPath();p.arc(6*x,6*z,6*k,0,PI*2);p.fillStyle='#be8753';p.fill();
+      p.strokeStyle='#5e3827';p.lineWidth=2.8;p.stroke()
     }
+    for(const [x,z,r] of Dolina.east.gates)for(const d of [-24,24]){
+      p.fillStyle='#5e3827';p.fillRect(x*6+(r?0:d)-9,z*6+(r?d:0)-9,18,18)
+    }
+    p.restore();
     Dolina.paths.ink(p,6,0,0,'#805033','#f4d18e',5.2);
     for(const [x,z] of G.bridges){
       p.save();p.translate(x*6,z*6);
@@ -118,6 +125,7 @@ Dolina.atlas=function(G,canvas){
     }
     p.fillStyle='#98a15e';p.beginPath();p.ellipse(1716,912,66,48,0,0,PI*2);p.fill();p.strokeStyle=ink;p.stroke();
     for(const o of G.portals){
+      if(o.secret)continue;
       const x=o.x*6/32,y=o.y*6/32;
       if(G.lore.mazes[o.id]){
         p.fillStyle='#533829';p.beginPath();p.arc(x,y,7,PI,2*PI);p.fill();continue
@@ -193,8 +201,13 @@ Dolina.atlas=function(G,canvas){
     c.globalAlpha=.54;c.drawImage(fog.canvas,0,0);c.globalAlpha=1;
     for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[83,28,'Matjaževo'],[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[152,61,'Lipov Dol'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
     for(const [x,z,title] of Dolina.province.regions)text(c,title,6*x,6*z,17);
+    for(const [i,title] of Dolina.east.districts.entries()){
+      const x=i%2?431:385,z=i<2?201:231;
+      text(c,title,x*6,z*6,26)
+    }
     text(c,'Sivi zobje',102*6,14*6,17);
     text(c,'Matjaževa jama',84*6,9*6,16);
+    for(const o of G.portals)if(o.secret&&s.chests[o.id])text(c,'∩',o.x*u,o.y*u,25);
     for(const o of G.lore.places)if(o.reward&&!s.discoveries[o.id]&&s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])
       text(c,'✦',o.x*u,o.y*u,28);
     c.save();c.translate(143,115);c.fillStyle='#702e1f';c.font='600 43px Jelsa, Georgia';c.fillText(Dolina.i18n.t('Dolina Jelše'),0,0);

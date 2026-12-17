@@ -10,9 +10,10 @@ Dolina.lore=function(G,ops){
   ];
   const path=G.adventure,east=Dolina.east;
   east.setup(G);
+  for(const [id,x,z,name] of Dolina.passages.caves)portals.push({...point(id,name,x,z,'cave'),secret:id==='bellCrypt'});
   const caches=east.caches(G);
   const places=[...path.places,...caches,
-    ...Dolina.places.props(point),
+    ...Dolina.places.props(point),point('eastNest',Dolina.i18n.en?'Eagle Crag':'Orlov rob',426,51,'aerie'),
     ...Dolina.province.points.map(args=>({...point(...args),province:true})),
     ...ledges,point('jurij','Zeleni Jurij',21,51,'green'),point('goat','Zlatorog',128,23,'goat'),
     point('flowerWest','Triglavska roža',121,24.7,'bloom'),point('flowerEast','Triglavska roža',134,17,'bloom'),
@@ -30,39 +31,39 @@ Dolina.lore=function(G,ops){
   index.set(path.room.id,path.room);
   const steps=[
     {id:'spring',name:'Zeleni Jurij',reward:24,skill:'forage',
-     path:[['jurij','Poišči Zelenega Jurija v Jelševi vasi','V grmovju je ostal le še zadnji sneg. Vzemi mojo vejico in z njo okrasi mlaj pri ognju.'],
-       ['birch','Zaveži zeleno vejico na mlaj','Ko zategneš vozel, ti na dlani ostane kapljica rose. Po travi se razleze bela preproga cvetov.'],
-       ['jelova','Ponesi pozdrav pomladi na Jelovo pečino','Z vrha zaslišiš rog. Z drugega brega se mu oglasi pastir.'],
-       ['jurij','Sporoči Juriju, da se je dolina prebudila','Slišiš zvonce? Pastirji že ženejo črede na pašo. Vzemi tole za pot.']]},
+     path:[['jurij','Poišči Zelenega Jurija v Jelševi vasi','Pomagaj mi priklicati pomlad. Vzemi zeleno vejico in jo priveži na mlaj ob vaškem ognju.'],
+       ['birch','Priveži vejico na mlaj pri ognju','Pod mlajem se odprejo prvi cvetovi. Z Jelove pečine severno od vasi se oglasi rog. Pojdi tja in prisluhni.'],
+       ['jelova','Prisluhni rogu na Jelovi pečini','Čez dolino se zasliši pastirski rog. Črede se vračajo na pašo. Sporoči Juriju, da je pomlad tu.'],
+       ['jurij','Vrni se k Juriju v Jelševo vas','Že slišim zvonce! Hvala, da si mi pomagal prebuditi dolino.']]},
     {id:'king',name:'Kralj Matjaž in zadnji verz',reward:48,skill:'spirit',
-     path:[['pevka','Poišči pevko v Kresnikovem','Pod Peco spi kralj. Vsi znajo začetek njegove pesmi, zadnji verz pa je ostal pod goro.'],
-       ['matjazCave','Prehodi Votlo goro in prisluhni kralju','Brada se vije okoli mize. Ko jo bo devetkrat objela, se bo kralj vrnil. Zaslišiš zadnji verz: »Takrat bo pravica spet doma.«'],
-       ['pevka','Vrni zadnji verz pevki','Pevka zapoje o pravičnem kralju. Pek na drugi strani trga odpre vrata in razdeli še tople hlebce.']]},
+     path:[['pevka','Poišči pevko v Kresnikovem','Manjka mi zadnji verz pesmi o kralju Matjažu. Pojdi v njegovo jamo. Na koncu rovov prisluhni spečemu kralju in mi prinesi njegove besede.'],
+       ['matjazCave','V Matjaževi jami prisluhni kralju','Kraljeva brada se ovija okoli mize. V spanju zapoje zadnji verz. »Takrat bo pravica spet doma.« Vrni se k pevki v Kresnikovo.'],
+       ['pevka','Povej zadnji verz pevki v Kresnikovem','To je ta verz! Ko se bo kraljeva brada devetkrat ovila okoli mize, se bo Matjaž vrnil. Zdaj lahko spet zapojem vso pesem.']]},
     {id:'rose',name:'Po Zlatorogovih sledeh',reward:36,skill:'forage',
-     path:[['goat','Poišči Zlatoroga na zasneženem prelazu','Beli gams te gleda. V njegovih zlatih rogovih se zrcali nekdanji raj belih žen. Na zahodu zagledaš lovca iz Trente.'],
-       ['flowerWest','Sledi lovčevi sledi do prve rože','Lovec hoče do zaklada in rani Zlatoroga. Kjer na sneg pade kaplja krvi, se razpre rdeča triglavska roža.'],
-       ['flowerEast','Oglej si cvet na pobočju','Zlatorog použije rožo in rana se zapre. Vzhajajoče sonce se odbije od rogov. Lovec oslepljen omahne v prepad.'],
-       ['pass','Preberi sledi belih žen','Zlatorog je z rogovi razril rajski vrt. Bele žene so odšle. Pod tvojimi nogami je ostal le goli kamen.'],
-       ['goat','Vrni se brez plena','Privid se razblini. Zaklad pustiš gori in slediš gamsu nazaj do poti.']]},
+     path:[['goat','Poišči Zlatoroga na prelazu','V zlatih rogovih se prikaže lovec iz Trente. S puško meri v Zlatoroga. Poglej rdečo rožo zahodno od prelaza.'],
+       ['flowerWest','Oglej si rožo zahodno od prelaza','Lovec je ranil Zlatoroga, da bi prišel do zaklada. Iz njegove krvi je zrasla triglavska roža. Poišči drugi cvet na vzhodu.'],
+       ['flowerEast','Poišči drugi cvet na vzhodu','Zlatorog poje cvet in rana se zaceli. Odsev zlatih rogov zaslepi lovca, ki pade v prepad. Na grebenu poišči sledi belih žen.'],
+       ['pass','Preglej sledi belih žen na grebenu','Zlatorog je v jezi razril njihov vrt. Bele žene so odšle. Na skalah so ostale le sledi. Vrni se k Zlatorogu.'],
+       ['goat','Vrni se k Zlatorogu na prelaz','Privid izgine. Pustiš zaklad pri miru. Zlatorog ti pokaže pot belih žen, po kateri lahko prideš do Velesove jame.']]},
     {id:'thread',name:'Mokošina nit',reward:32,skill:'spirit',
-     path:[['tkalka','Poišči tkalko v Kresnikovem','Ob vodnjaku sem pozabila predivo. Do jutra je bilo spredeno. Poišči vreteno ob južnem mostu, preden ga voda odnese.'],
-       ['spindle','Poberi mokro vreteno ob mostu','Nit je mokra, a ne razpade. Če jo napneš proti mlinu, zapoje.'],
-       ['loom','Stkaj pas na statvah ob mlinu','Potisneš čolniček med niti. V vzorcu se izriše reka z vsemi pritoki in čisto droben vodnjak.'],
-       ['tkalka','Prinesi pas tkalki','Takšno nit prede le Mokoš. Iz tega pasu bom naredila trakove za zibelke.']]},
+     path:[['tkalka','Poišči tkalko v Kresnikovem','Ponoči mi je nekdo spredel predivo in odnesel vreteno. Ob južnem mostu sem videla nit. Poišči tam moje vreteno, preden ga voda odnese.'],
+       ['spindle','Poberi vreteno pri južnem mostu','Sled niti vodi do Jaromirovega mlina. Odnesi vreteno do statev ob mlinu in stkaj pas.'],
+       ['loom','Stkaj pas na statvah pri mlinu','V pasu se izriše vzorec reke in njenih pritokov. Pokaži ga tkalki v Kresnikovem.'],
+       ['tkalka','Odnesi pas tkalki v Kresnikovo','To nit je spredla boginja Mokoš! Iz pasu bom naredila trakove za otroške zibelke.']]},
     {id:'storm',name:'Perun nad Velesovim kamnom',reward:42,skill:'spirit',
-     path:[['oak','Poišči razklani hrast severno od mesta','Visoko v krošnji udari grom. Skozi razpoko spolzi zelena luska. Vodi te k vodi.'],
-       ['serpent','Sledi luski do rečnega kamna','Pod skalo se zasveti kačje oko. Glas iz globine te prosi, naj vrneš kapljo na goro.'],
-       ['vrana','Odnesi kapljo na Vranji vrh','Ko kaplja zadene kamen, po dolini zadiši po dežju. S hrasta odpade ožgana veja in pokaže zelen poganjek.']]},
+     path:[['oak','Preglej hrast severno od Kresnikovega','Perunova strela razkolje hrast. Iz debla pade zelena kačja luska. Poišči Velesov kamen ob reki proti vzhodu.'],
+       ['serpent','Dotakni se Velesovega kamna pri reki','Izpod kamna se oglasi Veles. »Perun je zadržal dež. Odnesi to kapljo na Vranji vrh in jo spusti na skalo.«'],
+       ['vrana','Položi kapljo na skalo na Vranjem vrhu','Kaplja se razlije po skali. Začne deževati. Na razklanem hrastu požene nov list.']]},
     {id:'eagle',name:'Orlovo gnezdo',reward:58,skill:'spirit',
-     path:[['planina','Poišči planšarico Zalo v Matjaževem','Odkar je plaz zasul kraljevo znamenje, se moje ovce izgubljajo v megli. Poleti z Lintvernom na vzhod do Podorlice. Od tam se po grebenu vzpni do gnezda.'],
-       ['aerie','Poišči pero na Orlovem vrhu','Med vejami leži srebrno pero. Ko ga dvigneš, orel razpre krila in zakroži nad vhodom v jamo.'],
-       ['seal','Položi pero na znamenje ob Matjaževi jami','S peresom ometeš sneg. V skali zažari sonce in globoko pod goro trikrat udari po mizi. Z doline ti odgovori zvonec.'],
-       ['planina','Povej Zali, kaj se je prebudilo','Vse so se vrnile, še tista z zlomljenim rogom! Vzemi mojo malho. Za dolgo pot čez greben bo.']]}
+     path:[['planina','Poišči planšarico Zalo v Matjaževem','Plaz je zasul znamenje pri Matjaževi jami in moje ovce ne najdejo poti domov. Potrebujem srebrno pero. Poišči ga v gnezdu na Orlovem vrhu nad Podorlico.'],
+       ['aerie','Vzemi pero iz gnezda na Orlovem vrhu','Iz gnezda vzameš srebrno pero. Vrni se proti Matjaževemu. S peresom očisti kraljevo znamenje ob vhodu v jamo.'],
+       ['seal','Očisti znamenje pred Matjaževo jamo','S peresom ometeš sneg. Znamenje zasveti. Iz doline se zaslišijo ovčji zvonci. Vrni se k Zali.'],
+       ['planina','Vrni se k Zali v Matjaževo','Vse ovce so se vrnile, še tista z zlomljenim rogom! Tule imaš nekaj enolončnice za dolgo pot.']]}
   ];
   steps.push(...Dolina.province.tales,path.dogStory,...Dolina.places.routes());
   // New scenes are adaptations. Field notes distinguish the sources from the game.
   const echoes=Dolina.places.echoes();
-  steps.push(...echoes);
+  steps.push(Dolina.passages.story,...echoes);
   const arc=Dolina.embers(G,ops),chapters=arc.chapters;
   const en=Dolina.i18n.en,L=(sl,eng)=>en?eng:sl,key=Dolina.journey.name;
   const progress=q=>G.state.tales?.[q.id]||0;
@@ -70,16 +71,28 @@ Dolina.lore=function(G,ops){
   const current=id=>steps.find(q=>q.id===G.state.track&&now(q)?.[0]===id)||steps.find(q=>now(q)?.[0]===id);
   const known=id=>index.get(id);
   const selected=()=>steps.find(q=>q.id===G.state.track&&now(q));
+  // Keep the objective on the transport until the player reaches the right shore.
+  // Flying to the island also works and skips both boat prompts.
+  function taleTarget(q){
+    const s=G.state;
+    let [id,label]=now(q);
+    if(q.id==='island'&&s.scene==='world'&&!s.ride){
+      const onIsland=east.island(s.x/T,s.y/T)<1.17;
+      if(id==='wish'&&!onIsland){id='ferry';label=L('Na južnem bregu se vkrcaj na pletno','Board the boat on the south shore')}
+      else if(id==='castle'&&onIsland){id='port';label=L('S pletno se vrni na obalo','Take the boat back to shore')}
+    }
+    const v=known(id);return {x:v.x,y:v.y,id,label}
+  }
   function focus(main){
     const s=G.state,q=selected(),o=known(s.track);
-    if(q){const [id,label]=now(q),v=known(id);return {x:v.x,y:v.y,id,label}}
+    if(q)return taleTarget(q);
     if(o)return {x:o.x,y:o.y,id:o.id,label:o.name};
     if(arc.done()){
       const next=steps.find(now);
       if(!next)return {x:G.camp.x,y:G.camp.y,label:'Vse zgodbe so končane'};
-      const [id,label]=now(next);return {...known(id),label}
+      return taleTarget(next)
     }
-    const ids={0:'mira',1:'grub',2:'nib',4:'mira',7:'mira',9:'lada',12:'lada',13:'bor',15:'bor',16:'radovan',19:'radovan',20:'miller',24:'miller'};
+    const ids={0:'mira',1:'grub',2:'nib',4:'mira',7:'mira',9:'lada',11:'velesCave',12:'lada',13:'bor',15:'bor',16:'radovan',19:'radovan',20:'miller',24:'miller'};
     const item={3:s.inventory.berry<5?'berry':'rock',10:'flower',14:s.inventory.ore<5?'rock':null,21:s.inventory.wood<3?'tree':'mushroom'}[s.quest];
     if(item){
       if(!cached||cached.item!==item||s.harvested[cached.node.id]||hypot(cached.x-s.x,cached.y-s.y)>180){
@@ -101,8 +114,8 @@ Dolina.lore=function(G,ops){
   let cached=null;
   function offer(q,play){
     const keep=focus(ops.main()).label;
-    ops.choose(q.name,L('Stranska naloga. Želiš spremeniti cilj?','Side quest. Change your objective?'),[
-      [L('Sledi tej nalogi','Track this quest'),now(q)[1],()=>{
+    ops.choose(q.name,L('Želiš slediti tej stranski nalogi?','Track this side quest?'),[
+      [L('Sledi tej nalogi','Track this quest'),taleTarget(q).label,()=>{
         G.state.track=q.id;updateUI();save();if(play)play()
       }],
       [L('Ostani na trenutni poti','Keep current objective'),keep,()=>notify(keep)]
@@ -159,33 +172,34 @@ Dolina.lore=function(G,ops){
           $('rewardText').textContent+='\n'+q.effect
         }
         $('questReward').classList.remove('hidden')
-      }else notify(now(q)[1]);
+      }else notify(taleTarget(q).label);
       updateUI();save()
     })
   }
   function hint(q){
     const s=G.state;
-    if(s.scene==='world'&&G.player.lock&&!G.dialogue)
-      return Dolina.i18n.en?'Orange · Dodge   /   Mint · Counter':'Oranžna · Umik   /   Zelena · Protinapad';
-    if(s.scene===path.room.id)return 'Pri skrinji, postelji ali ognju pritisni '+Dolina.journey.name('e');
-    if(s.scene==='kresnikInn'||known(s.scene)?.inn)return Dolina.journey.name('e')+' ob pultu za okrepčilo ali ob mizi za remi';
+    if(s.scene==='world')return q.label;
+    if(s.scene===path.room.id)return L('Izberi skrinjo, posteljo ali ogenj','Choose the chest, bed or fire');
+    if(s.scene==='kresnikInn'||known(s.scene)?.inn)return L('Hrana pri pultu, remi pri mizi','Food at the counter, rummy at the table');
     if(room()){
+      if(s.scene==='bellCrypt')return s.chests.bellCrypt?L('Pri skrinji je izhod na grad','Reach the castle through the door at the chest'):L('Sledi predoru do zvona pod jezerom','Follow the tunnel to the sunken bell');
+      if(s.chests[s.scene]&&s.scene.startsWith('ice')&&current(s.scene))return L('Na koncu jame še enkrat preglej skrinjo','Check the chest again at the end of the cave');
       if(room().mode)return trialHint(room());
-      if(s.chests[s.scene]&&!current(s.scene))return 'Sledi svoji poti do izhoda · M';
-      return (s.scene==='matjazCave'?'Poišči spečega kralja':'Poišči zaklad')+' · M za prehojeno pot'
+      if(s.chests[s.scene]&&!current(s.scene))return L('Vrni se do vhoda in zapusti jamo','Go back to the entrance and leave');
+      if(s.scene==='matjazCave')return L('Poišči spečega kralja na koncu rovov','Find the sleeping king at the far end');
+      if(s.scene==='velesCave')return L('V skrinji na koncu rovov poišči zvonček','Find the bell in the chest at the end');
+      return L('Poišči skrinjo na koncu rovov','Find the chest at the end')
     }
-    if(known(s.scene)?.cellar)return Dolina.journey.name('e')+' pri stopnicah · Razišči labirint v kleti';
-    const key=Dolina.journey.name;
-    if(s.scene!=='world')return L('Vrni se na prosto','Return outside');
-    return q.label
+    if(known(s.scene)?.cellar)return L('Po stopnicah se spusti v klet','Go downstairs to the cellar');
+    return L('Vrni se na prosto','Return outside')
   }
   let barSignature='',hintSignature='';
   function status(goal){
-    const a=G.state,q=selected(),main=!a.track&&!arc.done();
+    const a=G.state,q=selected()||(!a.track&&arc.done()?steps.find(now):null),main=!a.track&&!arc.done();
     const [n,total]=q?[progress(q),q.path.length]:arc.step();
     const j=arc.chapter(),map=G.state.scene==='world';
     const name=q?.name||known(a.track)?.name||(!main?L('Pripovedke doline','Valley tales'):chapters[j][0]);
-    const tag=main?(j+1)+' / 6':q?n+' / '+total:arc.done()?'✓':'◇';
+    const tag=main?(j+1)+' / 6':q?(n+1)+' / '+total:known(a.track)?'◇':'✓';
     const tip=main&&map&&a.quest!==25?arc.clue():'';
     const id=[name,n,total,tag,tip].join('|');
     if(barSignature!==id){
@@ -196,8 +210,14 @@ Dolina.lore=function(G,ops){
       line.hidden=!main&&!q;
       $('objectivePin').classList.toggle('secondary',!main)
     }
-    const npc=q&&G.npcs.some(v=>v.id===goal.id);
-    const desc=!map?key('m')+L('  Načrt','  Plan'):main?arc.guidance():key('e')+(npc?L('  Pogovor','  Talk'):L('  Uporabi','  Interact'))+'    ·    '+key('m')+L('  Zemljevid','  Map');
+    const npc=known(goal.id);
+    const desc=!map?(room()?key('m')+L('  Prehojena pot','  Explored path'):key('e')+L('  Uporabi','  Interact')):
+      a.ride?key('q')+L('  Pristani pri cilju','  Land at destination'):
+      main?arc.guidance():
+      !q&&!a.track?key('j')+L('  Dnevnik','  Journal'):
+      key('e')+(goal.id==='ferry'||goal.id==='port'?L('  Vkrcaj se','  Board'):
+        npc&&G.npcs.includes(npc)?L('  Pogovor','  Talk'):
+        npc&&portals.includes(npc)?L('  Vstopi','  Enter'):L('  Uporabi','  Interact'));
     const distance=Math.round(hypot(goal.x-a.x,goal.y-a.y)/T);
     const bearing=(Math.round(Math.atan2(goal.y-a.y,goal.x-a.x)*4/Math.PI)+8)%8;
     const d=map?(distance>2?(en?['E','SE','S','SW','W','NW','N','NE']:['V','JV','J','JZ','Z','SZ','S','SV'])[bearing]+' · ':'')+distance+' m':'';
@@ -207,8 +227,9 @@ Dolina.lore=function(G,ops){
       $('actDistance').textContent=d
     }
   }
+  let lastIndex='',lastHistory='';
   function journal(){
-    const s=G.state,active=selected();
+    const s=G.state,active=selected()||(!s.track&&arc.done()?steps.find(now):null);
     const shelf=$('echoShelf');
     if(shelf){
       const ids=echoes.filter(q=>!now(q)),signature=ids.map(q=>q.id).join('-');
@@ -231,11 +252,10 @@ Dolina.lore=function(G,ops){
       b.clasps&&L('Kovaču si prepustil zaponke s prapora.','The smith used the banner clasps.'),
       b.oath&&L('Svoje ime si zastavil reki.','You pledged your name to the river.')
     ].filter(Boolean);
-    $('kresnikStory').innerHTML='<h3>'+arc.title+'</h3><p>'+entry+'</p>'+record.map(t=>'<p>◆ '+t+'</p>').join('');
-    $('questIndex').innerHTML=(s.track&&!finished?'<button class="resume-main" data-track="main">◆ '+L('Nadaljuj iskanje Mine','Resume the search for Mina')+'<small>'+arc.main(ops.main()).label+'</small></button>':'')+shortcuts+'<h3 id="chapter0">'+L('Končana poglavja','Completed chapters')+' · '+(finished?6:stage)+'/6</h3>'+
-      (record.length?'<p class="choicesMade">'+record.slice(-2).join(' ')+'</p>':'')+
-      chapters.map(([name,start,end],i)=>row('main',(i+1)+'. '+name,finished||s.quest>=end?L('Opravljeno','Completed'):s.quest<start?L('Nadaljuj glavno pot','Continue the story'):arc.main(ops.main()).label,finished||s.quest>=end,!s.track&&!finished&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
-      '<h3 id="chapter1">Pripovedke doline</h3>'+steps.map(q=>(q===echoes[0]?'<h3 id="chapter2">'+(Dolina.i18n.en?'Six tales':'Šest zgodb')+'</h3>':'')+row(q.id,q.region?(echoes.indexOf(q)+1)+' · '+q.name:q.name,now(q)?(q.region?q.region+' · ':'')+now(q)[1]+' · '+progress(q)+'/'+q.path.length:'Opravljeno',!now(q),active===q)).join('')+
+    const history='<h3>'+arc.title+'</h3><p>'+entry+'</p>'+record.map(t=>'<p>◆ '+t+'</p>').join('');
+    const page=(s.track&&!finished?'<button class="resume-main" data-track="main">◆ '+L('Nadaljuj iskanje Mine','Resume the search for Mina')+'<small>'+arc.main(ops.main()).label+'</small></button>':'')+shortcuts+'<h3 id="chapter0">'+L('Glavna zgodba','Main story')+' · '+(finished?6:stage+1)+'/6</h3>'+
+      chapters.map(([name,start,end],i)=>row('main',(i+1)+'. '+name,finished||s.quest>=end?L('Opravljeno','Completed'):s.quest<start?L('Zaklenjeno','Locked'):arc.main(ops.main()).label,finished||s.quest>=end,!s.track&&!finished&&s.quest>=start&&s.quest<end,s.quest<start)).join('')+
+      '<h3 id="chapter1">Pripovedke doline</h3>'+steps.map(q=>(q===echoes[0]?'<h3 id="chapter2">'+(Dolina.i18n.en?'Six tales':'Šest zgodb')+'</h3>':'')+row(q.id,q.region?(echoes.indexOf(q)+1)+' · '+q.name:q.name,now(q)?(q.region?q.region+' · ':'')+taleTarget(q).label+' · '+(progress(q)+1)+'/'+q.path.length:L('Opravljeno','Completed'),!now(q),active===q)).join('')+
       path.plotJournal(row)+'<h3 id="chapter3">Pokrajine</h3>'+row('colnarka','Tihi marost','Čolnarka Breda pozna dve najdišči',false,s.track==='colnarka')+
       row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
@@ -243,15 +263,23 @@ Dolina.lore=function(G,ops){
       '<h3>Zvezdograd · trgovci</h3>'+G.npcs.filter(n=>n.market).map(n=>row(n.id,n.name,east.name(n.x/32,n.y/32),false,s.track===n.id)).join('')+
       '<h3>Krčme in mlini</h3>'+east.pins.filter(o=>o.id!=='crown').map(o=>row(o.id,o.name,o.kind==='mill'?'Mlin ob reki':'Hrana, pijača in remi',false,s.track===o.id)).join('')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
+    // The enemy hit loop refreshes the HUD too. Preserve scroll and keyboard
+    // focus when no chapter, quest step, direction or tracked item has changed.
+    if(lastHistory!==history){lastHistory=history;$('kresnikStory').innerHTML=history}
+    if(lastIndex!==page){lastIndex=page;$('questIndex').innerHTML=page}
     const main=!s.track&&!finished;
     $('quest').querySelector('.quest-head span').textContent=main?L('GLAVNA ZGODBA','MAIN STORY')+'  ·  '+(stage+1)+' / 6':active?L('PRIPOVEDKA','TALE'):finished?L('EPILOG','EPILOGUE'):L('KRAJ','PLACE');
-    $('questTitle').textContent=active?.name||known(s.track)?.name||arc.title;
-    $('questText').textContent=active?.region?active.region+' · '+active.effect:
-      active?(progress(active)?active.path[progress(active)-1][2]:L('Stranska naloga. V dnevniku se lahko kadar koli vrneš na glavno pot.','Side quest. Resume the main story from the journal at any time.')):known(s.track)?.name||entry;
-    $('objectives').textContent=currentGoal.label+(active?' · '+progress(active)+'/'+active.path.length:main?'  ·  '+arc.guidance():'');
+    $('questTitle').textContent=active?.name||known(s.track)?.name||(main?chapters[stage][0]:arc.title);
+    const previous=active&&progress(active)?active.path[progress(active)-1][2]:'';
+    const choice=active?.choice&&progress(active)===2?active.choice[1+(s.decisions?.[active.id]??0)]?.[2]:'';
+    $('questText').textContent=active?(choice||previous||active.effect||L('Na zemljevidu je označen začetek naloge.','The map marks the start of this quest.')):known(s.track)?L('Sledi oznaki na zemljevidu.','Follow the marker on the map.'):entry;
+    $('objectives').textContent=currentGoal.label+(active?' · '+(progress(active)+1)+'/'+active.path.length:main?'  ·  '+arc.guidance():'');
     if(main&&[3,14,21].includes(s.quest)){
       const pairs=({3:[['berry',5],['ore',3]],14:[['ore',5],['scrap',3]],21:[['wood',3],['mushroom',4]]})[s.quest];
-      if(s.quest===14&&s.inventory.scrap<3&&!s.tales.smokeRoad)$('objectives').append(document.createElement('br'),L('Brez boja jih dobiš pri Lovru na Kresni poljani. V dnevniku izberi »Ogenj pod rušo«.','For a peaceful route, find Lovro in Bonfire Meadow. Track “Fire under the turf” in the journal.'));
+      if(s.quest===14&&s.inventory.scrap<3){
+        const peaceful=(s.tales.krpan||0)<3?L('Za zaponke brez boja izberi nalogo »Martin Krpan«.','For buckles without combat, track “Martin Krpan”.'):(s.tales.smokeRoad||0)<3?L('Za zaponke brez boja izberi »Ogenj pod rušo«.','For buckles without combat, track “Fire under the turf”.'):'';
+        if(peaceful)$('objectives').append(document.createElement('br'),peaceful)
+      }
       $('objectives').append(document.createElement('br'),pairs.map(([k,n])=>G.items[k].name+' '+Math.min(n,s.inventory[k]||0)+'/'+n).join('   ·   '))
     }
     $('pinText').textContent=hint(currentGoal);status(currentGoal)
@@ -278,7 +306,7 @@ Dolina.lore=function(G,ops){
     index.set(o.cellar,{id:o.cellar,name:'Klet · '+o.name,parent:o.id});
     return o.cellar
   });
-  ['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica',...cellars].forEach((id,j)=>{
+  ['velesCave','kresnikSewer','matjazCave','ajdTomb','trollMine','vilenica',...cellars,...Dolina.passages.caves.map(c=>c[0])].forEach((id,j)=>{
     const cells=ops.maze(123+j*37),todo=[[0,6,0]];
     const seen=new Set(['0,6']);
     for(let i=0;i<todo.length;i++){
@@ -291,6 +319,14 @@ Dolina.lore=function(G,ops){
     const [u,v,length]=todo.at(-1);
     mazes[id]={cells,start:mazeCenter(0,6),goal:mazeCenter(u,v),length}
   });
+  // A short, winding cloister with open side chambers under the lake.
+  const church=mazes.bellCrypt;
+  for(let y=0;y<7;y++)for(let x=0;x<11;x++){
+    const wallX=(column,row)=>column===3&&row!==5||column===7&&row!==2;
+    const wallZ=(column,row)=>row===2&&column<3&&column!==1||row===4&&column>=7&&column!==9;
+    church.cells[y][x].w=[y===0||wallZ(x,y),x===10||wallX(x+1,y),y===6||wallZ(x,y+1),x===0||wallX(x,y)]
+  }
+  church.goal=mazeCenter(10,0);church.length=16;
   // Place the physical reward against a closed wall, leaving the centreline traversable.
   for(const m of Object.values(mazes)){
     const {x,y}=m.goal,w=m.cells[Math.floor((y-MAZE.y)/MAZE.ch)][Math.floor((x-MAZE.x)/MAZE.cw)].w;
@@ -299,6 +335,8 @@ Dolina.lore=function(G,ops){
     m.prop={x:x/T+.675*dx,z:y/T+.675*dz,yaw:Math.atan2(-dx,-dz),side:!!dx}
   }
   const trials={
+    iceForge:{mode:'lava',pads:Array.from({length:7},(_,i)=>[3.75+i*3.2725,9.78125+(i>0&&i<6?.57*Math.sin(i*1.35):0)])},
+    iceBell:{mode:'chime',pads:[[15,12],[8,6],[20,6]],order:[2,1,0]},
     trollMine:{mode:'lava',pads:Array.from({length:7},(_,i)=>[3.75+i*3.2725,9.78125])},
     vilenica:{mode:'chime',pads:[[8,13],[15,6],[20,12]],order:[1,0,2]},
     ajdTomb:{mode:'flame',pads:[[8,6],[15,14],[21,7]]}
@@ -319,11 +357,12 @@ Dolina.lore=function(G,ops){
     s.hp=Math.max(1,s.hp-6);GameAudio.play('hurt');notify('Lava · −6');updateUI()
   }
   function trialHint(m){
-    const s=G.state,i=s.chimes||0;
-    if(s.chests[s.scene])return 'Vrni se do osvetljenega izhoda';
-    if(m.mode==='lava')return 'Skoči z roba na rob · preslednica med hojo';
-    if(m.mode==='chime')return i>=3?'Odpri skrinjo':'Kristali · '+['modri','zlati','zeleni'][i]+' · '+i+'/3';
-    return s.braziers===7?'Odpri skrinjo':'Prižgi tri ognjišča · '+[1,2,4].filter(k=>s.braziers&k).length+'/3'
+    const s=G.state,i=(s.scene==='iceBell'?s.iceTune:s.chimes)||0;
+    if(s.scene==='iceBell'&&!s.chests.iceBell&&i<3)return L('Zaigraj na ','Play the ')+(en?['green','blue','gold']:['zeleni','modri','zlati'])[i]+L(' kristal',' crystal')+' · '+(i+1)+'/3';
+    if(s.chests[s.scene])return L('Vrni se do osvetljenega izhoda','Return to the lit exit');
+    if(m.mode==='lava')return L('Skoči na naslednji kamen','Jump to the next rock')+' · '+key(' ');
+    if(m.mode==='chime')return i>=3?L('Odpri skrinjo','Open the chest'):(en?['Play the blue crystal','Play the gold crystal','Play the green crystal']:['Zaigraj na modri kristal','Zaigraj na zlati kristal','Zaigraj na zeleni kristal'])[i]+' · '+(i+1)+'/3';
+    return s.braziers===7?L('Odpri skrinjo','Open the chest'):L('Prižgi tri ognjišča · ','Light three braziers · ')+[1,2,4].filter(k=>s.braziers&k).length+'/3'
   }
   function ritual(t){
     const m=room(),s=G.state;
@@ -331,16 +370,17 @@ Dolina.lore=function(G,ops){
     if(t.kind==='rite'){
       if(m.mode==='flame')s.braziers=(s.braziers||0)|(1<<t.i);
       else{
-        const i=s.chimes||0;
-        s.chimes=m.order[i]===t.i?i+1:0;
-        if(!s.chimes)notify('Napačen ton · začni z modrim')
+        const field=s.scene==='iceBell'?'iceTune':'chimes',i=s[field]||0;
+        s[field]=m.order[i]===t.i?i+1:0;
+        if(!s[field])notify(trialHint(m))
       }
       GameAudio.play('quest');updateUI();save();return true
     }
     if(t.kind==='chest'&&!s.chests[s.scene]){
-      if(m.mode==='flame'&&s.braziers!==7||m.mode==='chime'&&s.chimes!==3||m.mode==='lava'&&G.player.air){
+      if(m.mode==='flame'&&s.braziers!==7||m.mode==='chime'&&(s.scene==='iceBell'?s.iceTune:s.chimes)!==3||m.mode==='lava'&&G.player.air){
         notify(trialHint(m));return true
       }
+      if(s.scene==='iceBell'||s.scene==='iceForge')return mountainChest(s);
       const k={lava:'mail8',chime:'staff8',flame:'bow8'}[m.mode];
       path.grant(k);s.chests[s.scene]=true;
       clearControls();GameAudio.play('quest');updateUI();save();
@@ -404,10 +444,14 @@ Dolina.lore=function(G,ops){
     if(m){
       const [x,y]=[s.x,s.y];
       if(m.mode&&m.mode!=='lava'&&!s.chests[s.scene])for(const [i,[u,v]] of m.pads.entries()){
-        if(m.mode==='chime'&&s.chimes===3||m.mode==='flame'&&(s.braziers&(1<<i)))continue;
+        if(m.mode==='chime'&&(s.scene==='iceBell'?s.iceTune:s.chimes)===3||m.mode==='flame'&&(s.braziers&(1<<i)))continue;
         if(hypot(x-u*T,y-v*T)<46)return {kind:'rite',i,label:m.mode==='chime'?'Zaigraj na kristal':'Prižgi ognjišče'}
       }
       if(hypot(x-m.start.x,y-m.start.y)<31)return {kind:'exit',label:known(s.scene)?.parent?'Nazaj v hišo':'Vrni se na plano'};
+      if(hypot(x-m.goal.x,y-m.goal.y)<31&&s.chests[s.scene]){
+        if(s.scene==='bellCrypt')return {kind:'secretExit',label:L('Skozi predor do Blejskega gradu','Pass through to Bled Castle')};
+        if(current(s.scene)&&s.scene.startsWith('ice'))return {kind:'chest',label:L('Preglej skrinjo','Search the chest')}
+      }
       if(hypot(x-m.goal.x,y-m.goal.y)<31)return {kind:'chest',label:s.scene==='matjazCave'?'Prisluhni Kralju Matjažu':s.chests[s.scene]?'Prazna skrinja':'Odpri skrinjo'};
       return null
     }
@@ -425,6 +469,21 @@ Dolina.lore=function(G,ops){
     }
     return base
   }
+  function mountainChest(s){
+    const q=current(s.scene);
+    if(!s.chests[s.scene]){
+      s.chests[s.scene]=true;
+      const amount={iceBell:40,iceForge:55,iceEye:30,bellCrypt:80}[s.scene];
+      s.inventory.coin+=amount;
+      if(s.scene==='bellCrypt')s.prayer=Math.max(s.prayer||0,5);
+      clearControls();GameAudio.play('quest');updateUI();save();
+      notify('+'+amount+L(' bakrencev',' coins'));
+      if(s.scene==='bellCrypt'){
+        speak(L('Napis pod zvonom','Inscription beneath the bell'),[L('Za zvonom je rov do Blejskega gradu. Še enkrat pritisni tipko za uporabo, če želiš skozi. Našel si 80 bakrencev in zaščito za pet udarcev.','Beyond this bell lies a tunnel to Bled Castle. Interact again to pass through. You found 80 coins and a ward for five hits.')]);return true
+      }
+    }else if(!q)notify(L('Skrinja je prazna.','Chest already opened.'));
+    if(q)advance(q);return true
+  }
   function use(t){
     if(!t)return false;
     const s=G.state;
@@ -439,6 +498,12 @@ Dolina.lore=function(G,ops){
       G.player.air=G.player.jumpHeight=0;G.player.safeGround=null;
       GameAudio.play('door');updateUI();save();notify(known(s.scene).name);return true
     }
+    if(t.kind==='secretExit'){
+      clearControls();Object.assign(s,{scene:'world',x:316*T,y:112.95*T,dir:Math.PI/2});
+      G.player.air=G.player.jumpHeight=0;G.player.safeGround=null;
+      GameAudio.play('door');updateUI();save();notify(L('Blejski grad','Bled Castle'));return true
+    }
+    if(t.kind==='chest'&&(s.scene==='bellCrypt'||s.scene==='iceEye'||(s.scene==='iceBell'||s.scene==='iceForge')&&s.chests[s.scene]))return mountainChest(s);
     if(ritual(t))return true;
     if(t.kind==='bed'){path.sleep();return true}
     if(t.kind==='hearth'){s.hp=Math.min(s.maxHp,s.hp+12);notify('Toplota ognja · '+s.hp+' / '+s.maxHp);updateUI();save();return true}
@@ -465,8 +530,11 @@ Dolina.lore=function(G,ops){
       const [x,z,dir]=boat;
       if(s.track===o.id)s.track=null;
       clearControls();G.player.lock=null;G.player.drop=null;G.player.air=G.player.jumpHeight=0;
-      Object.assign(s,{x:x*T,y:z*T,dir});GameAudio.play('wade');
-      updateUI();save();notify(o.id==='ferry'?'Blejski otok · Pot do zvona':'Južna obala');return true
+      G.player.attack=0;G.player.bolts=[];G.adventure.disarm();
+      Dolina.crossing.begin(o.id,()=>{
+        Object.assign(s,{x:x*T,y:z*T,dir});GameAudio.play('wade');
+        updateUI();save();notify(o.id==='ferry'?L('Blejski otok · Poglej pod stopnice cerkve','Bled Island · Look under the church steps'):L('Južna obala','South shore'))
+      });return true
     }
     if(o.reward){
       if(s.discoveries[o.id])return true;
@@ -484,23 +552,35 @@ Dolina.lore=function(G,ops){
       const tale=steps.find(a=>a.path.some(([id])=>id===o.id));
       if(tale&&now(tale)&&s.track!==tale.id&&!arc.done())offer(tale);
       else if(tale&&now(tale)){s.track=tale.id;updateUI();save();notify(now(tale)[1])}
-      else if(o.shape==='aerie')panorama({...o,focus:[281,82]});
+      else if(o.shape==='aerie')panorama({...o,focus:o.id==='aerie'?[281,82]:[401,38]});
       else notify(o.shape==='goat'?'Zlatorog je spet na nogah.':o.shape==='seal'?'Pod kamnom še čutiš utrip gore.':'Tu je zdaj mir.')
     }
     return true
   }
   function thin(resources){
     // Leave room for the player's collision circle on both sides of narrow paths.
-    const bins=new Map(),fixed=[...places,...portals,...G.exploreSites,...npcs,G.standard,G.perunShrine,G.riverAltar];
+    const bins=new Map(),fixed=new Map();
+    const cell=(x,y)=>Math.floor(x/192)+128*Math.floor(y/192);
+    // Expand once per landmark. Harvest nodes then only check a single 6 m cell.
+    for(const o of [...places,...portals,...G.exploreSites,...npcs,G.standard,G.perunShrine,G.riverAltar]){
+      const x=o.homeX??o.x,y=o.homeY??o.y,actor=o.homeX!=null;
+      const v={x,y,actor,shape:o.shape,r:o.id==='shadowMaze'?70:52};
+      for(let j=Math.floor((y-147)/192);j<=Math.floor((y+147)/192);j++)
+        for(let i=Math.floor((x-147)/192);i<=Math.floor((x+147)/192);i++){
+          const k=i+j*128;
+          if(!fixed.has(k))fixed.set(k,[]);
+          fixed.get(k).push(v)
+        }
+    }
     const keep=[];
     for(const o of resources){
-      const u=o.x/T,v=o.y/T,zone=Dolina.wilds;
+      const u=o.x/T,v=o.y/T,zone=Dolina.wilds,near=fixed.get(cell(o.x,o.y));
       if((o.type==='tree'||o.type==='rock')&&Dolina.places.clearing(u,v))continue;
       if(o.type==='rock'&&!o.id.startsWith('ore')){
         // Keep mineable seams along broken slopes, away from village squares and busy roads.
         const mountain=zone.snow(u,v)>.18,vein=Math.sin(u*.32+v*.23)+Math.cos(v*.24-u*.13);
         if(vein<(mountain?-.3:.93)||Dolina.paths.distance(u,v)<1.45||
-           G.npcs.some(n=>Math.abs(n.x-o.x)<147&&Math.abs(n.y-o.y)<147))continue
+           near?.some(n=>n.actor&&abs(n.x-o.x)<147&&abs(n.y-o.y)<147))continue
       }
       if(Dolina.places.solid(u,v,1.15)||Dolina.province.clear(u,v)||path.lots.some(o=>abs(o.x/T-u)<3.3&&abs(o.y/T-1-v)<3.37))continue;
       if(zone.bog(u,v)>.19){
@@ -518,7 +598,7 @@ Dolina.lore=function(G,ops){
         if((u-100)**2+(v-10.6)**2<6.25)continue
       }
       if(G.bridgeRoad(o.x/T,o.y/T)||o.x/T>53&&o.x/T<63&&o.y/T>87&&o.y/T<94)continue;
-      if(fixed.some(p=>abs(p.x-o.x)<119&&abs(p.y-o.y)<119&&hypot(p.x-o.x,p.y-o.y)<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:52)))continue;
+      if(near?.some(p=>(p.x-o.x)**2+(p.y-o.y)**2<(p.shape&&o.type==='tree'?119:p.shape&&o.type==='rock'?83:p.r)**2))continue;
       if(o.type==='rock'||o.type==='tree'){
         if(zone.snow(u,v)>.19&&Dolina.paths.distance(u,v)<.49)continue;
         if(Dolina.paths.distance(o.x/T,o.y/T)<.68&&!o.id.startsWith('ore'))continue;

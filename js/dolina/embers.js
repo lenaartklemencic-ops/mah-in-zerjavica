@@ -7,24 +7,24 @@ Dolina.embers=function(G,ops){
   const title=L('Zadnja žerjavica','The Last Ember');
   const chapters=[
     [L('Poišči Mino','Find Mina'),0,9],
-    [L('Zvon pod goro','The bell beneath the mountain'),9,13],
-    [L('Ključ brez zob','A key without teeth'),13,16],
-    [L('Ukradeni grom','Stolen thunder'),16,20],
-    [L('Cena prehoda','The price of passage'),20,25],
-    [L('Dva bregova','Two shores'),25,26]
+    [L('Minin zvonček','Mina’s bell'),9,13],
+    [L('Ključ za verigo','The key to the chain'),13,16],
+    [L('Perunov grom','Perun’s thunder'),16,20],
+    [L('Povodni mož','The River Man'),20,25],
+    [L('Vrnitev domov','Homecoming'),25,26]
   ];
   const plot=[
-    L('Tvoja sestra Mina je ponoči izginila. Iz žerjavice slišiš njen glas.','Your sister Mina vanished last night. You hear her in the embers.'),
-    L('Mina je nesla žerjavico pod reko. Njen srebrni zvonček lahko prebije tišino med svetovoma.','Mina took the ember below the river. Her silver bell can reach across worlds.'),
-    L('Mina drži zapornico, da voda ne zalije vasi. Borislav lahko prereže njene verige.','Mina holds the sluice shut to keep the village dry. Borislav can cut her chains.'),
-    L('Ključ imaš. Samo Perunov grom lahko obrne ključavnico pod vodo.','You have the key. Only thunder can turn the lock below the water.'),
-    L('Grom je razklenil verige. Povodni mož še vedno terja nekoga, ki bo držal zapornico.','Thunder broke the chains. The River Man still demands a keeper for the sluice.'),
-    L('Biser je odprl pot domov. Mina sliši tvoj glas. Kdo bo varoval bregova?','The pearl opened a way home. Mina hears your voice. Who will guard the shores?')
+    L('Tvoja sestra Mina je izginila med poplavo. Ob vaškem ognju si zaslišal njen glas.','Your sister Mina vanished in the flood. You heard her voice in the village fire.'),
+    L('Našel si jeziček Mininega zvončka. Lada ti bo pomagala najti še drugi del, da boš lahko poklical Mino.','You found the clapper of Mina’s bell. Lada can help you find the rest so you can call Mina.'),
+    L('Mina je priklenjena na zapornico pod mlinom. Kovač Borislav zna narediti ključ.','Mina is chained to the sluice under the mill. Borislav the smith can make a key.'),
+    L('Ključ je skovan, a še nima zobcev. Radovan jih lahko vreže s Perunovo strelo.','Your key still needs teeth. Radovan can cut them with Perun’s lightning.'),
+    L('Mina se je rešila verige. Povodni mož je ne spusti na breg, dokler mu ne najdeš drugega varuha zapornice.','Mina is free of her chain. The River Man won’t let her ashore until you find someone to guard the sluice.'),
+    L('Z biserom lahko pokličeš Mino domov. Odločiti se moraš, kdo bo odslej varoval vas pred poplavami.','Call Mina home with the pearl. Choose who will guard the village against floods.')
   ];
   const epilogue={
     watch:L('Mina je doma. Kot novi varuh bregov imaš 25 dodatnih življenjskih točk.','Mina is home. As keeper of the shores you have 25 extra health.'),
-    share:L('Mina je doma. Ognjišča si delijo stražo. Kresnica porabi pet manj mane.','Mina is home. Every hearth takes a watch. Firefly costs five less mana.'),
-    accord:L('Mina je doma. Oba tabora stražita zapornico. Dobil si 15 življenjskih točk in cenejšo Kresnico.','Mina is home. Both camps guard the sluice. You gained 15 health and a cheaper Firefly.')
+    share:L('Mina je doma. Vaščani se izmenjujejo pri zapornici. Urok Kresnica zdaj porabi 15 mane.','Mina is home. The villagers take turns at the sluice. Firefly now costs 15 mana.'),
+    accord:L('Mina je doma. Zapornico stražijo goblini. Imaš 15 dodatnih življenjskih točk, Kresnica pa porabi 15 mane.','Mina is home. The goblins guard the sluice. You gained 15 health, and Firefly now costs 15 mana.')
   };
   const names={minaRibbon:L('Minin trak','Mina’s ribbon'),axle:L('Prevrnjeni voz','Overturned cart')};
   function restore(){
@@ -51,7 +51,7 @@ Dolina.embers=function(G,ops){
     if(!story()||s().quest!==0||s().track||s().scene!=='world')return;
     if(story().heard)return;
     const note=$('firstVoice');
-    note.textContent=L('»Brat … slišiš? Pod vodo sem.«','“Brother … can you hear me? I’m under the water.”');
+    note.textContent=L('»Kresnik, pod vodo sem! Pomagaj mi!«','“Kresnik, I’m trapped underwater! Help me!”');
     note.classList.remove('heard');void note.offsetWidth;note.classList.add('heard');
     emit(G.camp.x,G.camp.y,'#ffb83c',26);GameAudio.play('knock')
   }
@@ -61,40 +61,40 @@ Dolina.embers=function(G,ops){
     $('premise').textContent=fresh?L('Tvoja sestra je izginila. Iz ognja te kliče po imenu.','Your sister is missing. Her voice calls from the fire.'):done()?epilogue[story().ending]:plot[chapter()];
     if(fresh){
       $('loadingScreen').querySelector('h2').textContent=title;
-      $('loadingTip').textContent=L('Sredi noči je reka stekla v hrib. Do jutra je od Mine ostal le trak ob vaškem ognju.','At midnight the river ran uphill. By dawn only Mina’s ribbon was left by the village fire.')
+      $('loadingTip').textContent=L('Ponoči je reka poplavila vas. Tvoja sestra Mina je izginila. Ob ognju leži njen rdeči trak.','The river flooded the village overnight. Your sister Mina is missing. Her red ribbon lies by the fire.')
     }
   }
   const at=(id,label)=>{const o=G.lore.known(id);return {id,x:o.x,y:o.y,label}};
   function main(base){
     const a=s(),b=story(),bag=a.inventory;
     if(!b)return base;
-    if(a.quest===0&&!b.heard)return at('minaRibbon',L('Preglej sestrin trak ob ognju','Inspect your sister’s ribbon by the fire'));
-    if(a.quest===1&&!b.bridge)return at('axle',L('Preglej prevrnjeni voz za mostom','Search the overturned cart across the bridge'));
-    if(a.quest===25&&!done())return at('minaRibbon',L('Ob vaškem ognju pokliči Mino','Call Mina at the village fire'));
+    if(a.quest===0&&!b.heard)return at('minaRibbon',L('Poberi rdeči trak ob ognju','Pick up the red ribbon by the fire'));
+    if(a.quest===1&&!b.bridge)return at('axle',L('Preglej voz takoj za mostom','Inspect the cart across the bridge'));
+    if(a.quest===25&&!done())return at('minaRibbon',L('Pri ognju v vasi pokliči Mino','Call Mina at the village fire'));
     if(a.quest===25)return base;
     const label=({
-      0:L('Vprašaj Miroslavo, kam je šla Mina','Ask Miroslava where Mina went'),
-      1:L('Vprašaj Gromobora o zvončku','Ask Gromobor about the bell'),
-      2:L('Pri Črnomiru vzemi vabo za Bogluga','Get bait for Boglug from Črnomir'),
-      5:L('Pri Zbornem kolu izvabi Bogluga','Lure Boglug out at the banner post'),
+      0:L('Pokaži trak Miroslavi v vasi','Show the ribbon to Miroslava'),
+      1:L('V Rdečem taboru poišči Gromobora','Find Gromobor in the Red Camp'),
+      2:L('V Modrem taboru prosi Črnomira za kruh','Ask Črnomir for bread in the Blue Camp'),
+      5:L('Pojdi do kola med taboroma','Go to the post between the camps'),
       6:L('Premagaj Bogluga','Defeat Boglug'),
-      7:L('Vrni jeziček Miroslavi v Jelševo vas','Bring the clapper to Miroslava in Jelševa vas'),
-      9:L('Pokaži jeziček Ladi v Belem gaju','Show Lada the clapper in the White Grove'),
+      7:L('Nesi jeziček zvončka Miroslavi','Take the bell clapper to Miroslava'),
+      9:L('Poišči Lado v Belem gaju','Find Lada in the White Grove'),
       10:L('Naberi mesečnice','Gather moonflowers')+'  '+Math.min(6,bag.flower)+'/6',
-      11:L('V Velesovi jami poišči zvonček','Find the bell in Veles’s cave'),
-      12:L('Z Lado sestavi Minin zvonček','Reassemble Mina’s bell with Lada'),
-      13:L('Poišči Borislava v Matjaževem','Find Borislav in Matjaževo'),
-      14:bag.ore<5?L('Izkoplji rudo','Mine ore')+'  '+bag.ore+'/5':L('Zberi goblinske zaponke','Collect goblin buckles')+'  '+Math.min(3,bag.scrap)+'/3',
-      15:L('Nesi kovino Borislavu','Bring the metal to Borislav'),
-      16:L('Pokaži ključ žrecu Radovanu','Show the key to Radovan'),
-      17:L('Dotakni se Perunovega oltarja','Touch Perun’s altar'),
+      11:L('Odpri skrinjo v Velesovi jami','Open the chest in Veles’s cave'),
+      12:L('Nesi zvonček Ladi v Beli gaj','Take the bell to Lada in the White Grove'),
+      13:L('V Matjaževem poišči kovača Borislava','Find Borislav the smith in Matjaževo'),
+      14:bag.ore<5?L('Izkoplji modro rudo','Mine blue ore')+'  '+bag.ore+'/5':L('Zberi goblinske zaponke','Collect goblin buckles')+'  '+Math.min(3,bag.scrap)+'/3',
+      15:L('Nesi rudo in zaponke Borislavu','Take ore and buckles to Borislav'),
+      16:L('Nesi ključ žrecu Radovanu','Take the key to Radovan'),
+      17:L('Položi ključ na Perunov oltar','Set the key on Perun’s altar'),
       18:L('Premagaj Gromovnika','Defeat the Thunderer'),
-      19:L('Odnesi grom Radovanu','Bring the thunder to Radovan'),
-      20:L('Ob mlinu vprašaj Jaromira o Mini','Ask Jaromir about Mina at the mill'),
+      19:L('Vrni se k Radovanu s ključem','Return to Radovan with the key'),
+      20:L('Pri mlinu se pogovori z Jaromirom','Talk to Jaromir at the mill'),
       21:bag.wood<3?L('Nasekaj polena','Chop wood')+'  '+bag.wood+'/3':L('Naberi žerjavne gobe','Gather ember caps')+'  '+Math.min(4,bag.mushroom)+'/4',
-      22:L('Prinesi daritev k rečnemu oltarju','Bring the offering to the river altar'),
+      22:L('Odnesi les in gobe k rečnemu oltarju','Take logs and mushrooms to the river altar'),
       23:L('Premagaj Povodnega moža','Defeat the River Man'),
-      24:L('Pokaži biser Jaromiru pri mlinu','Show the pearl to Jaromir at the mill')
+      24:L('Pri mlinu pokaži biser Jaromiru','Show Jaromir the pearl at the mill')
     })[a.quest]||base.label;
     const boss=({6:'boglug',18:'gromovnik',23:'povodni'})[a.quest];
     const obj=boss?G.enemies.find(e=>e.id===boss&&!e.dead):G.lore.known(base.id);
@@ -108,30 +108,43 @@ Dolina.embers=function(G,ops){
   }
   function clue(){
     const a=s(),q=a.quest,b=story();
-    if(q===0)return b.heard?L('Miroslava je zadnja videla tvojo sestro. Pokaži ji rdeči trak.','Miroslava saw your sister last. Show her the red ribbon.'):L('Tvoja sestra kliče iz ognja. Med kamni je njen rdeči trak.','Your sister calls from the fire. Her red ribbon is among the stones.');
-    if(q===1)return b.bridge?L('Boglug je pogoltnil del zvončka. Voznikov oče ve, kje ga najdeš.','Boglug swallowed part of the bell. The driver’s father knows where he is.'):L('Voznik je videl, kam je padel Minin zvonček. Poišči ga pri vozu.','The driver saw where Mina’s bell fell. Look for him at the cart.');
-    if(q===2)return L('Boglug se zbudi ob vonju svežega kruha. Črnomir ga peče v Modrem taboru.','Fresh bread wakes Boglug. Črnomir bakes it at the Blue Camp.');
-    if(q===5)return L('Boglug je pogoltnil jeziček Mininega zvončka. Pri kolu med taboroma mu ponudi Črnomirov hlebec.','Boglug swallowed the clapper of Mina’s bell. Offer him Črnomir’s loaf at the post between the camps.');
-    if(q===6)return L('Brez srebrnega jezička ne moreš poklicati Mine. Boglug ga ima v grlu.','You need the silver clapper to call Mina. It’s stuck in Boglug’s throat.');
-    if(q===7)return L('V roki držiš del zvončka. Miroslava bo vedela, kdo ga zna popraviti.','You have part of the bell. Miroslava knows who can mend it.');
-    if(q===10||q===11)return L('Mesečnice razkrijejo pot do skrinje z drugim delom zvončka.','Moonflowers reveal the route to the chest holding the rest of the bell.');
-    if(q===14)return a.inventory.scrap>=3?L('Zaponke že imaš. Borislav potrebuje še rudo za steblo ključa.','You have the clasps. Borislav needs ore for the shaft of the key.'):L('Za ključ potrebuješ pet kosov rude in tri zaponke. Zaponke lahko dobiš tudi pri Krpanu ali pri oglarjih.','The key needs five ore and three clasps. Krpan and the charcoal burners can also help.');
+    if(q===0)return b.heard?L('Miroslava je bila pri mostu, ko je Mina izginila.','Miroslava was at the bridge when Mina disappeared.'):L('Tvoja sestra Mina je pogrešana. Iz ognja slišiš njen glas.','Your sister Mina is missing. You hear her in the fire.');
+    if(q===1)return b.bridge?L('Boglug je pogoltnil del zvončka. Gromobor ve, kje ga najdeš.','Boglug swallowed part of the bell. Gromobor knows where he is.'):L('Voznik je videl, kam je padel Minin zvonček.','The driver saw where Mina’s bell fell.');
+    if(q===2)return L('Boglug spi. Vonj po svežem kruhu ga bo zbudil.','The smell of fresh bread will wake Boglug.');
+    if(q===5)return L('Če Boglugu ponudiš kruh, bo izkašljal jeziček Mininega zvončka.','Offer Boglug the loaf and he’ll cough up the bell clapper.');
+    if(q===6)return L('Pri Boglugu je srebrni jeziček. Brez njega zvonček ne zazvoni.','Boglug has the silver clapper. The bell needs it to ring.');
+    if(q===7)return L('Miroslava ve, kdo zna popraviti Minin zvonček.','Miroslava knows who can mend Mina’s bell.');
+    if(q===9)return L('Lada ve, kje je drugi del Mininega zvončka.','Lada knows where to find the rest of the bell.');
+    if(q===10)return L('Mesečnice svetijo ponoči. Oznaka kaže najbližjo rožo.','Moonflowers glow at night. The marker shows the nearest flower.');
+    if(q===11)return L('V skrinji na koncu rovov je drugi del zvončka.','The chest at the end of the tunnels holds the rest of the bell.');
+    if(q===12)return L('Ko bo zvonček spet zazvonil, boš lahko govoril z Mino.','When the bell rings again, you’ll be able to speak to Mina.');
+    if(q===14)return a.inventory.ore>=5?L('Zaponke dobiš od goblinov ali za pomoč Krpanu.','Loot goblins or help Krpan to get buckles.'):L('Borislav za ključ potrebuje pet kosov rude in tri zaponke.','Borislav needs five pieces of ore and three buckles for the key.');
+    if(q===15)return L('Zbral si vse, kar kovač potrebuje za ključ.','You have everything the smith needs.');
+    if(q===17)return L('Ko se dotakneš oltarja, bo napadel Gromovnik.','Touching the altar will wake the Thunderer. Be ready to fight.');
+    if(q===18)return L('Umakni se pred zamahom in udari, ko je varuh ranljiv.','Dodge the swing and strike while the guardian is exposed.');
+    if(q===19)return L('Radovan lahko zdaj dokonča ključ in odklene verigo.','Radovan can finish the key and unlock the chain.');
+    if(q===21)return L('Za daritev potrebuješ tri polena in štiri žerjavne gobe.','The offering requires three logs and four ember caps.');
+    if(q===22)return b.debt||a.tales.savica>=3?L('Povodnemu možu lahko obljubiš, da boš poskrbel za stražo.','You can promise the River Man to arrange a new guard.'):L('Pripravi se na boj. Povodni mož varuje biser.','Get ready to fight. The River Man guards the pearl.');
+    if(q===23)return L('Z njegovim biserom boš Mino lahko pripeljal na breg.','His pearl will bring Mina ashore.');
+    if(q===24)return L('Jaromir ti bo povedal, kako z biserom prikličeš Mino.','Jaromir can show you how to call Mina with the pearl.');
     return plot[chapter()]
   }
   function guidance(){
     const a=s(),q=a.quest,b=story(),e=key('e'),bag=a.inventory;
     if(a.ride)return key('q')+L('  Pristani pri cilju','  Land near your goal');
-    if([6,18,23].includes(q)||G.player.lock)return key('f')+L('  Napad   ·   Odmakni se pred udarcem','  Attack   ·   Step back before impact');
-    if(q===0&&!b.heard)return e+L('  Preglej    ·    ','  Inspect    ·    ')+key('w')+L('  Naprej','  Forward');
-    if(q===1&&!b.bridge)return Math.hypot(a.x-60.5*32,a.y-50.4*32)<55?e+L('  Preglej voz','  Search cart'):a.x<54*32?L('Na vzhod skozi Kresnikovo','East through Kresnikovo'):L('Voz je na vzhodnem bregu','Cart on the east bank');
-    if(q===1)return e+L('  Rdeči tabor · pri rdečem praporu','  Red Camp · red banner');
-    if(q===2)return e+L('  Modri tabor · pri modrem praporu','  Blue Camp · blue banner');
+    if([6,18,23].includes(q)||G.player.lock)return key('shift')+L(' Obramba  ·  ',' Parry  ·  ')+key('f')+L(' Protinapad',' Counter');
+    if(q===0&&!b.heard)return e+L('  Poberi trak','  Take ribbon');
+    if(q===1&&!b.bridge)return Math.hypot(a.x-60.5*32,a.y-50.4*32)<55?e+L('  Preglej voz','  Inspect cart'):a.x<54*32?L('Skozi Kresnikovo na vzhod','East through Kresnikovo'):L('Voz je na vzhodnem bregu','Cart on the east bank');
+    if(q===1)return L('Sledi rdečim zastavam','Follow the red banners');
+    if(q===2)return L('Sledi modrim zastavam','Follow the blue banners');
     if(q===5)return e+L('  Izberi kruh ali boj','  Choose bread or combat');
     if(q===14&&bag.ore<5||q===21&&bag.wood<3)return key(q===14?'4':'5')+(q===14?L('  Kramp','  Pickaxe'):L('  Sekira','  Axe'))+L('   ·   Drži ','   ·   Hold ')+e;
-    if(q===14)return key('f')+L('  Goblini    ·    ','  Goblins    ·    ')+e+L('  Poberi','  Collect');
-    if(q===10||q===21)return e+L('  Naberi    ·    ','  Gather    ·    ')+key('m')+L('  Zemljevid','  Map');
-    if([11,17,22,25].includes(q))return e+L('  Uporabi','  Interact')+'    ·    '+key('m')+L('  Zemljevid','  Map');
-    return e+L('  Pogovor','  Talk')+'    ·    '+key('m')+L('  Zemljevid','  Map')
+    if(q===14)return key('f')+L('  Napad    ·    ','  Attack    ·    ')+e+L('  Poberi','  Collect');
+    if(q===10||q===21)return e+L('  Naberi','  Gather');
+    if(q===11)return e+L('  Vstopi v jamo','  Enter cave');
+    if([17,22].includes(q))return e+L('  Uporabi oltar','  Use altar');
+    if(q===25)return e+L('  Uporabi biser','  Use the pearl');
+    return e+L('  Pogovor','  Talk')
   }
   function next(n,fields={}){
     Object.assign(story(),fields);s().track=null;
@@ -159,11 +172,11 @@ Dolina.embers=function(G,ops){
     GameAudio.play('knock');
     const a=s(),b=story();
     const options=[
-      [L('Jaz bom pazil na reko.','I’ll guard the river.'),L('Varuh  ·  +25 življenja','Keeper  ·  +25 health'),()=>reply('Mina',L('Potem ti bom zjutraj nosila kruh. In če mi spet rečeš, da nisi lačen, ga bom pojedla kar pred tabo.','Then I’ll bring you bread every morning. And if you say you’re not hungry again, I’m eating it right in front of you.'),()=>finish('watch'))],
-      [L('Razdeliva žerjavico med hiše.','Share the ember among the houses.'),L('Ognjišča  ·  Kresnica stane 15 mane','Hearths  ·  Firefly costs 15 mana'),()=>reply('Mina',L('Skozi vsako okno vidim luč. Koliko nas je, brat! Zakaj sem mislila, da moram sama pod vodo?','A light in every window. There are so many of us! Why did I think I had to go under alone?'),()=>finish('share'))]
+      [L('Sam bom stražil zapornico.','I’ll guard the sluice.'),L('Varuh  ·  +25 življenjskih točk','Keeper  ·  +25 health'),()=>reply('Mina',L('Hvala, brat. Zjutraj ti prinesem zajtrk k zapornici. Danes pa greva skupaj domov.','Thank you, brother. I’ll bring you breakfast at the sluice tomorrow. Tonight we go home together.'),()=>finish('watch'))],
+      [L('Vsaka hiša naj prevzame eno stražo.','Each household can take a turn.'),L('Vaška straža  ·  Kresnica stane 15 mane','Village watch  ·  Firefly costs 15 mana'),()=>reply('Mina',L('Poglej, pri vsaki hiši so prižgali luč. Vsa vas bo pomagala! Končno grem lahko domov.','Look, a light in every window. The whole village will help! I can finally go home.'),()=>finish('share'))]
     ];
-    if(a.truce==='peace'&&b.witness)options.push([L('Pokličiva oba tabora. Dolgujeta nama uslugo.','Call the two camps. They owe us.'),L('Rešeni voznik in premirje  ·  +15 življenja, −5 mane','Rescued driver and truce  ·  +15 health, −5 mana'),()=>reply('Mina',L('Rdeči bodo stražili do polnoči, modri do zore. Boglug že spi na zapornici. Pridi, brat. Domov greva.','Red watch until midnight, blue until dawn. Boglug is asleep on the sluice already. Come on, brother. Let’s go home.'),()=>finish('accord'))]);
-    choose('Mina',L('Čutim tla pod nogami. Če izpustim verigo, bo reka spet vstala. Kdo jo bo držal, ko stopim na breg?','I can feel the ground. If I let go, the river will rise. Who will hold the chain when I step ashore?'),options)
+    if(a.truce==='peace'&&b.witness)options.push([L('Goblini nama dolgujejo uslugo. Naj stražijo oni.','The goblins owe us a favour. Let them guard it.'),L('Premirje  ·  +15 življenjskih točk, Kresnica stane 15 mane','Truce  ·  +15 health, Firefly costs 15 mana'),()=>reply('Mina',L('Gromobor bo stražil do polnoči, Črnomir pa do zore. Boglug že spi na zapornici. Greva domov!','Gromobor takes the first watch, Črnomir the second. Boglug is already asleep on the sluice. Let’s go home!'),()=>finish('accord'))]);
+    choose('Mina',L('Biser me je pripeljal do brega. Da vas ne poplavi, mora nekdo ves čas paziti na zapornico. Kdo bo prevzel mojo stražo?','The pearl brought me ashore. Someone has to watch the sluice day and night to prevent another flood. Who’ll take my place?'),options)
   }
   function use(t){
     if(!t||s().scene!=='world')return false;
@@ -182,85 +195,87 @@ Dolina.embers=function(G,ops){
       if(q===25&&!done())finale();
       else if(q===0&&!b.heard){
         $('firstVoice').classList.remove('heard');
-        ask(L('V pepelu leži Minin rdeči trak. Izpod kamnov zaslišiš dva kratka trka in enega dolgega. Tako sta se kot otroka klicala skozi steno.','Mina’s red ribbon lies in the ashes. Two short knocks, one long. The signal you used through the wall as children.'),
-          [L('Potrkam nazaj. Dvakrat kratko, enkrat dolgo.','Knock back. Two short, one long.'),L('Zapomni si znak','Remember the signal'),()=>reply('Mina',L('Kresnik! Živa sem. Miroslava je bila z mano pri mostu. Pokaži ji moj trak.','Kresnik! I’m alive. Miroslava was with me at the bridge. Show her my ribbon.'),onward(0,{heard:true,signal:true}))],
-          [L('Zagrabim žerjavico in potegnem trak na plano.','Grab the ember and pull out the ribbon.'),L('Prejmeš zaščito pred tremi udarci','Gain protection for three hits'),()=>reply('Mina',L('Au! To je tudi mene opeklo. Nesi trak Miroslavi. Ona ve, zakaj sem odšla.','Ow! That burnt me too. Take the ribbon to Miroslava. She knows why I left.'),()=>{a.prayer=Math.max(a.prayer||0,3);next(0,{heard:true,guard:true})})])
+        ask(L('V pepelu leži trak tvoje sestre Mine. Dvakrat kratko potrka, nato še enkrat dolgo. To je vajin skrivni znak.','Your sister Mina’s ribbon lies in the ashes. Two short knocks, one long. That’s your secret signal.'),
+          [L('Potrkam nazaj in vzamem trak.','Knock back and take the ribbon.'),L('Zapomni si znak','Remember the signal'),()=>reply('Mina',L('Kresnik, živa sem! Miroslava je bila z mano pri mostu. Poišči jo v vasi in ji pokaži moj trak.','Kresnik, I’m alive! Miroslava was with me at the bridge. Find her in the village and show her my ribbon.'),onward(0,{heard:true,signal:true}))],
+          [L('Zagrabim trak skupaj z žerjavico.','Grab the ribbon and an ember.'),L('Manj škode pri naslednjih treh udarcih','Take less damage from the next three hits'),()=>reply('Mina',L('Kresnik, živa sem! Žerjavica te bo varovala. Odnesi moj trak Miroslavi v vas. Videla je, kaj se mi je zgodilo.','Kresnik, I’m alive! The ember will protect you. Take my ribbon to Miroslava in the village. She saw what happened to me.'),()=>{a.prayer=Math.max(a.prayer||0,3);next(0,{heard:true,guard:true})})])
       }else say(done()?epilogue[b.ending]:L('Trak je še topel. V žerjavici za hip zagledaš reko.','The ribbon is warm. For an instant you see the river in the coals.'));
     }else if(id==='mira'&&q===0){
-      if(!b.heard)say(L('Poglej med kamne ob ognju. Prepoznaš tisti rdeči trak?','Look between the stones by the fire. Do you recognise that red ribbon?'));
-      else ask(L('Minin trak! Skočila je v reko, da bi ustavila poplavo. Potem sem zaslišala njen zvonček. Če ga sestaviva, se boš lahko pogovarjal z njo.','Mina’s ribbon! She jumped in to stop the flood. Then I heard her bell. Mend it and you can speak to her.'),
-        [L('Kdo je še videl Mino?','Did anyone else see Mina?'),L('Poišči očividca','Find a witness'),()=>say(L('Voznik je videl, kam je padel zvonček. Ko sem stekla po pomoč, sem ga slišala klicati. Pojdi na vzhod skozi Kresnikovo. Takoj čez most je prevrnjen voz.','The driver saw where the bell fell. I heard him calling as I ran for help. Go east through Kresnikovo. Look for an overturned cart just across the bridge.'),onward(1,{debt:true}))],
-        [L('Kaj mi lahko daš za pot?','Do you have supplies?'),L('Vzemi dva hlebca','Take two loaves'),()=>say(L('Dva hlebca. Na vzhodu za Kresnikovim prečkaj most in preglej prevrnjeni voz. Voznik je edini videl, kam je padel Minin zvonček.','Two loaves. Cross the bridge east of Kresnikovo and search the overturned cart. Only the driver saw where Mina’s bell fell.'),()=>{a.inventory.bread+=2;next(1)})])
+      if(!b.heard)say(L('Mina je ob vaškem ognju izgubila rdeči trak. Najprej ga poberi in mi ga prinesi.','Mina lost a red ribbon by the village fire. Pick it up and bring it to me.'));
+      else ask(L('Mina je skočila v reko, da bi rešila vas pred poplavo. Pri mostu je izgubila srebrni zvonček. Če ga najdeva, jo lahko pokličeva.','Mina jumped into the river to save the village from the flood. She lost her silver bell by the bridge. If we find it, we can call her.'),
+        [L('Kaj se je zgodilo pri mostu?','What happened at the bridge?'),L('Izveš za Minino obljubo','Learn about Mina’s promise'),()=>say(L('Mina je obljubila, da bo stražila zapornico. Voznik je videl, kam je padel zvonček. Pojdi na vzhod skozi Kresnikovo. Takoj za mostom preglej prevrnjeni voz.','Mina promised to guard the sluice. A driver saw where the bell fell. Go east through Kresnikovo. Inspect the overturned cart just past the bridge.'),onward(1,{debt:true}))],
+        [L('Kje naj iščem? Imaš kaj hrane za pot?','Where should I look? Can you spare some food?'),L('Dobiš dva hlebca','Get two loaves'),()=>say(L('Vzemi ta dva hlebca. Pojdi na vzhod skozi Kresnikovo. Takoj za mostom preglej prevrnjeni voz. Voznik je videl, kam je padel zvonček.','Take these two loaves. Go east through Kresnikovo. Inspect the overturned cart just past the bridge. The driver saw where the bell fell.'),()=>{a.inventory.bread+=2;next(1)})])
     }else if(id==='axle'){
       if(q===1&&!b.bridge){
         const clue=b.signal;
         if(clue)GameAudio.play('knock');
-        ask(L('Voz se ziblje nad vodo. Pod drogom je ujet goblin. Na deski tik nad njim se suši rdeča nit.','The cart rocks above the water. A goblin is pinned beneath the shaft. A red thread hangs from the board.'),
-          [clue?L('Potrkam z Mininim znakom. Skupaj dvigneva voz.','Tap Mina’s signal. Lift the cart together.'):L('Z ramo podprem voz in ga izvlečem.','Brace the cart and pull him out.'),
-            clue?L('Minin znak  ·  reši voznika','Mina’s signal  ·  save the driver'):L('Reši voznika  ·  do 12 življenja','Save the driver  ·  lose up to 12 health'),
-            ()=>reply(L('Voznik','Driver'),L('Zvonček se je razbil. Boglug je pogoltnil srebrni jeziček! Moj oče Gromobor ga zna izslediti. Sledi cesti proti vzhodu do rdečih zastav.','The bell broke. Boglug swallowed the silver clapper! My father Gromobor can track him. Follow the road east to the red banners.'),()=>{if(!clue)a.hp=Math.max(1,a.hp-12);a.truce='rescued';next(1,{bridge:true,witness:true})})],
-          [L('Pokličem stražo in pregledam voz.','Call the guards and search the cart.'),L('Straža pomaga vozniku','The guards help the driver'),()=>say(L('Stražarja dvigneta voz. Voznik ti zakliče: »Boglug je požrl jeziček zvončka! Pojdi po cesti na vzhod. Moj oče Gromobor je v Rdečem taboru!«','The guards lift the cart. The driver shouts, “Boglug ate the bell clapper! Take the road east. My father Gromobor is in the Red Camp!”'),()=>{a.truce='road';next(1,{bridge:true})})])
+        ask(L('Pod prevrnjenim vozom je ujet goblin. »Pomagaj! Videl sem, kaj se je zgodilo z Mininim zvončkom.«','A goblin is pinned under the cart. “Help! I saw what happened to Mina’s bell.”'),
+          [clue?L('Potrkam. Na tretji trk skupaj dvigneva voz.','Knock. Lift the cart together on the third knock.'):L('Sam dvignem voz in izvlečem goblina.','Lift the cart and pull the goblin free.'),
+            clue?L('Minin znak  ·  reši voznika brez poškodb','Mina’s signal  ·  rescue the driver safely'):L('Reši voznika  ·  izgubiš do 12 življenjskih točk','Rescue the driver  ·  lose up to 12 health'),
+            ()=>reply(L('Voznik','Driver'),L('Hvala! Zvonček se je razbil. Goblin Boglug je pogoltnil jeziček, ki udarja ob zvonček. Po cesti pojdi na vzhod do Rdečega tabora. Moj oče Gromobor ve, kje je Boglug.','Thank you! The bell broke. Boglug the goblin swallowed its clapper, the piece that makes it ring. Follow the road east to the Red Camp. My father Gromobor knows where Boglug is.'),()=>{if(!clue)a.hp=Math.max(1,a.hp-12);a.truce='rescued';next(1,{bridge:true,witness:true})})],
+          [L('Pokličem stražo na pomoč.','Call the guards.'),L('Voznika rešijo stražarji','The guards rescue the driver'),()=>say(L('Stražarja dvigneta voz. Voznik ti zakliče: »Boglug je pogoltnil jeziček Mininega zvončka! Pojdi na vzhod do Rdečega tabora. Moj oče Gromobor ve, kje je Boglug.«','The guards lift the cart. The driver calls, “Boglug swallowed the clapper of Mina’s bell! Go east to the Red Camp. My father Gromobor knows where he is.”'),()=>{a.truce='road';next(1,{bridge:true})})])
       }else say(L('V lesu je še vedno zagozden košček rdečega blaga.','A scrap of red cloth is still caught in the wood.'))
     }else if(id==='grub'&&q===1){
-      if(!b.bridge)say(L('Najprej preveri voz pri mostu. Moj voznik se še ni vrnil.','Check the cart by the bridge first. My driver is missing.'));
-      else ask(b.witness?L('Rešil si mi sina. Zdaj bom jaz pomagal tvoji sestri. Boglug spi pod Zbornim kolom. Slišiš kovino, ko zasmrči?','You saved my son. Now I’ll help your sister. Boglug sleeps by the banner post. Hear that clink when he snores?'):L('Straža mi je pripeljala sina. Pravi, da iščeš Minin zvonček. Ko Boglug zasmrči pod Zbornim kolom, ga slišim žvenketati.','The guards brought my son home. He says you need Mina’s bell. I hear it clink when Boglug snores by the banner post.'),
-        [L('Kako dobim jeziček brez boja?','How can I get the clapper without a fight?'),L('Izvedi, kaj ima Boglug rad','Learn what Boglug likes'),()=>say(L('Samo kruh ga zbudi. Po cesti proti jugovzhodu pojdi do modrih zastav. Črnomir je pravkar vzel hlebce iz peči.','Only bread wakes him. Follow the road southeast to the blue banners. Črnomir has just taken the loaves out of the oven.'),()=>{a.truce='cloth';next(2,{teeth:true})})],
-        [L('Kako se zaščitim?','How do I protect myself?'),L('Zaščita za tri udarce','Ward for three hits'),()=>say(L('Ta vozel zdrži tri udarce. Za vabo rabiš svež kruh. Poišči Črnomira pri modrih zastavah jugovzhodno od tu.','This ward absorbs three hits. You need fresh bread as bait. Find Črnomir by the blue banners southeast of here.'),()=>{a.truce='cloth';a.prayer=Math.max(3,a.prayer||0);next(2)})])
+      if(!b.bridge)say(L('Moj sin bi se moral že vrniti. Poišči njegov prevrnjeni voz na vzhodnem bregu pri mostu.','My son is late. Check his overturned cart on the east bank by the bridge.'));
+      else ask(b.witness?L('Rešil si mojega sina. Boglug spi pri Zbornem kolu med taboroma. Jeziček Mininega zvončka se mu je zataknil v grlu.','You saved my son. Boglug sleeps at the banner post between the camps. The clapper from Mina’s bell is stuck in his throat.'):L('Stražarji so pripeljali mojega sina. Boglug spi pri Zbornem kolu med taboroma. Jeziček Mininega zvončka se mu je zataknil v grlu.','The guards brought my son back. Boglug sleeps at the banner post between the camps. The clapper from Mina’s bell is stuck in his throat.'),
+        [L('Kako mu pomagam?','How can I help him?'),L('Izveš, kako se izogneš boju','Learn how to avoid a fight'),()=>say(L('Vonj po kruhu ga zbudi. Ko ugrizne vanj, bo izkašljal jeziček. Pojdi jugovzhodno v Modri tabor in prosi Črnomira za hlebec.','The smell of bread will wake him. One bite and he’ll cough up the clapper. Go southeast to the Blue Camp and ask Črnomir for a loaf.'),()=>{a.truce='cloth';next(2,{teeth:true})})],
+        [L('Kaj če me Boglug napade?','What if Boglug attacks?'),L('Zaščita za tri udarce','Protection for three hits'),()=>say(L('Ta urok ublaži tri udarce. Najprej pa poskusi s kruhom. Pojdi jugovzhodno v Modri tabor in prosi Črnomira za hlebec.','This spell softens three blows. Try offering bread first. Go southeast to the Blue Camp and ask Črnomir for a loaf.'),()=>{a.truce='cloth';a.prayer=Math.max(3,a.prayer||0);next(2)})])
     }else if(id==='nib'&&q===2){
-      say(L('Vzemi ta hlebec. Pri kolu med taboroma ga prelomi, da zadiši. Če bo Boglug jedel, bo izkašljal jeziček. Če te napade, se pred zamahom umakni.','Take this loaf. Break it at the post between the camps. Boglug will cough up the clapper as he eats. If he attacks, step back before he swings.'),()=>{a.inventory.banner=1;a.truce='loaf';next(5)})
+      say(L('Vzemi hlebec in pojdi do Zbornega kola med taboroma. Tam spi Boglug. Ponudi mu kruh, da bo izkašljal jeziček zvončka.','Take this loaf to the banner post between our two camps. Boglug sleeps there. Offer him the bread so he’ll cough up the clapper.'),()=>{a.inventory.banner=1;a.truce='loaf';next(5)})
     }else if(t.kind==='standard'&&q===5&&a.truce==='loaf'){
-      choose('Boglug',L('Za pretrganim praporom nekaj zaropota. »Ne gre … dol.« Ob vsakem kašlju zadoni kovina.','Something rattles behind the banner. “Won’t … go down.” Metal rings with each cough.'),[
-        [L('Na, vzemi kruh. Potem zakašljaj.','Here, take the bread. Now cough.'),L('Premirje  ·  vrni jeziček brez boja','Truce  ·  recover the clapper without fighting'),()=>peace()],
-        [L('Odloži prapor!','Drop the banner!'),L('Boj  ·  plen in izkušnje','Fight  ·  loot and experience'),()=>{ops.fight();save()}]
+      choose('Boglug',L('»Nekaj se mi je zataknilo v grlu!« Boglug zakašlja in zaslišiš kovinski zven. V roki imaš Črnomirov hlebec.','“Something’s stuck in my throat!” Boglug coughs. You hear metal rattle. You’re holding Črnomir’s loaf.'),[
+        [L('Ponudim mu kruh.','Offer him the bread.'),L('Jeziček dobiš brez boja','Get the clapper without fighting'),()=>peace()],
+        [L('Napadem Bogluga.','Attack Boglug.'),L('Boj  ·  plen in izkušnje','Fight  ·  loot and experience'),()=>{ops.fight();save()}]
       ])
     }else if(id==='mira'&&q===7){
       const quiet=a.truce==='peace';
-      say(quiet?L('Boglug je izpljunil tole? Mina je jeziček sama izrezljala iz srebra. Lada v Belem gaju pozna urok, s katerim jo lahko prikličeš.','Boglug spat this out? Mina carved this clapper herself. Lada in the White Grove knows how to call her.'):L('Tako majhna stvar, pa toliko krvi. Ta jeziček sodi v Minin zvonček. Nesi ga Ladi v Beli gaj.','Such a little thing. So much blood. This clapper belongs to Mina’s bell. Take it to Lada in the White Grove.'),()=>{
+      say(quiet?L('Boglug ti je vrnil jeziček! Zdaj potrebuješ še drugi del zvončka. Poišči Lado v Belem gaju. Ona ga zna popraviti.','Boglug gave back the clapper! You still need the rest of the bell. Find Lada in the White Grove. She can mend it.'):L('To je jeziček Mininega zvončka. Še drugi del morava najti. Odnesi jeziček Ladi v Beli gaj. Ona ga zna popraviti.','That’s the clapper of Mina’s bell. We still need the rest. Take the clapper to Lada in the White Grove. She can mend it.'),()=>{
         a.inventory.coin+=80;a.inventory.bread+=2;
         award(9,quiet?'spirit':'combat',900,null,L('80 bakrencev in 2 hlebca','80 coins and 2 loaves'))
       })
     }else if(id==='lada'&&q===9){
       const knows=a.tales.ajdovska>=3||a.tales.rose>=5;
-      ask(L('Slišim jo. Nekdo je zvon skril v Velesovo jamo. Pot je zapisana na cvetnih listih.','I can hear her. Someone hid the bell in Veles’s cave. The path is written on flower petals.'),
-        [L('Kako preberem pot?','How do I read it?'),L('Naberi šest mesečnic','Gather six moonflowers'),()=>say(L('Naberi šest mesečnic. Na zemljevidu ti bom označila najbližjo. Z njimi boš v Velesovi jami našel skrinjo z zvončkom.','Gather six moonflowers. Follow their scent to a chest in Veles’s cave. Check your map as you go.'),onward(10))],
-        knows?[L('Poznam pot belih žen. Pokaži mi samo vhod.','I know the path of the White Women. Show me the entrance.'),L('Gorsko izročilo  ·  naravnost v jamo','Mountain lore  ·  go straight to the cave'),onward(11,{shortcut:true})]:
-        [L('Kaj ji je naredil Veles?','What did Veles do to her?'),L('Prisluhni Ladi','Hear Lada out'),()=>say(L('Nič. Sama se je priklenila na zapornico. Poišči šest mesečnic. Njihov vonj te bo pripeljal do zvončka v jami.','Nothing. She chained herself to the sluice. Gather six moonflowers. Their scent will lead you to the bell in the cave.'),onward(10))])
+      ask(L('Drugi del zvončka je v skrinji v Velesovi jami. Za pot skozi temne rove potrebuješ šest mesečnic. Njihovi cvetovi svetijo v temi.','The rest of the bell is in a chest in Veles’s cave. Six moonflowers will light your way through the tunnels.'),
+        [L('Kje rastejo mesečnice?','Where do moonflowers grow?'),L('Naberi šest mesečnic','Gather six moonflowers'),()=>say(L('Najbližjo sem ti označila na zemljevidu. Ko jo pobereš, se bo pokazala naslednja. Nato vstopi v Velesovo jamo in poišči skrinjo.','I’ve marked the nearest flower on your map. Pick one and the marker will move to the next. Then enter Veles’s cave and find the chest.'),onward(10))],
+        knows?[L('Poznam pot belih žen. Pojdem naravnost v jamo.','I know the White Women’s path. I’ll enter the cave now.'),L('Preskoči nabiranje rož','Skip gathering flowers'),onward(11,{shortcut:true})]:
+        [L('Zakaj potrebujeva zvonček?','Why do we need the bell?'),L('Izveš, kako boš poklical Mino','Learn how to call Mina'),()=>say(L('Ko ga popravim, bo Mina slišala, da jo kličeš. Naberi šest mesečnic. Zemljevid ti kaže najbližjo. Zatem poišči skrinjo v Velesovi jami.','Once I mend it, Mina will hear your call. Gather six moonflowers. Your map shows the nearest one. Then find the chest in Veles’s cave.'),onward(10))])
     }else if(id==='lada'&&q===12){
-      reply('Mina',L('Brat, slišiš? Pod mlinom držim zapornico. Če se premaknem, voda odnese vas. Borislav je skoval to verigo. Naj mi naredi ključ.','Brother? I’m holding the sluice under the mill. If I move, the village floods. Borislav forged the chain. Ask him for a key.'),()=>award(13,'forage',1200,'steelSword',L('Jekleni meč','Steel sword')))
+      reply('Mina',L('Brat, slišim zvonček! Pod mlinom sem se priklenila na zapornico, da me voda ne odnese. Zdaj se ne morem odkleniti. Prosi kovača Borislava v Matjaževem za ključ.','Brother, I can hear the bell! I chained myself to the sluice under the mill so I wouldn’t be swept away. I’m stuck. Ask Borislav in Matjaževo to make a key.'),()=>award(13,'forage',1200,'steelSword',L('Jekleni meč','Steel sword')))
     }else if(id==='bor'&&q===13){
-      if(a.inventory.scrap>=3){
-        say(L('To so pa močne zaponke. Iz teh bom skoval obroč ključa. Za steblo potrebujem še pet kosov rude.','These are good buckles. I’ll hammer them into the bow of the key. I need five pieces of ore for the shaft.'),onward(14))
+      if(a.inventory.scrap>=3&&a.inventory.ore>=5){
+        say(L('Pet kosov modre rude in tri zaponke! Vse imava. Še enkrat se oglasi pri meni, da ti izročim ključ.','Five pieces of blue ore and three buckles! We have everything. Speak to me again to collect the key.'),onward(14))
+      }else if(a.inventory.scrap>=3){
+        say(L('Zaponke že imaš. Za ključ potrebujem še pet kosov modre rude. S krampom jo izkoplji iz skal in se vrni k meni.','You already have the buckles. I also need five pieces of blue ore. Mine it with your pickaxe, then come back.'),onward(14))
       }else if(a.truce==='peace'){
-        ask(L('Verigo poznam. Sam sem jo skoval. Za ključ rabim pet kosov rude in tri zaponke. Pa kje boš zdaj našel goblina, ki bi ti kar dal svoj pas?','I know that chain. I made it. I need five pieces of ore and three buckles. Where will you find a goblin willing to give up his belt?'),
+        ask(L('Jaz sem skoval Minino verigo. Za ključ potrebujem pet kosov modre rude in tri goblinske zaponke. Kje boš dobil zaponke?','I forged Mina’s chain. I need five pieces of blue ore and three goblin buckles for the key. How will you get the buckles?'),
           [L('Zaponke bom poiskal sam.','I’ll find the buckles myself.'),L('Poišči tri zaponke in pet kosov rude','Find three buckles and five ore'),onward(14)],
-          [L('Taboroma sem prinesel mir. Kaj pa zaponke s prapora?','I made peace between the camps. Use their banner clasps.'),L('Premirje  ·  zberi le rudo','Truce  ·  only ore needed'),()=>say(L('Tisti raztrgani prapor? Ravno včeraj sta mi ga prinesla v popravilo. Prinesi rudo, zaponke imam.','That torn banner? They brought it in yesterday for mending. You get the ore. The buckles are here.'),()=>{a.inventory.scrap=3;next(14,{clasps:true})})])
-      }else say(L('Tole je moja veriga. Ključ sem vrgel v reko. Mislil sem, da ga nihče ne bo potreboval. Pet kosov rude in tri zaponke potrebujem. Krpan jih ima, pa goblini tudi.','My chain. I threw the key in the river. I never thought anyone would need it. Bring me five pieces of ore and three buckles. Krpan has some, and so do the goblins.'),onward(14))
+          [L('Uporabi zaponke s prapora. Goblini nam bodo dovolili.','Use the banner buckles. The goblins won’t mind.'),L('Zahvaljujoč premirju potrebuješ le rudo','The truce means you only need ore'),()=>say(L('Prav. S prapora lahko snamem vse tri zaponke. Ti poskrbi za pet kosov modre rude.','Good idea. I’ll take three buckles from the banner. Bring me five pieces of blue ore.'),()=>{a.inventory.scrap=3;next(14,{clasps:true})})])
+      }else say(L('Poznam to verigo. Za ključ mi prinesi pet kosov modre rude in tri goblinske zaponke. Rudo izkoplji s krampom. Zaponke vzemi premaganim goblinom ali pomagaj Krpanu na Vrhu.','I know that chain. Bring me five pieces of blue ore and three goblin buckles. Mine ore with a pickaxe. Loot goblins or help Krpan in Vrh to get buckles.'),onward(14))
     }else if(id==='bor'&&q===15){
-      say(L('Ključ je gladek, vidiš? Zobce mu bo vžgal grom. Radovan ga zna ujeti. Vzemi še to rezilo.','The key is smooth. Thunder will burn teeth into it. Radovan knows how to catch it. Take this blade too.'),()=>{a.inventory.ore-=5;a.inventory.scrap-=3;award(16,'mining',1500,'blackSword',L('Velesovo rezilo in ključ','Veles’s blade and key'))})
+      say(L('Ključ je skovan, a manjka mu še nekaj zobcev. Žrec Radovan jih lahko vreže s Perunovo strelo. Odnesi mu ključ.','The key is forged, but it needs teeth. Radovan can cut them with Perun’s lightning. Take the key to him.'),()=>{a.inventory.ore-=5;a.inventory.scrap-=3;award(16,'mining',1500,'blackSword',L('Velesovo rezilo in ključ','Veles’s blade and key'))})
     }else if(id==='radovan'&&q===16){
-      say(L('Prisloni ključ na Perunov oltar. Gromovnik bo udaril prvi. Počakaj, da zamahne v prazno. Takrat imaš čas.','Press the key against Perun’s altar. The Thunderer strikes first. Wait until he misses. That’s your opening.'),onward(17))
+      say(L('Položi ključ na Perunov oltar severovzhodno od tu. Napadel te bo Gromovnik. Odbij njegov udarec in napadi takoj za tem. Ko ga premagaš, mi prinesi ključ.','Set the key on Perun’s altar northeast of here. The Thunderer will attack. Parry his blow and strike back at once. Bring me the key when you win.'),onward(17))
     }else if(id==='radovan'&&q===19){
-      say(L('Slišiš kovino, ki pada na dno? Veriga je počila. Pojdi k Jaromiru. Edini je videl, kdo zdaj vleče za drugi konec.','Hear that metal sinking? The chain broke. Go to Jaromir. He alone saw who caught the other end.'),()=>{a.inventory.thunderRune=1;award(20,'combat',2000,'runeSword',L('Perunova runa in runsko rezilo','Perun’s rune and blade'))})
+      say(L('Strela je vrezala zobce v ključ. Slišim, kako se je pod mlinom odklenila veriga. Preveri pri mlinarju Jaromiru, ali je Mina že na varnem.','Lightning cut the teeth into the key. I heard the chain unlock under the mill. Ask Jaromir the miller if Mina is safe.'),()=>{a.inventory.thunderRune=1;award(20,'combat',2000,'runeSword',L('Perunova runa in runsko rezilo','Perun’s rune and blade'))})
     }else if(id==='miller'&&q===20){
-      say(L('Povodni mož mi je ustavil kolo. Pravi, da hoče ogenj, ki gori v vodi. Tri polena in štiri žerjavne gobe odnesi k oltarju južno od mlina.','The River Man stopped my wheel. He wants a fire that burns underwater. Take three logs and four ember caps to the altar south of the mill.'),onward(21))
+      say(L('Mina se je odklenila, a Povodni mož je ne spusti na breg. Potrebuješ njegov biser. K rečnemu oltarju južno od mlina mu odnesi tri polena in štiri žerjavne gobe.','Mina is free of the chain, but the River Man won’t let her ashore. You need his pearl. Take three logs and four ember caps to the river altar south of the mill.'),onward(21))
     }else if(t.kind==='river'&&q===22&&(b.debt||a.tales.savica>=3)){
-      choose(L('Povodni mož','River Man'),L('Če odpelješ dekle, mi ostane prazna straža. Kaj mi ponujaš?','Take the girl and my watch stands empty. What do you offer?'),[
-        [L('Za njeno prisego jamčim s svojim imenom.','I pledge my name in place of hers.'),L('Poznaš zaobljubo  ·  miren prehod','Known vow  ·  peaceful passage'),()=>{a.inventory.wood-=3;a.inventory.mushroom-=4;a.waterDead=true;a.inventory.waterPearl=1;next(24,{oath:true})}],
-        [L('Nihče ti ne dolguje življenja.','No one owes you a life.'),L('Boj s Povodnim možem','Fight the River Man'),ops.river]
+      choose(L('Povodni mož','River Man'),L('Mina je obljubila, da bo varovala zapornico. Če jo spustim, kdo bo poskrbel za stražo?','Mina promised to guard the sluice. If I let her go, who will arrange a new watch?'),[
+        [L('Obljubim, da bom našel varuha.','I promise to find a keeper.'),L('Biser dobiš brez boja','Get the pearl without a fight'),()=>{a.inventory.wood-=3;a.inventory.mushroom-=4;a.waterDead=true;a.inventory.waterPearl=1;next(24,{oath:true})}],
+        [L('Izpusti Mino, sicer se bom boril s tabo.','Release Mina or fight me.'),L('Boj s Povodnim možem','Fight the River Man'),ops.river]
       ])
     }else if(id==='miller'&&q===24){
-      say(L('Podrži biser ob ušesu. Slišiš prasketanje? To je vaški ogenj. V njem se bosta spet slišala. Tokrat ji odgovori.','Hold the pearl to your ear. Hear the crackle? The village fire. You’ll hear each other again there. Answer her this time.'),()=>award(25,'combat',3000,'dragonSword',L('Zmajski meč in biser','Dragon sword and pearl')))
+      say(L('Biser imaš! Vrni se v Jelševo vas. Ob ognju, kjer si našel rdeči trak, uporabi biser in pokliči Mino. Skupaj se odločita, kdo bo stražil zapornico.','You have the pearl! Return to Jelševa vas. Use it at the fire where you found the ribbon and call Mina. Decide together who will guard the sluice.'),()=>award(25,'combat',3000,'dragonSword',L('Zmajski meč in biser','Dragon sword and pearl')))
     }else if(t.kind==='npc'&&['grub','nib','mira','lada','radovan','miller'].includes(id)){
       const text=id==='mira'&&done()?L('Mina je prvič po dolgem času spala do poldneva. Hvala, Kresnik.','For the first time in ages Mina slept until noon. Thank you, Kresnik.'):
         id==='grub'&&b.witness?L('Sin mi je povedal, kaj si storil. Ko me boš potreboval, samo potrkaj.','My boy told me what you did. When you need me, just knock.'):
-        id==='nib'&&a.truce==='peace'?L('Boglug zdaj seka drva za peka. Plačuje ga v hlebcih, seveda.','Boglug chops wood for the baker now. Paid in loaves, of course.'):done()?epilogue[b.ending]:clue()+' '+G.questTarget().label;
+        id==='nib'&&a.truce==='peace'?L('Boglug zdaj seka drva za peka. Plačuje ga v hlebcih, seveda.','Boglug chops wood for the baker now. Paid in loaves, of course.'):done()?epilogue[b.ending]:clue()+' '+(a.track?main(ops.main()):G.questTarget()).label+'.';
       say(text)
     }else return false;
     return true
   }
   function peace(){
     const a=s();a.truce='peace';a.inventory.banner=0;next(7);
-    reply('Boglug',L('»Lažje …« Na dlan ti pade srebrn jeziček. Iz votle kovine zaslišiš Minin glas. »Še sem tu.«','“Better …” A silver clapper drops into your hand. Mina’s voice rings from the metal. “I’m still here.”'))
+    reply('Boglug',L('Boglug poje kruh in izkašlja srebrni jeziček. »Hvala!« Zdaj ga odnesi Miroslavi v Jelševo vas.','Boglug eats the bread and coughs up the silver clapper. “Thank you!” Take the clapper to Miroslava in Jelševa vas.'))
   }
   return {use,peace,restore,done,chapter,chapters,plot,clue,title,main,step,guidance,showStart,opening,gift,epilogue}
 };

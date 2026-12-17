@@ -162,7 +162,7 @@ try{
     Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});view.centre();
     Object.assign(enemy,{x:s.x,y:s.y-90,hp:100});
     s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1&&s.mana===80,'magic cooldown and mana');
-    tick(50);check(enemy.hp===89,'magic damage');
+    tick(17);enemy.x+=29;draw();tick(33);check(enemy.hp===89,'magic tracks a moving foe');enemy.x-=29;
     tap('f');tick(60);check(enemy.hp===85,'wand damage');
     s.weapon='yewBow';s.dir=.07;tap('f');tick(8);
     check(!p.lock&&enemy.hp===85,'bow assist without hard lock');
@@ -181,7 +181,12 @@ try{
     for(let i=0;i<96;i++)test.update(.01);
     check(p.lock===enemy&&enemy.hp===beforeWait,'no automatic damage while locked');
     tap('r');check(!p.lock,'unlock');s.hp=wasHp;p.invuln=0;p.release=0;
-    Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.centre();view.reset();
+    Object.assign(enemy,{x:s.x+29,y:s.y,wind:.12,prepare:.49,aim:Math.PI,opening:0,attack:0,hit:0});
+    s.mana=60;tap('Shift');draw();
+    for(let i=0;i<14;i++){tick(1);test.updateEnemies(.01)}
+    check(s.hp===wasHp&&enemy.parried&&enemy.opening>0&&s.mana>=66&&s.mana<67,'parry a telegraphed hit');
+    tap('f');tick(14);check(!enemy.parried&&enemy.hp<=beforeWait-3,'counterattack bonus');
+    tick(40);Object.assign(enemy,old);Object.assign(s,{x,y,dir});view.centre();view.reset();
     const npc=g.npcs.find(n=>n.id==='mira');
     s.x=npc.x;s.y=npc.y+20;nearest();
     check(document.getElementById('prompt').textContent.startsWith('E'),'interaction prompt');
@@ -262,7 +267,7 @@ try{
   assert(await p.evaluate(()=>test.game.map));
   await p.click('#closeMap');
   await p.keyboard.press('j');
-  assert.equal(await p.locator('#questIndex .story-row').count(),41+await p.evaluate(()=>test.game.lore.steps.length));
+  assert.equal(await p.locator('#questIndex .story-row').count(),42+await p.evaluate(()=>test.game.lore.steps.length));
   await p.click('[data-track="spring"]');
   assert(await p.evaluate(()=>test.game.questTarget().id==='jurij'&&!test.view.bagOpen()));
   await p.keyboard.press('j');await p.click('[data-track="main"]');
@@ -317,7 +322,7 @@ try{
     }
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
-    ok(G.portals.length===44+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
+    ok(G.portals.length===48+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
     const east=Dolina.east,city=G.npcs.filter(n=>east.city(n.homeX/32,n.homeY/32)<0);
     ok(city.length>=44&&city.filter(n=>n.market&&t.shops[n.id]).length>=9,'city markets');
     ok(east.outline.every(([x,z])=>Math.abs(east.shore(x,z))<.0001),'Bled map and terrain');
@@ -338,12 +343,18 @@ try{
     // The island forms a second component. Test both legs of the actual crossing.
     const ferry=G.lore.known('ferry');
     ok(reachable.some(i=>Math.hypot(i%stride*8-ferry.x,Math.floor(i/stride)*8-ferry.y)<38),'pier off the network');
-    use(ferry);ok(!t.solidAt(S().x,S().y)&&Dolina.east.island(S().x/32,S().y/32)<1,'ferry arrival');
+    use(ferry);
+    if(Dolina.crossing.active){
+      const dryX=S().x,dryY=S().y;Dolina.crossing.step(5.4);draw();
+      ok(S().x===dryX&&S().y===dryY&&Dolina.east.shore(Dolina.crossing.active.x,Dolina.crossing.active.z)<0,'dry save during ferry ride');
+      Dolina.crossing.step(5.41)
+    }
+    ok(!t.solidAt(S().x,S().y)&&Dolina.east.island(S().x/32,S().y/32)<1,'ferry arrival');
     const before=reachable.length;visit(Math.round(S().y/8)*stride+Math.round(S().x/8));
     for(let i=before;i<reachable.length;i++){
       const n=reachable[i];visit(n-1);visit(n+1);visit(n-stride);visit(n+stride)
     }
-    use(G.lore.known('port'));ok(!t.solidAt(S().x,S().y)&&S().y>184*32,'ferry return');
+    use(G.lore.known('port'));Dolina.crossing.end();ok(!t.solidAt(S().x,S().y)&&S().y>184*32,'ferry return');
     const failures=[];
     for(const o of [...G.portals,...G.lore.places.filter(o=>o.id!=='minaHome'),G.lore.known('tkalka'),G.lore.known('pevka'),...G.npcs.slice(-4),...G.exploreSites,...G.npcs.slice(0,8),...G.npcs.filter(n=>t.shops[n.id]),G.standard,G.perunShrine,G.riverAltar]){
       if(o.id==='rescue'||o.id==='trail')S().tales.lumi=o.id==='trail'?1:2;
@@ -424,7 +435,7 @@ try{
       }else if(room){
         mazesChecked++;
         ok(t.solidAt(room.prop.x*32,room.prop.z*32),'reward collision');
-        if(!maze)ok(room.length>20,'trivial maze');
+        if(!maze&&portal.id!=='bellCrypt')ok(room.length>20,'trivial maze');
         const todo=[[0,6]],seen=new Set(['0,6']);
         for(let i=0;i<todo.length;i++){
           const [x,y]=todo[i],a=G.mazeCenter(x,y);
@@ -450,8 +461,12 @@ try{
       }
       ok(S().scene==='world'&&!t.solidAt(S().x,S().y),'blocked return '+portal.id);
     }
+    use(G.lore.known('bellCrypt'));
+    const crypt=G.lore.room();warp(crypt.goal.x,crypt.goal.y);t.interact();finish();
+    warp(crypt.goal.x,crypt.goal.y);ok(G.target?.kind==='secretExit','door behind the bell');t.interact();
+    ok(S().scene==='world'&&!t.solidAt(S().x,S().y)&&Math.abs(S().x/32-316)<.1,'exit at the castle');
     for(const site of G.exploreSites)approach(site);
-    ok(mazesChecked===37,'expected all seven caves and 30 cellars');
+    ok(mazesChecked===41,'expected all 11 underground sites and 30 cellars');
     const cache=G.lore.places.find(o=>o.shape==='cache'),roll=S().cacheRolls[cache.id];
     ok(G.items[roll],'valid stash');const beforeLoot={...S().inventory};use(cache);finish();ok(S().discoveries[cache.id],'open cache');t.saveSlot(2);t.loadSlot(2);ok(S().cacheRolls[cache.id]===roll&&S().discoveries[cache.id],'persistent loot');
     // Keep an item from the randomly rolled chest out of the subsequent shop test.
@@ -460,7 +475,7 @@ try{
     ok(Dolina.wilds.mountain(100,10.6,0)>21&&Dolina.wilds.mountain(82,17,0)>6,'mountain relief');
     // Walk the switchbacks with normal collision and movement, stopping within reach
     // of the nest instead of teleporting to the summit.
-    for(const summit of [G.lore.known('castle'),G.lore.known('aerie')]){
+    for(const summit of [G.lore.known('castle'),G.lore.known('aerie'),G.lore.known('eastNest')]){
     const climb=Dolina.paths.climbs.find(c=>Math.hypot(c.at(-1)[0]-summit.x/32,c.at(-1)[1]-summit.y/32)<.5);
     ok(climb,'marked switchbacks for '+summit.id);
     warp(climb[0][0]*32,climb[0][1]*32);G.keys.w=true;
@@ -514,7 +529,7 @@ try{
     approach(G.lore.known('jurij'));t.interact();ok(G.dialogue?.riddle,'tracking choice');finish(1);
     ok(!S().track&&G.questTarget().id==='axle','side story must not change active goal');
     use(G.lore.known('axle'));talk('grub',2);talk('nib',5);ok(S().inventory.banner===1&&S().truce==='loaf','banner and peace offering');
-    t.saveSlot(1);
+    t.saveSlot(1);t.saveSlot(2); // Keep the pre-choice branch in slot 1 while the peaceful route autosaves.
     approach(G.standard,'standard');$('quickFood').click();finish();
     ok(S().quest===7&&S().truce==='peace'&&!G.enemies.some(e=>e.id==='boglug'),'peaceful ending');
     t.loadSlot(1);ok(S().truce==='loaf','restore choice');
@@ -531,7 +546,7 @@ try{
     ok(G.weather==='storm','storm');draw();
     t.saveSlot(1);t.loadSlot(1);slay('gromovnik',19);
     talk('radovan',20);talk('miller',21);gather('tree',3);gather('mushroom',4);
-    use(G.riverAltar,'river');ok(G.weather==='rain','rain');draw();
+    approach(G.riverAltar,'river');t.interact();finish(1);ok(G.weather==='rain','rain');draw();
     slay('povodni',24);talk('miller',25);
     use(G.lore.known('minaRibbon'));ok(S().embers.ending,'final choice at the fire');
     ok(S().inventory.dragonSword&&S().inventory.waterPearl&&S().inventory.runeSword,'rewards');
@@ -553,7 +568,7 @@ try{
         ok(S().tales[tale.id]===1,'retry question')
       }
       use(o);
-      if(id==='matjazCave'){
+      if(id==='matjazCave'||['iceEye','iceBell','iceForge'].includes(id)){
         const room=G.lore.room();
         warp(room.goal.x,room.goal.y);t.interact();finish();
         warp(room.start.x,room.start.y);t.interact()
@@ -628,7 +643,7 @@ try{
     S().inventory=inventory;t.updateUI();t.save();
     return [G.portals.length,G.exploreSites.length,Object.keys(t.shops).length,S().quest,G.resources.length,reachable.length,damage.join('/')]
   });
-  console.log('PASS 34 mazes, 3 trials, 22 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
+  console.log('PASS 36 underground routes, 5 trials, 23 tales, homestead, rummy, skills, saves. Portals, sites, shops, main stage, resources, connected cells',results);
   await p.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await setup(mobile);

@@ -230,7 +230,7 @@ Dolina.frontier=function(K,G,L){
       line('plain',0x714825,[0,0,-.144],[k*.084,.024,-.531],.109,.06)
     }
   });
-  const marks={fenStone:stone,fenBoat:hull,aerie:nest,seal};
+  const marks={fenStone:stone,fenBoat:hull,aerie:nest,eastNest:nest,seal};
   const anchors=G.lore.places.filter(o=>marks[o.id]).map(o=>{
     const x=o.x/32,z=o.y/32;return {o,x,z,h:L.ground(x,z)}
   });
@@ -243,6 +243,7 @@ Dolina.frontier=function(K,G,L){
       if(!see(x,z,2))continue;
       if(occluded(x,z,o.id==='fenBoat'?1.39:.73,h+(o.id==='fenBoat'?2.8:1.75),.57))continue;
       add(marks[o.id],x,h,z);
+      if(o.id==='eastNest'&&!(s.tales.skyward>=5))add(eagle,x,h+.95,z,.4,.52,.52,.52);
       if(o.id==='aerie'&&phase<2)add(feather,x,h,z,.19*sin(t));
       if(o.id==='seal'&&phase>=3)add(halo,x,h+.88,z+.49,0,1.38,1.38,1,0xffd26d);
       if(!o.reward||s.discoveries[o.id])continue;
@@ -252,7 +253,12 @@ Dolina.frontier=function(K,G,L){
         spark(x+r*sin(a),h+1.24+.88*sin(a*.74+i),z+r*cos(a),t,i,true)
       }
     }
-    if(abs(px-94)<54&&pz<54){
+    if(pz<115)for(const [u,v] of [[300,61],[426,51]]){
+      if(abs(u-px)>98||u===426&&!(s.tales.skyward>=5))continue;
+      const a=t*.47+u,x=u+7.82*sin(a),z=v+5.25*cos(a);
+      if(see(x,z,2))add(eagle,x,L.ground(u,v)+5.71+.52*sin(a*2),z,atan2(7.82*cos(a),-5.25*sin(a)),1.54,1.54,1.54,0xffffff,.07*sin(2*a),.26+.104*sin(a))
+    }
+    if(abs(px-94)<54&&pz<54&&phase>=2){
       const k=ease(0,1,phase-1),a=t*.61;
       const x=100-9*k+5.41*sin(a),z=10.6+1.6*k+3.18*cos(a);
       if(see(x,z,1.62))add(eagle,x,25.9-5.3*k+.91*sin(a*2),z,atan2(5.41*cos(a),-3.18*sin(a)),1.26,1.26,1.26,0xffffff,.097*sin(2*a),.21+.176*sin(a))

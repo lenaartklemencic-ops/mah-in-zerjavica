@@ -456,7 +456,7 @@ Dolina.actors=function(K,G,L,B){
     const smooth=hero&&!seat&&!partner&&!G.menu&&!p.lock&&!p.attack&&!p.action&&v<2;
     a.rot=smooth?a.rot+delta*(1-Math.exp(-dt*24)):hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
     a.x=x;a.z=z;
-    const sitting=hero&&p.sitting,stance=hero&&!G.menu?p.stance:0;
+    const sitting=hero&&(p.sitting||seat?.boat),stance=hero&&!G.menu?p.stance:0;
     const backwards=hero&&p.lock&&dx*cos(g.dir)+dz*sin(g.dir)<0;
     a.walk+=(backwards?-1:1)*min(.44,v)*(hero?2.54:3.34)*(1+stance*.35);
     a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
@@ -466,16 +466,20 @@ Dolina.actors=function(K,G,L,B){
     const f=troll?1.115:boss?1.19:o.dwarf?.78:gob?.697:hero?1.056:o.id==='krpanVrh'?1.235:enemy?(o.passive?.89:.78):o.id==='jurij'?.98:.851+(seed%7)*.026;
     const ranged=hero&&G.items[g.weapon]?.ranged,robeOn=hero&&G.items[g.armor]?.role==='mage',hood=hero&&G.items[g.armor]?.role==='bow';
     const calling=hero&&g.ride?.phase==='mount'&&!seat;
-    const casting=hero&&(calling||p.cast>0&&ranged!=='arrow');
+    const guarding=hero&&p.parry>0?K.ease(0,.055,p.guardTime-p.parry)*K.ease(0,.064,p.parry):0;
+    const casting=hero&&(calling||p.cast>0);
+    const age=casting&&!calling?p.castLength-p.cast:0;
+    const castLift=casting&&!calling?K.ease(0,p.charge,age)*K.ease(0,.18,p.cast):0;
+    const snapCast=castLift?castLift*sin(pi*K.ease(p.charge*.6,p.charge+.14,age)):0;
     const phase=hero&&p.attack?1-p.attack/(p.windup||.23):hero&&p.follow?1:0;
     const recovery=hero&&!p.attack?K.ease(0,.14,p.follow):1;
-    const archer=ranged==='arrow'&&!seat&&!calling&&phase>0;
+    const archer=ranged==='arrow'&&!seat&&!casting&&!guarding&&phase>0;
     const drawn=archer?K.ease(.035,.55,phase)*(1-K.ease(.6,.68,phase)):0;
     const raise=archer?K.ease(0,.28,phase)*recovery:0;
     const action=hero&&!G.menu&&!p.action&&phase>0&&!ranged&&!casting;
     const carry=action?p.combo*(1-K.ease(0,.22,phase)):0;
     const wind=action?(carry+(1-carry)*K.ease(0,.25,phase))*recovery:0;
-    const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):0;
+    const twist=action?wind*p.swingSide*(.42-.9*K.ease(.18,.78,phase)):guarding*.16+castLift*.24-.42*snapCast;
     const lunge=action?sin(K.ease(.105,.86,phase)*pi):0;
     const brace=action?sin(pi*K.ease(0,.45,phase))*.048:0;
     const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
@@ -486,7 +490,7 @@ Dolina.actors=function(K,G,L,B){
     if(!seat&&(!hero||!p.ascent))add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
     const windBack=enemy&&o.wind>0?K.ease(0,.82,1-o.wind/o.prepare):0;
     const snap=enemy&&o.prepare&&o.attack>0?K.ease(0,.17,o.attack-(o.prepare===.64?.88:.62)):0;
-    const lean=-.22*windBack+.29*snap+(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick-brace;
+    const lean=-.22*windBack+.29*snap+(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick-brace-.106*guarding-.12*castLift+.2*snapCast;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=sitting?.305:.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*(simple?.055:.15)+snap*.12;
@@ -532,7 +536,7 @@ Dolina.actors=function(K,G,L,B){
       base.rotation.x+=(contact*(chop?.234:.435)-prep*.1)*settle
     }else if(act)base.rotation.x+=strike*.29;
     if(seat){
-      base.position.set(0,.028,-.19);base.rotation.set(.224,0,0,'YXZ')
+      base.position.set(0,seat.boat?0:.028,seat.boat?0:-.19);base.rotation.set(seat.boat?.045:.224,0,0,'YXZ')
     }else{
       base.rotation.y+=sway*(hero?.119:.087);base.rotation.z+=.042*sway;
       base.position.x+=cos(a.rot)*sway*.051;base.position.z-=sin(a.rot)*sway*.051
@@ -566,16 +570,16 @@ Dolina.actors=function(K,G,L,B){
     if(hero||boss||o.elf||o.id==='mira'){
       let ripple=.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
       if(hero){
-        const air=seat?K.sat((g.ride.speed||0)/14.4):0;
+        const air=g.ride&&seat?K.sat((g.ride.speed||0)/14.4):0;
         const jumpRate=max(-1,min(1,((a.lift??liftOff)-liftOff)/max(.001,dt*5)));
         a.lift=liftOff;
         const motion=cloakWind.value,relax=1-Math.exp(-dt*8);
-        const turn=seat?-g.ride.turn:max(-1,min(1,delta*1.9+(dx*cos(a.rot)-dz*sin(a.rot))/max(.001,dt*4)));
+        const turn=seat?-(g.ride?.turn||0):max(-1,min(1,delta*1.9+(dx*cos(a.rot)-dz*sin(a.rot))/max(.001,dt*4)));
         motion.x+=((seat?.4+air*.6:a.v)-motion.x)*relax;
         motion.y+=(turn-motion.y)*relax;
-        motion.z+=((seat?g.ride.climb:jumpRate)-motion.z)*relax;
+        motion.z+=((seat?(g.ride?.climb||0):jumpRate)-motion.z)*relax;
         motion.w+=((seat?1:0)-motion.w)*relax;
-        const trail=seat?.88+.29*air+.082*sin(K.time.value*4.49-1.6)+.13*motion.z:
+        const trail=seat?.boat?.47:seat?.88+.29*air+.082*sin(K.time.value*4.49-1.6)+.13*motion.z:
           .04+.32*motion.x+.45*stance+.18*min(1,liftOff)+.37*max(0,motion.z)+.18*lunge+(sitting?.57:0);
         a.trail=(a.trail??trail)+(trail-(a.trail??trail))*(1-Math.exp(-dt*12));
         ripple=a.trail+.035*sin(K.time.value*3.6)+.043*sway
@@ -611,9 +615,20 @@ Dolina.actors=function(K,G,L,B){
         armArgs[3]=rest*(1-settle)+settle*(-arc-(i===1?.23:.43));
         armArgs[4]=settle*(i===1?-.1:(chop?.53:.21));
         armArgs[5]=settle*(i===1?.06:-.14)+(chop?.4:.165)*(prep-contact)*settle;
-      }else if(casting&&i===1){
-        armArgs[3]=calling?-2.54*K.ease(0,.35,g.ride.t):-1.57*K.ease(0,.17,p.cast);
-        armArgs[4]=.08;armArgs[5]=.26
+      }else if(guarding){
+        armArgs[3]+=(i===-1?-1.38-rest:-.58-rest)*guarding;
+        armArgs[4]+=(i===-1?.93:-.66)*guarding;
+        armArgs[5]+=i*.13*guarding
+      }else if(calling&&i===1){
+        armArgs[3]=-2.54*K.ease(0,.35,g.ride.t);armArgs[4]=.08;armArgs[5]=.26
+      }else if(casting&&!calling){
+        if(i===1){
+          armArgs[3]+=(-2.01-rest)*castLift+.56*snapCast;
+          armArgs[4]=-.33*castLift+.38*snapCast;
+          armArgs[5]=.21+.28*castLift-.26*snapCast
+        }else{
+          armArgs[3]-=.64*castLift;armArgs[4]+=.38*castLift;armArgs[5]-=.32*snapCast
+        }
       }else if(ranged&&!act&&!seat){
         armArgs[3]=i===1?-.38-(phase>0?1.16:.02):rest;
         if(archer){
@@ -649,11 +664,11 @@ Dolina.actors=function(K,G,L,B){
         if(hero&&p.tool&&!act&&!calling)part(tools[p.tool==='tree'?0:1],...armArgs);
         else if(act&&act.type!=='pick')part(tools[chop?0:1],...armArgs);
         else if(archer)part(bows[Math.round(drawn*5)],.26-.18*raise,1.16+.42*raise,.19+.27*raise,.54*(1-raise),0,.05,G.items[g.weapon]?.tint||(g.weapon==='fenBow'?0x9bfdcd:0xffffff));
-        else if(!act&&ranged&&!calling)part(ranged==='arrow'?bows[0]:wand,...armArgs,G.items[g.weapon]?.tint||(g.weapon==='fenBow'?0x9bfdcd:0xffffff));
+        else if(!act&&ranged&&!calling&&!(casting&&ranged==='arrow'))part(ranged==='arrow'?bows[0]:wand,...armArgs,G.items[g.weapon]?.tint||(g.weapon==='fenBow'?0x9bfdcd:0xffffff));
         else if(!act&&!casting)part(sword,...armArgs,hero?G.items[g.weapon]?.tint||bolts[g.weapon]||0xe6e1d3:0x988776)
       }
     }
-    return f*(1.7-drop)
+    return f*((boss||troll?1.98:1.72)-drop)
   }
   const littleHen=model(o=>{
     o.rock('plain',cream(),0,.327,0,.34,.407,.531);

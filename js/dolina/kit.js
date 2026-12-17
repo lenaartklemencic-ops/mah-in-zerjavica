@@ -128,23 +128,30 @@ Dolina.kit = function (scene) {
     m.onBeforeCompile=function(s,r){
       compile.call(this,s,r);
       s.uniforms.horizon=horizon;
-      s.vertexShader='varying float vHaze;uniform float horizon;\n'+s.vertexShader.replace('#include <fog_vertex>',`
+      s.vertexShader='varying float vHaze,vFlight;uniform float horizon;\n'+s.vertexShader.replace('#include <fog_vertex>',`
         #include <fog_vertex>
         vec4 groundPos=vec4(transformed,1.);
         #ifdef USE_INSTANCING
           groundPos=instanceMatrix*groundPos;
         #endif
         float span=length((modelMatrix*groundPos).xz-cameraPosition.xz);
-        vHaze=smoothstep(horizon*.84,horizon+2.,span);`);
+        // In the air objects dissolve into the real foothills, not a fog-coloured disc.
+        vHaze=smoothstep(horizon*.83,horizon+1.5,span);
+        vFlight=horizon>64.&&horizon<230.?1.:0.;`);
       // Additive lights fade to black, otherwise the fog itself lights distant windows.
       if(m===materials.glow){
         s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=1.-vHaze;');
         return
       }
-      s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>',`
-        #include <fog_fragment>
+      s.fragmentShader='varying float vHaze,vFlight;\n'+s.fragmentShader.replace('#include <fog_fragment>',`
         #ifdef USE_FOG
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,vHaze);
+          if(vFlight>.5){
+            // Fine, stationary coverage at the very edge of the draw range only.
+            if(vHaze>0.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))<vHaze)discard;
+          }else{
+            #include <fog_fragment>
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,vHaze);
+          }
         #endif`)
     };
     return m
@@ -157,6 +164,14 @@ Dolina.kit = function (scene) {
   }
   function begin(){for(const b of batches.values())b.n=0}
   function add(shape,x,y,z,angle=0,size=1,sy=size,sz=size,tint=0xffffff,rx=0,rz=0) {
+    // A soft halo should never turn edge-on. Leave projected pools on the ground.
+    if(shape===glow&&api.eye&&!rx&&!rz){
+      const dx=api.eye.x-x,dy=api.eye.y-y,dz=api.eye.z-z,r=Math.hypot(dx,dz),d=Math.hypot(r,dy);
+      if(d<.085)return;
+      const f=Math.min(.14,.071*size,.14*d)/d;
+      x+=dx*f;y+=dy*f;z+=dz*f;
+      angle=Math.atan2(dx,dz);rx=-Math.atan2(dy,r)
+    }
     if(!rx&&!rz){
       const c=Math.cos(angle),s=Math.sin(angle);
       tmp.matrix.set(c*size,0,s*sz,x, 0,sy,0,y, -s*size,0,c*sz,z, 0,0,0,1)
