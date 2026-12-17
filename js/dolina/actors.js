@@ -215,6 +215,20 @@ Dolina.actors=function(K,G,L,B){
     pole('plain',0x71442b,0,-.354,0,.086,.093,.068);
     s('plain',0x382119,0,-.642,.044,.155,.139,.264)
   });
+  // The calf, knee cup and shoe overlap at the joints. The flat soles can
+  // roll off the toes without rotating the entire shin through the ground.
+  const calf=model(({pole,s})=>{
+    pole('plain',0x452a1e,0,-.153,0,.063,.084,.331);
+    pole('plain',0x71442b,0,-.036,0,.086,.093,.068);
+    s('plain',0x472d20,0,-.307,0,.135,.137,.142)
+  });
+  const shoe=model(({pole,s,b})=>{
+    s('plain',0x4b2d20,0,-.012,.037,.153,.127,.237);
+    s('plain',0x3e261c,0,-.029,.112,.156,.085,.141);
+    b('plain',0x271f1a,0,-.065,.047,.131,.026,.222);
+    b('plain',0x271f1a,0,-.065,.144,.114,.026,.054);
+    pole('plain',0x68422c,0,.018,.002,.071,.068,.025,10)
+  });
   const arm=model(({pole,s})=>{pole('plain',0xffffff,0,-.13,0,.071,.104,.281);
     s('plain',0xffffff,0,-.236,.008,.148,.135,.149);
     pole('plain',0x59402e,0,-.346,.051,.057,.075,.233,9,-.35);
@@ -334,10 +348,30 @@ Dolina.actors=function(K,G,L,B){
     rock('lit',0x9addee,0,1.621,.221,.1,.132,.038);
     for(const i of [-1,1])line('plain',0xd1d2c3,[i*.14,1.475,-.052],[i*.168,1.131,-.127],.06,.075)
   });
-  const robe=model(({pole})=>{
-    pole('plain',0x31486f,0,.492,0,.332,.187,.649,14);
-    for(const h of [.178,.22])pole('metal',0xc3cae0,0,h,0,.339,.332,.021,14)
+  // Two vents let the long coat open between the legs. The belt stays
+  // attached to the torso while the hem follows each thigh independently.
+  const robe=model(({part})=>{
+    for(const side of [-1,1]){
+      const panel=(r1,r2,h,y,m,c,rings)=>{
+        const g=new T.CylinderGeometry(r1,r2,h,10,rings,true,side<0?pi:0,pi);
+        const p=g.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const drop=K.ease(.68,.24,y+p.getY(i)),edge=1-abs(p.getX(i))/r2;
+          p.setX(i,p.getX(i)+side*(.003+.042*drop*edge**3));
+          p.setY(i,p.getY(i)+.074*drop*edge**4)
+        }
+        part(g,m,c,0,y,0)
+      };
+      panel(.19,.317,.549,.539,'plain',0x31486f,6);
+      panel(.316,.321,.021,.275,'metal',0xc3cae0,1);
+      panel(.307,.311,.012,.311,'metal',0xc3cae0,1)
+    }
   });
+  for(const {g} of robe){
+    g.userData.rest=g.attributes.position.array.slice();
+    g.attributes.position.setUsage(T.DynamicDrawUsage);
+    g.attributes.normal.setUsage(T.DynamicDrawUsage)
+  }
   const bows=Array.from({length:6},(_,frame)=>model(({line})=>{
     const draw=frame/5;
     if(draw>.06){
@@ -442,6 +476,91 @@ Dolina.actors=function(K,G,L,B){
     traceMat.opacity=.82*K.ease(.29,.45,u)*(1-K.ease(.68,.95,u));
     part(ribbon,0,0,0)
   }
+  // A leg has two 32 cm links and a hinged ankle. Work in a level frame
+  // facing the character's heading so a sword swing or a forward lean can't
+  // lift a planted boot. The two hips come from the actual torso transform.
+  const legs=new T.Object3D(),hipFrame=new T.Matrix4(),hip=new T.Vector3();
+  const panelFrames=[new T.Matrix4(),new T.Matrix4()],panelPoint=new T.Vector3();
+  function drape(){
+    for(const {g} of robe){
+      const p=g.attributes.position,r=g.userData.rest;
+      for(let j=0;j<p.count;j++){
+        const x=r[j*3],y=r[j*3+1],z=r[j*3+2],i=x<0?-1:1;
+        const bend=K.ease(.736,.367,y);
+        panelPoint.set(x-i*.101,y-.707,z).applyMatrix4(panelFrames[x<0?0:1]);
+        p.setXYZ(j,x+(panelPoint.x-x)*bend,y+(panelPoint.y-y)*bend,z+(panelPoint.z-z)*bend)
+      }
+      p.needsUpdate=true;g.computeVertexNormals()
+    }
+    put(robe,base.matrix)
+  }
+  // The calf always starts at the end of the thigh. This same chain
+  // works on foot, on a bench, on the boat and in the saddle.
+  function lowerLeg(frame,i,lower,tilt,roll){
+    put(thigh,jointWorld.multiplyMatrices(frame,joint.matrix));
+    joint.position.set(0,-.32,0).applyMatrix4(joint.matrix);
+    joint.rotation.set(lower,0,tilt,'ZXY');joint.updateMatrix();
+    put(calf,jointWorld.multiplyMatrices(frame,joint.matrix));
+    // The existing greave was authored relative to the hip.
+    joint.position.set(0,.32,0).applyMatrix4(joint.matrix);joint.updateMatrix();
+    put(greave,jointWorld.multiplyMatrices(frame,joint.matrix));
+    joint.position.set(0,-.64,0).applyMatrix4(joint.matrix);
+    joint.rotation.set(roll,.061*i,0,'YXZ');joint.updateMatrix();
+    put(shoe,jointWorld.multiplyMatrices(frame,joint.matrix))
+  }
+  function seatedLegs(sitting,robeOn){
+    for(const i of [-1,1]){
+      joint.position.set(i*(sitting?.117:.217),.707,0);
+      if(robeOn){
+        joint.rotation.set(sitting?-.91:-.57,0,sitting?0:i*.47,'YXZ');
+        joint.scale.y=.74;joint.updateMatrix();joint.scale.y=1;
+        panelFrames[i<0?0:1].copy(joint.matrix)
+      }
+      joint.rotation.set(sitting?-1.55:-.91,0,sitting?0:i*.68,'YXZ');joint.updateMatrix();
+      lowerLeg(base.matrix,i,sitting?.019:.08,sitting?0:i*.314,sitting?0:.26)
+    }
+    if(robeOn)drape()
+  }
+  function stride(a,x,y,z,f,p,stance,lunge,air,indoor,robeOn){
+    const c=cos(a.rot),s=sin(a.rot),dismount=p.dismount||0;
+    legs.position.set(x+c*dismount,y+(p.ascent||0)+air,z-s*dismount);
+    legs.rotation.y=a.rot;legs.scale.setScalar(f);legs.updateMatrix();
+    hipFrame.copy(legs.matrix).invert().multiply(base.matrix);
+    const jump=K.ease(0,.84,air),move=a.v*(1-jump)*(1-.32*stance);
+    const side=move*a.side,forward=move*a.fore;
+    // Slower steps retain double support. At speed the two shoes can
+    // briefly clear the ground together between heel strikes.
+    const running=K.ease(.66,.97,a.v)*(1-stance)*abs(a.fore);
+    for(const i of [-1,1]){
+      hip.set(i*.101,.707,0).applyMatrix4(hipFrame);
+      // One support interval per side, half a stride apart. The toe stays
+      // down through push-off and the heel leads into the next footfall.
+      const phase=i*sin(a.walk),support=i*cos(a.walk);
+      const swing=1-K.ease(-.76+.34*running,.085+.67*running,support),behind=max(0,phase*a.fore);
+      const roll=move*(behind*.39*K.ease(.23,.86,behind)-.11*max(0,-phase*a.fore))+.21*jump;
+      const toe=.171*max(0,sin(roll))+.064*max(0,-sin(roll));
+      const across=i*(.108+.12*abs(side)+.025*stance)-.156*phase*side;
+      const along=-.359*phase*forward+i*(lunge*.135+jump*.158);
+      const wx=legs.position.x+f*(c*across+s*along),wz=legs.position.z+f*(c*along-s*across);
+      const relief=indoor||air||p.ascent?0:max(-.065,min(.128,(L.ground(wx,wz)-y)/f));
+      const lift=.078*cos(roll)+toe+relief+(.063+.022*max(0,-support))*move*swing+jump*(i===1?.157:.085);
+      const dx=across-hip.x,down=max(.085,hip.y-lift),dz=along-hip.z;
+      const tilt=atan2(dx,down),reach=hypot(dx,down);
+      const axis=-atan2(dz,reach),bend=Math.acos(min(.996,hypot(reach,dz)/.64));
+      const upper=axis-bend,lower=axis+bend;
+      joint.position.copy(hip);
+      if(robeOn){
+        // Cloth rides over the raised thigh and falls back under gravity.
+        joint.rotation.set(upper*.46,0,tilt*.61,'ZXY');
+        joint.scale.y=1-.21*stance;joint.updateMatrix();
+        panelFrames[i<0?0:1].copy(hipFrame).invert().multiply(joint.matrix);
+        joint.scale.y=1
+      }
+      joint.rotation.set(upper,0,tilt,'ZXY');joint.updateMatrix();
+      lowerLeg(legs.matrix,i,lower,tilt,roll)
+    }
+    if(robeOn)drape()
+  }
   function draw(o,hero,enemy,t,dt,indoor,seat){
     const x=o.x/32,z=o.y/32,y=indoor?0:L.ground(x,z),g=G.state,type=o.type;
     const d=hypot(g.x/32-x,g.y/32-z),p=G.player;
@@ -457,9 +576,22 @@ Dolina.actors=function(K,G,L,B){
     a.rot=smooth?a.rot+delta*(1-Math.exp(-dt*24)):hero||o===partner||o.id==='jurij'?dir:a.rot+delta*min(1,dt*16);
     a.x=x;a.z=z;
     const sitting=hero&&(p.sitting||seat?.boat),stance=hero&&!G.menu?p.stance:0;
-    const backwards=hero&&p.lock&&dx*cos(g.dir)+dz*sin(g.dir)<0;
-    a.walk+=(backwards?-1:1)*min(.44,v)*(hero?2.54:3.34)*(1+stance*.35);
-    a.v+=((seat?0:min(1,v/max(.001,dt*(hero?3.3:1.02))))-a.v)*(1-Math.exp(-dt*12));
+    // Distance advances the cycle even when strafing or backing out of
+    // combat. Smooth the direction separately to keep the knee on its side.
+    if(hero){
+      if(a.fore==null){a.fore=1;a.side=0}
+      if(v>.0001&&v<1&&!seat){
+        const c=cos(a.rot),s=sin(a.rot),k=1-Math.exp(-dt*17);
+        a.fore+=((dx*s+dz*c)/v-a.fore)*k;
+        a.side+=((dx*c-dz*s)/v-a.side)*k
+      }
+    }
+    // Match the footstep intervals in the movement loop (39 px / 30 px).
+    const stepping=hero&&!sitting&&!seat;
+    if(!hero)a.walk+=min(.44,v)*3.34;
+    else if(stepping&&v<1)a.walk+=min(.44,v)*pi*32/(39-9*stance);
+    const pace=hero&&(!stepping||v>=1)?0:min(1,v/max(.001,dt*(hero?3.3:1.02)));
+    a.v+=(pace-a.v)*(1-Math.exp(-dt*12));
     const swing=sin(a.walk)*a.v,hit=enemy&&o.hit>.01;
     const troll=o.troll||type?.endsWith('Troll'),gob=o.goblin||type==='goblin',boss=type==='boss';
     const seed=o.styleSeed??0,shadeColor=dyes[seed%dyes.length];
@@ -485,12 +617,14 @@ Dolina.actors=function(K,G,L,B){
     const kick=hit?sin(pi*Math.sqrt(max(0,1-o.hit/.2))):0;
     const liftOff=hero?p.jumpHeight||0:0;
     const sway=sin(a.walk-.37)*a.v;
-    const jump=liftOff+.024*(1-cos(a.walk*2-.25))*a.v+.009*sin(2.9*t+x)+kick*.045;
+    const jump=stepping?liftOff-.003+.003*sin(2.9*t+x)
+      -(.002+(.017+.041*abs(a.fore))*sin(a.walk)**2)*a.v-.027*lunge:
+      liftOff+.024*(1-cos(a.walk*2-.25))*a.v+.009*sin(2.9*t+x)+kick*.045;
     const w=f*(troll||o.dwarf?1.4:gob?1.17:hero?.884:enemy?.91:.82+.051*(seed%5));
     if(!seat&&(!hero||!p.ascent))add(shade,x,y+.015,z,0,1.09*w,.84*w,1);
     const windBack=enemy&&o.wind>0?K.ease(0,.82,1-o.wind/o.prepare):0;
     const snap=enemy&&o.prepare&&o.attack>0?K.ease(0,.17,o.attack-(o.prepare===.64?.88:.62)):0;
-    const lean=-.22*windBack+.29*snap+(hero?.085:.045)*a.v+liftOff*.14+stance*.34+lunge*.19-.24*kick-brace-.106*guarding-.12*castLift+.2*snapCast;
+    const lean=-.22*windBack+.29*snap+(hero?.085:.045)*a.v+min(1.275,liftOff)*.14+stance*.34+lunge*.19-.24*kick-brace-.106*guarding-.12*castLift+.2*snapCast;
     // Rotate around the pelvis and shorten the leg projection as the knees bend.
     const drop=sitting?.305:.707*(1-cos(.87*stance));
     const offset=-.707*sin(lean)*w+lunge*(simple?.055:.15)+snap*.12;
@@ -548,7 +682,7 @@ Dolina.actors=function(K,G,L,B){
       if(!o.elf&&o.id!=='morana'&&seed%3===0)part(headScarf,0,0,0)
     }
     part(head,0,0,0,o===partner?.052*sin(t*6.4):0,hero?-sway*.064:0,hero?-.018*sway:0,flesh);
-    if(robeOn||hood){part(hair,0,0,0,0,0,0,hood?0x643a28:0xcdccc6);part(robeOn?sageHat:forester,0,0,0);if(robeOn&&!seat)part(robe,0,0,0);part(eyes,0,0,0)}
+    if(robeOn||hood){part(hair,0,0,0,0,0,0,hood?0x643a28:0xcdccc6);part(robeOn?sageHat:forester,0,0,0);part(eyes,0,0,0)}
     else if(hero){part(helm,0,0,0);part(neckguard,0,0,0);part(armour,0,0,0,0,0,0,G.items[g.armor]?.tint||(g.armor?0xc99978:0xffffff))}
     else{
       part(hair,0,0,0,0,0,0,o.hair||0x382925);
@@ -580,34 +714,30 @@ Dolina.actors=function(K,G,L,B){
         motion.z+=((seat?(g.ride?.climb||0):jumpRate)-motion.z)*relax;
         motion.w+=((seat?1:0)-motion.w)*relax;
         const trail=seat?.boat?.47:seat?.88+.29*air+.082*sin(K.time.value*4.49-1.6)+.13*motion.z:
-          .04+.32*motion.x+.45*stance+.18*min(1,liftOff)+.37*max(0,motion.z)+.18*lunge+(sitting?.57:0);
+          .04+(.56-.24*stance)*motion.x+.45*stance+.18*min(1,liftOff)+.37*max(0,motion.z)+.18*lunge+(sitting?.57:0);
         a.trail=(a.trail??trail)+(trail-(a.trail??trail))*(1-Math.exp(-dt*12));
         ripple=a.trail+.035*sin(K.time.value*3.6)+.043*sway
       }
       part(hero?(robeOn||hood?travelMantle:regalia):mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero&&!hood&&!robeOn?0xffffff:body);
       if(hero)part(clasps,0,0,0)
     }
+    if(stepping)stride(a,x,y,z,f,p,stance,lunge,liftOff,indoor,robeOn);
+    else if(hero)seatedLegs(sitting,robeOn);
     for(const i of [-1,1]){
-      if(sitting){
-        part(thigh,i*.117,.707,0,-1.47);
-        part(boot,i*.117,.707,.315,.019);part(greave,i*.117,.707,.315,.019)
-      }else if(seat){
-        part(thigh,i*.213,.707,0,-.91,0,i*.68);
-        part(boot,i*.491,.746,.255,.27,0,i*.25);
-        part(greave,i*.491,.746,.255,.27,0,i*.25)
-      }else if(lady){
+      if(lady){
         part(boot,i*.091,.699,.135*i*swing,.165*i*swing)
-      }else{
-        const lift=max(0,i*cos(a.walk))*a.v+liftOff*(i===1?1.19:.61);
-        const hip=(i*swing*.65-lift*.49-.051)*(1-.55*stance)-.87*stance-lean-lunge*(i===1?.26:-.18);
-        const knee=(.1+lift*.98)*(1-.55*stance)+1.74*stance+lunge*(i===1?.21:.07),shin=hip+knee;
+      }else if(!hero){
+        const lift=max(0,i*cos(a.walk))*a.v;
+        const hip=i*swing*.65-lift*.49-.051-lean,shin=hip+.1+lift*.98;
         const u=.707-.32*cos(hip)+.32*cos(shin),v=-.32*sin(hip)+.32*sin(shin);
         part(thigh,i*.101,.707,0,hip);
         part(boot,i*.101,u,v,shin);
-        if(hero)part(greave,i*.101,u,v,shin)
       }
-      const rest=-i*.57*sin(a.walk-.32)*a.v-(i===1?strike*1.27:0)+(hero&&i===1?.26:0)-stance*.42;
+      const rest=-i*.57*sin(a.walk-.32)*a.v*(hero?a.fore:1)-(i===1?strike*1.27:0)+(hero&&i===1?.26-.145*a.v:0)-stance*.42;
       const armArgs=[i*.246,1.12,0,rest,hero&&i===-1?.34:0,i*(hero?.152:.108)];
+      // Keep the carried blade clear of the ground on the backswing.
+      if(stepping&&i===1&&!work&&!guarding&&!ranged&&!action&&!p.tool)
+        armArgs[3]-=(.318*a.v+.255*stance)*K.ease(.07-.42*stance,.61-.42*stance,rest);
       if(sitting){armArgs[3]=-.61;armArgs[4]=-.08*i}
       else if(seat){armArgs[3]=-1.04;armArgs[4]=-.12*i;armArgs[5]=.084*i}
       else if(work){

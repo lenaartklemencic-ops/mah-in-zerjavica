@@ -82,7 +82,9 @@ Dolina.east=(()=>{
     const base=3.6+crest+ripple*smooth(26,13,crest)+1.62*sin(x*.117)*cos(z*.16);
     const l=max(abs(x-277)-16,abs(z-84)-7);
     const plateau=base+(4.2-base)*smooth(6,0,l);
-    const terrace=smooth(6,0,max(abs(x-331)-19.8,abs(z-23)-11.8));
+    // A small level shelf for the cottage, feathered into the approach from Trenta.
+    const ledge=smooth(4.9,0,max(abs(x-357)-5.35,abs(z-14.5)-4.21));
+    const terrace=max(ledge,smooth(6,0,max(abs(x-331)-19.8,abs(z-23)-11.8)));
     const village=plateau+(5.12-plateau)*terrace;
     const slope=h+(village-h)*a;
     if(castle)return castleHill(x,z,slope);
@@ -130,7 +132,7 @@ Dolina.east=(()=>{
     [[247,40],[242,40],[240,49],[244,59],[248,59],[254,61]],
     [[267,84],[263,83],[258,85]],[[268,84],[266,89],[269,92],[277,94],[286,92],[288,89],[293,86],[291,83]],
     [[305,33],[315,27],[320,27],[326,28]],[[315,27],[317,21],[323,17],[332,18],[343,18],[347,23],[347,28],[344,30],[338,28]],
-    [[343,18],[350,20],[358,25],[369,28]],[[317,21],[313,18],[307,17],[298,20],[290,26]],
+    [[343,18],[350,20],[358,25],[369,28]],[[350,20],[353,20.2],[356.6,18.9],[357,16.9]],[[317,21],[313,18],[307,17],[298,20],[290,26]],
     [[350,58],[352,58],[356,58],[362,62],[365,71],[367,74],[371,88]],
     [[355,41],[365,46],[380,44],[387,37],[394,19]],
     [[410,62,25.7],[416,65,21.5],[422,63,21.4],[428,59,25],[426,51,26.8]],
@@ -139,7 +141,7 @@ Dolina.east=(()=>{
   );
   const districts=['Lončarska četrt','Knežji breg','Trg tkalcev','Kovaška četrt'];
   const villages=[[277,82,'Podorlica'],[125,194,'Lipovec'],[203,247,'Brinov Dol'],[404,141,'Jesenik'],[232,141,'Višnje'],[26,224,'Dobrava']];
-  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[353,12,'Ledena krajina'],[331,11.8,'Trenta'],[426,48,'Orlov rob'],[248,53,'Ledena žila'],[356,52,'Pojoča jama'],[456,57,'Ognjeno brezno'],[181,171,'Pri oglarjih'],[184,214,'Čebelji laz'],[415,52,'Volčje sedlo'],[389,69,'Srebrno gorovje'],...villages];
+  const regions=[[408,215,'Zvezdograd'],[304,145,'Blejsko jezero'],[300,58,'Orlov vrh'],[383,11,'Ledena krajina'],[331,11.8,'Trenta'],[426,48,'Orlov rob'],[248,53,'Ledena žila'],[356,52,'Pojoča jama'],[456,57,'Ognjeno brezno'],[181,171,'Pri oglarjih'],[184,214,'Čebelji laz'],[415,52,'Volčje sedlo'],[389,69,'Srebrno gorovje'],...villages];
   const buildings=[],people=[],gates=[],stalls=[],pins=[];
   const home=(x,z,i,w,name,kind='house')=>buildings.push({x,z,i,w,name,kind});
   // A walk along the walls, crosstown roads through the square, then lanes
@@ -269,6 +271,7 @@ Dolina.east=(()=>{
   }
   function name(x,z){
     if(city(x,z)<0)return 'Zvezdograd · '+districts[(x>408?1:0)+(z>214?2:0)];
+    if(abs(x-357)<6&&abs(z-14.5)<5)return 'Trenta 80A';
     if(abs(x-331)<20&&abs(z-24)<13)return 'Trenta';
     if(abs(x-426)<7&&abs(z-51)<7)return 'Orlov rob';
     if(abs(x-415)<11&&abs(z-52)<10)return 'Volčje sedlo';
@@ -282,7 +285,7 @@ Dolina.east=(()=>{
     if(shore(x,z)<5)return island(x,z)<1.07?'Blejski otok':'Blejsko jezero'
   }
   function clear(x,z){
-    return (abs(x-238)<2.6&&z>88&&z<104)||(abs(x-331)<21&&abs(z-25)<13)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||(abs(x-316)<10&&abs(z-109)<7)||(x>293&&x<343&&z>=114&&z<=121)||hypot(x-28,z-99)<10||
+    return (abs(x-357)<5.4&&abs(z-14.5)<4.4)||(abs(x-238)<2.6&&z>88&&z<104)||(abs(x-331)<21&&abs(z-25)<13)||pool(x,z)<1.9||city(x,z)<2||island(x,z)<1.1||(abs(x-316)<10&&abs(z-109)<7)||(x>293&&x<343&&z>=114&&z<=121)||hypot(x-28,z-99)<10||
       villages.some(([a,b])=>abs(a-x)<9&&abs(b+2-z)<8)
   }
   function caches(G){

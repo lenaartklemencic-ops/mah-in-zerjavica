@@ -51,7 +51,7 @@ try{
   assert.deepEqual(tiers.frames.map(f=>f.quality),['Visoko','Visoko','Uravnoteženo','Native','Varčno']);
   assert.deepEqual(tiers.frames[3].size,await p.evaluate(()=>{const stage=document.getElementById('stage');return [stage.clientWidth,stage.clientHeight].map(x=>Math.round(x*devicePixelRatio))}));
   assert(tiers.frames.every(f=>f.triangles>100));
-  assert(tiers.frames.slice(1).every(f=>f.shafts>0&&f.shafts<=128),'real canopy light on each renderer tier');
+  assert(tiers.frames.every(f=>[0,10,14,20].includes(f.shaftSamples)),'canopy light follows view and tier budget');
   console.log('PASS quality changes, optional HDR and water reflections');
   await p.click('#panelClose');
   await p.click('#continueBtn');
@@ -108,7 +108,7 @@ try{
     check(document.querySelector('#inventory [data-item="mushroom"]').textContent.includes('+35')&&
       !document.querySelector('#inventory [data-item="sword"]'),'food card and filter');
     filter('Vse');tap('i');
-    s.hp=65;tap('1');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
+    s.hp=65;tap('2');check(s.hp===100&&!s.inventory.mushroom,'quick food');s.inventory.mushroom=1;
     for(const k of ['f','mouse']){
       const hp=enemy.hp;
       if(k==='mouse'){point('pointerdown');point('pointerup')}else tap(k);
@@ -125,10 +125,11 @@ try{
     const ore={x:x+28,y:y-27,id:'qaOre',type:'rock',hp:4,max:4};
     test.indexResource(tree);test.indexResource(ore);nearest();
     tap('e');tick(22);check(!p.action&&ore.hp===4&&tree.hp===4&&g.target?.kind!=='resource','no work without a tool');
-    tap('4');tap('4');check(!p.tool&&s.weapon==='sword','toggle off pickaxe');
-    tap('4');tap('6');check(!p.tool&&s.weapon==='sword','weapon shortcut');
-    tap('5');check(g.target?.o===tree&&g.travelChoices===1,'axe filters ore');
-    tap('4');check(g.target?.o===ore,'pick filters trees');
+    tap('5');tap('5');check(!p.tool&&s.weapon==='sword','toggle off pickaxe');
+    tap('5');tap('1');check(!p.tool&&s.weapon==='sword','weapon shortcut');
+    s.inventory.yewBow=1;s.weapon='yewBow';tap('1');check(s.weapon==='sword','switch from bow to sword');delete s.inventory.yewBow;
+    tap('6');check(g.target?.o===tree&&g.travelChoices===1,'axe filters ore');
+    tap('5');check(g.target?.o===ore,'pick filters trees');
     key('e',true);tick(13);nearest();
     check(p.action?.o===ore&&p.action.type==='mine','locked work');
     const beforeHit=enemy.hp;
@@ -138,7 +139,7 @@ try{
     key('e',false);tap('e');tick(43);
     check(enemy.hp===beforeHit-1&&ore.hp===4&&tree.hp===4,'fight has priority over work');
     enemy.x=x+155;s.dir=dir;nearest();tick(75);check(!p.action&&ore.hp===4,'work does not resume');
-    tap('5');key('e',true);tick(13);check(p.action?.o===tree&&s.dir===dir,'fresh chop, steady camera');
+    tap('6');key('e',true);tick(13);check(p.action?.o===tree&&s.dir===dir,'fresh chop, steady camera');
     Object.assign(enemy,threatPos);tap('f');tick(43);key('e',false);
     check(!p.action&&enemy.hp===beforeHit-2&&tree.hp===4,'attack interrupts chopping');
     Object.assign(enemy,{x:tree.x,y:tree.y-56,speed:45,attack:10});
@@ -162,7 +163,7 @@ try{
     tap(' ');tick(70);key('w',false);check(s.y<51.6*32&&!test.solidAt(s.x,s.y),'vault');
     Object.assign(s,{x:17*32,y:59*32,dir:-Math.PI/2});view.centre();
     Object.assign(enemy,{x:s.x,y:s.y-90,hp:100});
-    s.weapon='starWand';tap('2');tap('2');draw();check(p.bolts.length===1&&s.mana===80,'magic cooldown and mana');
+    s.weapon='starWand';tap('3');tap('3');draw();check(p.bolts.length===1&&s.mana===80,'magic cooldown and mana');
     tick(17);enemy.x+=29;draw();tick(33);check(enemy.hp===89,'magic tracks a moving foe');enemy.x-=29;
     tap('f');tick(60);check(enemy.hp===85,'wand damage');
     s.weapon='yewBow';s.dir=.07;tap('f');tick(8);
@@ -323,7 +324,7 @@ try{
     }
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
-    ok(G.portals.length===48+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
+    ok(G.portals.length===49+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
     const east=Dolina.east,city=G.npcs.filter(n=>east.city(n.homeX/32,n.homeY/32)<0);
     ok(city.length>=44&&city.filter(n=>n.market&&t.shops[n.id]).length>=9,'city markets');
     ok(east.outline.every(([x,z])=>Math.abs(east.shore(x,z))<.0001),'Bled map and terrain');
@@ -396,6 +397,13 @@ try{
       use(portal);ok(S().scene===portal.id,'enter '+portal.id);
       if(!portal.home||portal.id==='dom1'||portal.id==='east1')draw();
       const outside=[S().returnX,S().returnY];
+      if(portal.id==='trenta80a'){
+        draw();warp(14.4*32,11.86*32);ok(G.target?.kind==='loft','Trenta ladder');
+        t.interact();draw();ok(S().scene==='trentaLoft','Trenta upstairs');
+        warp(18.25*32,11.7*32);ok(G.target?.kind==='bed','Trenta loft bed');
+        S().hp=41;S().mana=14;t.interact();ok(S().hp===S().maxHp&&S().mana===100,'sleep upstairs');
+        warp(480,530);t.interact();ok(S().scene===portal.id,'Trenta downstairs')
+      }
       if(portal.id==='riverMill'){
         for(const [x,z] of [[11.45,7.68],[12.22,11.06],[15,7.88],[19.22,8.52],[7,10]])ok(t.solidAt(x*32,z*32),'mill furnishings');
         ok(!t.solidAt(15*32,15*32),'mill floor')
@@ -414,7 +422,7 @@ try{
         ok(S().scene===portal.cellar,'stairs '+portal.id)
       }
       const room=G.lore.room(),maze=portal.id==='shadowMaze';
-      const goal=room?.goal||{x:615,y:300};
+      const goal=room?.goal||{x:615,y:portal.id==='trenta80a'?317:300};
       const exit=room?.start||{x:480,y:523};
       if(room?.mode){
         mazesChecked++;

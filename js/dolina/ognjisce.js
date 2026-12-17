@@ -120,6 +120,7 @@ Dolina.ognjisce=function(G,ops){
     return {weapon,armor:armor||null,shield}
   }
   function kits(){
+    toolHud();
     const a=s(),box=$('kits'),as=role(items[a.weapon]);
     box.innerHTML='<header><b>Oprave</b><span>'+slots()+' / '+cap+' mest</span></header><div>'+
       Object.entries(jobs).map(([id,label])=>{
@@ -149,7 +150,17 @@ Dolina.ognjisce=function(G,ops){
       refresh();save()
     };$('itemDetail').prepend(b)
   }
+  function drawSword(){
+    if(!ops.control()||s().ride)return;
+    const a=s(),current=items[a.weapon];
+    // Keep an explicitly equipped sword. From bow or staff, honour the warrior preset.
+    const blade=ready(a.weapon)&&current.weapon&&role(current)==='war'?a.weapon:match('war').weapon||'sword';
+    ops.stop();p().tool=null;a.weapon=blade;
+    toolHud();GameAudio.play('ui');ops.nearest();refresh();save();notify(items[blade].name)
+  }
+  $('quickSword').onclick=drawSword;
   function toolHud(){
+    $('quickSword').setAttribute('aria-pressed',String(!p().tool&&!!items[s().weapon]?.weapon&&role(items[s().weapon])==='war'));
     for(const [id,k] of [['quickPick','rock'],['quickAxe','tree']])$(id).setAttribute('aria-pressed',p().tool===k)
   }
   function tool(kind){
@@ -157,7 +168,7 @@ Dolina.ognjisce=function(G,ops){
     const next=p().tool===kind?null:kind,en=Dolina.i18n.en;
     if(next&&(ops.threat()||p().attack)){notify('Najprej končaj boj.');return}
     ops.stop();p().tool=next;p().lock=null;toolHud();GameAudio.play('ui');
-    notify(next?(next==='rock'?'Kramp':'Sekira')+(en?' · Hold ':' · Drži ')+key('e')+'    '+key('6')+(en?' · Weapon':' · Orožje'):items[s().weapon]?.name||'Meč');
+    notify(next?(next==='rock'?'Kramp':'Sekira')+(en?' · Hold ':' · Drži ')+key('e')+'    '+key('1')+(en?' · Sword':' · Meč'):items[s().weapon]?.name||'Meč');
     ops.nearest()
   }
   $('quickPick').onclick=()=>tool('rock');$('quickAxe').onclick=()=>tool('tree');
@@ -245,7 +256,7 @@ Dolina.ognjisce=function(G,ops){
     const picked=h.plot===o.id,ready=Object.entries(cost).every(([k,n])=>free(k)>=n);
     panel(o.name,'<p>'+(picked?'Na tej jasi lahko zgradiš svojo kočo.':'Obišči vse tri jase ali izberi to. Dokler ne zgradiš koče, lahko izbiro spremeniš.')+'</p>'+
       '<div class="hut-cost"><span>Les <b>'+free('wood')+' / 12</b></span><span>Ruda <b>'+free('ore')+' / 4</b></span></div>'+
-      '<p>S tipko '+key('4')+' izberi kramp ali s '+key('5')+' sekiro. Ob skali ali drevesu drži '+key('e')+'. Sestavine za oddajo nalog so prihranjene.</p>'+
+      '<p>S tipko '+key('5')+' izberi kramp ali s '+key('6')+' sekiro. Ob skali ali drevesu drži '+key('e')+'. Sestavine za oddajo nalog so prihranjene.</p>'+
       (picked?button('build','Zgradi kočo',!ready)+button('reset','Opusti parcelo'):button('pick','Izberi parcelo')),act=>{
       if(h.built)return;
       if(act==='pick'&&!h.plot){h.plot=o.id;a.track=o.id;refresh();save();plot(o);return}
@@ -403,6 +414,6 @@ Dolina.ognjisce=function(G,ops){
     Object.values(beasts).sort((a,b)=>a[1]-b[1]).map(([name,l,hp])=>'<div><b>'+l+'</b><span>'+name+'</span><small>'+hp+' življenja</small></div>').join('')+
     '<p>Močnejša oprema se odklene na 4., 8., 12. in 15. ravni. Troli in poglavarji vedno pustijo kos opreme. Nove oprave lahko izdelaš tudi sam.</p></section>');
   return {damage,strike,difficulty,tune,forgeDrop,recipes,kits,discard,grant,space,free,reserve,slots,
-    tool,disarm,category,list,pickup,reset,update,home,lots,own,room,inside,places,dogStory,eligible,plotLabel,plotJournal,
+    drawSword,tool,disarm,category,list,pickup,reset,update,home,lots,own,room,inside,places,dogStory,eligible,plotLabel,plotJournal,
     get dog(){return dog},use,sleep,roomTarget,stand,get open(){return dialog.open},close}
 };

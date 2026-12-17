@@ -20,7 +20,7 @@ Dolina.start=function(G){
   const sun=new V(),projected=new V(),forward=new V(),look=new V();
   // One moving key light and one shadow atlas. Both celestial bodies keep their
   // own position through twilight, when direct illumination is weakest.
-  const skyLight={beams:optics.beams,solar:new V(),lunar:new V(),key:sun,heat:0,clear:1,energy:1,day:1};
+  const skyLight={solar:new V(),lunar:new V(),key:sun,heat:0,clear:1,energy:1,day:1};
   scene.add(light,light.target,hemi,fire);
   for(const l of [light,hemi,fire])l.layers.enable(1);
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -700,10 +700,10 @@ Dolina.start=function(G){
     Object.assign(skyLight,{heat,clear,energy:direct,day});
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
     light.color.set(0x9bbfff).lerp(color(0xfffaf0).lerp(color(0xff8848),heat),handoff);
-    light.intensity=(1.03+day*3.13+.66*heat*day)*direct*(1-cloud*.89);
+    light.intensity=(.95+day*2.7+.26*heat*day)*direct*(1-cloud*.89);
     hemi.color.set(0x668ac5).lerp(color(0xdce9ff).lerp(color(0xffb486),heat),day);
     hemi.groundColor.set(0x44567e).lerp(color(0xb49571).lerp(color(0xca784d),heat),day);
-    hemi.intensity=.78+day*.87+cloud*.35;
+    hemi.intensity=.73+day*.71+cloud*.31;
     if(indoor){
       hemi.groundColor.set(0xb49571);light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
       hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
@@ -712,13 +712,20 @@ Dolina.start=function(G){
     const range=boat?98:ride||vista?flightRange():viewRange;
     horizon=range;K.horizon.value=indoor?500:range;
     // Clear foreground at all times. Only fade into the sky as the render range ends.
-    scene.fog.near=indoor?(maze?13:19):ride||vista||boat?range*(1.55-.45*cloud):range*(.81-.15*cloud);
-    scene.fog.far=indoor?(maze?35:48):ride||vista||boat?range*2.35:range+2;
+    scene.fog.near=indoor?(maze?13:19):96;
+    scene.fog.far=indoor?(maze?35:48):190;
     if(indoor)scene.fog.color.set(maze?0x131e25:0x493120);
     airTint.lerp(scene.fog.color,fade);scene.fog.color.copy(airTint);
     scene.background=indoor?color(maze?0x0d141a:0x2e2119):scene.fog.color;
     land.update(camera,skyLight,day,cloud,indoor,range);
-    const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
+    let nearestFire=null,fireDist=8;
+    if(!indoor&&!ride)for(const loc of buildings.fires){
+      const d=hypot(loc[0]-x,loc[2]-z,loc[1]-y);
+      if(d<fireDist){fireDist=d;nearestFire=loc}
+    }
+    // A slow swell punctuated by small, non-periodic licks on wood and skin.
+    const flameTime=K.time.value;
+    const flicker=reduce?0:.092*sin(flameTime*6.28+.84*sin(flameTime*3.37))+.058*sin(flameTime*14.27)+.031*sin(flameTime*23.4);
     if(!menu&&!G.map&&!bagOpen()){
       if(rainMix>.11&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38+(1-rainMix)*.58}
       if(!ride&&clock>crackleAt&&(nearestFire||indoor&&!maze)){
@@ -731,10 +738,13 @@ Dolina.start=function(G){
     else if(ride?.phase==='mount'){fire.position.set(x,y+1.66,z);fire.intensity=7*(1-ease(.78,2.12,ride.t))}
     else if(ride)fire.intensity=0;
     else if(nearestFire){
-      fire.position.set(nearestFire[0],nearestFire[1]+.88,nearestFire[2]);fire.intensity=7.94+2.25*cloud+1.2*cos(clock*15)
+      fire.position.set(nearestFire[0]+flicker*.31,nearestFire[1]+.9+flicker*.58,nearestFire[2]);
+      fire.color.setRGB(1,.27+.31*flicker,.034+.11*flicker);
+      fire.intensity=(7.14+1.87*cloud)*(1+flicker)*(1-ease(6.7,8,fireDist))
     }else if(indoor&&!maze){
       const {fireX,fireZ}=G.lore.plan();
-      fire.position.set(fireX,1.35,fireZ+1.03);fire.intensity=10.6+cos(clock*9)*.86
+      fire.position.set(fireX,1.35+flicker*.48,fireZ+1.03);
+      fire.intensity=g.scene==='trentaLoft'?3.4:9.55*(1+flicker)
     }else if(indoor||day<.72){
       fire.position.set(x+.38,y+1.46,z+.5);
       fire.intensity=indoor?4.8:1.55*(1-ease(.07,.72,day))
@@ -800,7 +810,9 @@ Dolina.start=function(G){
         }
       }
     }else{
-      scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position,occluded,rooms);
+      if(g.scene==='trenta80a'){
+        if(!menu)diamond(14.4,1.74,11.38,Dolina.i18n.en?'↑  Bedrooms':'↑  Spalnice')
+      }else if(g.scene!=='trentaLoft')scenery.room(g.scene,rooms.goal,clock,actor,dt,camera.position,occluded,rooms);
       if(!menu&&maze&&G.lore.room().mode&&G.lore.room().mode!=='lava'){
         const zone=G.lore.room();
         for(const [i,[a,b]] of zone.pads.entries())if(zone.mode==='flame'?!(g.braziers&1<<i):zone.order[(g.scene==='iceBell'?g.iceTune:g.chimes)||0]===i)diamond(a,2.28,b)
@@ -809,6 +821,7 @@ Dolina.start=function(G){
       if(!menu&&(g.scene==='kresnikInn'||G.lore.known(g.scene)?.inn))for(const o of G.lore.inn)diamond(o.x/32,1.67,o.y/32,o.id==='cards'?'Remi':'Pult');
       const king=g.scene==='matjazCave',home=G.lore.known(g.scene)?.home,own=g.scene==='hearthHome';
       if(!maze&&!own&&!menu&&G.lore.plan().bed){
+        if(g.scene==='trentaLoft')for(const [a,b] of [[18.25,9.68],[18.76,14.98]])if(hypot(a-x,b-z)<4.3)caption(a,1.21,b,'Postelja','#ffe6ab',14);
         const bed=G.lore.plan().bed;
         if(hypot(bed.x-g.x,bed.y-g.y)<156)caption(bed.x/32,1.21,bed.y/32,'Postelja','#ffe6ab',14)
       }
@@ -817,8 +830,8 @@ Dolina.start=function(G){
         if(!menu&&!G.player.sitting)for(const o of G.adventure.inside)if(hypot(o.x-g.x,o.y-g.y)<245)
           diamond(o.x/32,1.38,o.y/32,o.name)
       }
-      if(!own&&!menu&&!kingScene&&(!maze||clock-mazeEntry<3.1||hypot(rooms.goal.x/32-x,rooms.goal.y/32-z)<3)&&(!g.chests[g.scene]||king||home))diamond(rooms.goal.x/32,king?2.12:1.12,rooms.goal.y/32,king?'Kralj Matjaž':home?'Ognjišče':'Skrinja');
-      if(!kingScene&&hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65&&(!maze||clock-mazeEntry<3.1||hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)<3))caption(rooms.exit.x/32,.45,rooms.exit.y/32,'Izhod')
+      if(!own&&!menu&&!kingScene&&g.scene!=='trentaLoft'&&(!maze||clock-mazeEntry<3.1||hypot(rooms.goal.x/32-x,rooms.goal.y/32-z)<3)&&(!g.chests[g.scene]||king||home))diamond(rooms.goal.x/32,king?2.12:1.12,rooms.goal.y/32,king?'Kralj Matjaž':home?'Ognjišče':'Skrinja');
+      if(!kingScene&&hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)>1.65&&(!maze||clock-mazeEntry<3.1||hypot(rooms.exit.x/32-x,rooms.exit.y/32-z)<3))caption(rooms.exit.x/32,.45,rooms.exit.y/32,g.scene==='trentaLoft'?(Dolina.i18n.en?'Downstairs':'V pritličje'):'Izhod')
     }
     const deck=!indoor&&ferry(boat,see,clock);
     if(boat)actor(g,true,false,clock,dt,false,deck);
@@ -892,7 +905,7 @@ Dolina.start=function(G){
       $('life').style.width=sat(g.hp/g.maxHp)*100+'%';$('growth').style.width=sat((g.xp-45*(g.level-1)**2)/(45*(2*g.level-1)))*100+'%'
     }
   }
-  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='native'?'Native':choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,aa:optics.samples()?'MSAA '+optics.samples()+'x + FXAA':'FXAA',clearUntil:Math.round(scene.fog.near),hdr:optics.active(),shafts:indoor?0:optics.beams.count,reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
+  function stats(){return {orbit:orbit*180/pi,pitch:Math.round(smoothPitch*180/pi*10)/10,quality:choice==='native'?'Native':choice==='fullhd'?'Full HD':names[quality],size:[canvas.width,canvas.height],frame,aa:optics.samples()?'MSAA '+optics.samples()+'x + FXAA':'FXAA',clearUntil:Math.round(scene.fog.near),hdr:optics.active(),shaftSamples:optics.steps(),reflections:land.reflecting(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory}}
   function dispose(){if(disposed)return;disposed=true;display.remove();ac.abort();land.releaseWater();optics.dispose();K.dispose();renderer.dispose();delete window.mahGraphics}
   window.mahGraphics={stats};
   return {settings,centre,face,draw,reset,stats,ground:land.ground,orbit:()=>orbit,road:land.road,footprints:buildings.footprints,yaw:()=>angle,impact,wall:buildings.wall,cliff:(x,z,u,v)=>(land.height(u,v)-land.height(x,z))>2.42*hypot(u-x,v-z),bagOpen,toggleBag,dispose}

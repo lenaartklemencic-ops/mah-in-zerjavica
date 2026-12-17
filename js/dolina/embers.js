@@ -140,7 +140,7 @@ Dolina.embers=function(G,ops){
     if(q===1)return L('Sledi rdečim zastavam','Follow the red banners');
     if(q===2)return L('Sledi modrim zastavam','Follow the blue banners');
     if(q===5)return e+L('  Izberi kruh ali boj','  Choose bread or combat');
-    if(q===14&&bag.ore<5||q===21&&bag.wood<3)return key(q===14?'4':'5')+(q===14?L('  Kramp','  Pickaxe'):L('  Sekira','  Axe'))+L('   ·   Drži ','   ·   Hold ')+e;
+    if(q===14&&bag.ore<5||q===21&&bag.wood<3)return key(q===14?'5':'6')+(q===14?L('  Kramp','  Pickaxe'):L('  Sekira','  Axe'))+L('   ·   Drži ','   ·   Hold ')+e;
     if(q===14)return key('f')+L('  Napad    ·    ','  Attack    ·    ')+e+L('  Poberi','  Collect');
     if(q===10||q===21)return e+L('  Naberi','  Gather');
     if(q===11)return e+L('  Vstopi v jamo','  Enter cave');

@@ -17,7 +17,7 @@ Dolina.atlas=function(G,canvas){
         labels.some(([l,t,r,b])=>x+w>l&&x-w<r&&y+8>t&&y-n<b))return;
       reserve(x,y-n*.35,w,n*.72)
     }
-    p.strokeStyle='#e7c78fe6';p.lineWidth=4;p.strokeText(s,x,y);p.fillStyle='#422216';p.fillText(s,x,y)
+    p.strokeStyle='#e7c78fe6';p.lineWidth=4;p.strokeText(s,x,y);p.fillStyle='#422216';p.fillText(s,x,y);return true
   }
   function dab(p,x,y,r,a,b){
     const g=p.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);p.fillStyle=g;p.fillRect(x-r,y-r,2*r,2*r)
@@ -194,6 +194,187 @@ Dolina.atlas=function(G,canvas){
     trail(p,points,true);p.restore()
   };
   function reserve(x,y,w,h){labels.push([x-w,y-h,x+w,y+h])}
+  // A single set of ink stamps for the key and the map. Silhouettes remain
+  // distinct at a small size, without relying on glyphs in the player's font.
+  const L=(sl,en)=>Dolina.i18n.en?en:sl;
+  const symbols={
+    start:[L('Nova naloga','New quest'),'#6730a2','M0 -15L6 -6L0 5L-6 -6Z'],
+    step:[L('V teku','In progress'),'#884112','M-3 -13H3L2 4H-2ZM-3 7H3V13H-3Z'],
+    inn:[L('Krčma','Inn'),'#833923','M-13 -8H6V-6H13V6L7 9H6V13H-13ZM6 -2V5L9 3V-2ZM-12 -14H4V-10H-12Z'],
+    shop:[L('Trgovina','Shop'),'#235858','M-12 -6H-7V-11Q0 -20 7 -11V-6H12L14 12H-14ZM-4 -6H4V-10Q0 -15 -4 -10Z'],
+    cave:[L('Jama','Cave'),'#45303b','M-16 11L-12 -4L-4 -13L6 -11L13 -4L16 11H9L7 1L2 -4L-4 -3L-8 3L-9 11Z'],
+    mill:[L('Mlin','Mill'),'#754021','M-13 -6L-8 -14L1 -3L7 -14L14 -8L3 1L14 7L8 14L-1 3L-7 14L-14 8L-3 -1Z'],
+    boat:[L('Pletna','Boat'),'#225977','M-16 3H16L10 11H-10ZM-12 -1L-2 -15V-1ZM2 -13L12 -1H2Z'],
+    view:[L('Razgled','Lookout'),'#31543a','M-18 10L-5 -13L3 0L8 -8L18 10ZM-10 2L-5 -6L0 2L-5 0Z'],
+    castle:[L('Grad','Castle'),'#654034','M-14 -12H-8V-7H-3V-12H3V-7H8V-12H14V-3L11 0V12H4V6Q0 0 -4 6V12H-11V0L-14 -3Z'],
+    home:[L('Dom','House'),'#40602f','M-16 0L0 -14L16 0H11V12H3V2H-3V12H-11V0Z'],
+    find:[L('Zaklad','Treasure'),'#885314','M0 -16L5 -5L15 0L5 5L0 16L-5 5L-15 0L-5 -5Z']
+  };
+  const art={};
+  function stampPin(p,x,y,kind,num,done){
+    const [,ink,path]=symbols[kind],quest=kind==='start';
+    p.save();p.translate(x,y);p.lineJoin='round';p.beginPath();
+    if(kind==='shop'||kind==='find')p.scale(.8,.8);
+    if(quest){
+      p.moveTo(-26,-20);p.lineTo(26,-20);p.lineTo(0,25);p.closePath()
+    }else if(kind==='step'){
+      p.moveTo(0,-26);p.lineTo(24,0);p.lineTo(0,26);p.lineTo(-24,0);p.closePath()
+    }else p.arc(0,0,21,0,2*PI);
+    p.lineWidth=7;p.strokeStyle='#553326';p.stroke();
+    p.fillStyle=done?'#49624b':ink;p.fill();p.lineWidth=3;p.strokeStyle='#ffdfa3';p.stroke();
+    if(quest){
+      p.fillStyle='#b687ed';p.beginPath();
+      p.moveTo(-21,-17);p.lineTo(21,-17);p.lineTo(0,-8);p.fill()
+    }
+    p.fillStyle='#fff4cc';
+    if(num){
+      p.textAlign='center';p.font='bold 27px Georgia, serif';p.fillText(done?'✓':num,0,quest?4:9)
+    }else p.fill(art[kind]??=new Path2D(path),'evenodd');
+    p.restore()
+  }
+  let keyReady=false,tip;
+  const hits=[];
+  function mapKey(cave){
+    hits.length=0;if(tip)tip.hidden=true;
+    const bar=canvas.parentElement?.querySelector('.map-legend');
+    if(!bar)return;
+    bar.style.display=cave?'none':'flex';
+    if(cave||keyReady)return;
+    keyReady=true;bar.style.columnGap='clamp(7px,1vw,17px)';
+    const instruction=document.createElement('span');
+    instruction.id='sealKey';instruction.textContent=L('Klikni oznako za pot','Select a marker to track');
+    bar.replaceChildren(instruction);
+    for(const [kind,[name]] of Object.entries(symbols)){
+      const tag=document.createElement('span'),icon=document.createElement('canvas');
+      tag.style.cssText='display:inline-flex;align-items:center;gap:3px;white-space:nowrap';
+      icon.width=icon.height=64;icon.style.cssText='width:21px;height:21px;max-height:none;display:inline;filter:none;background:transparent!important;box-shadow:none!important;border:none!important;image-rendering:auto';
+      stampPin(icon.getContext('2d'),32,32,kind);
+      tag.append(icon,name);bar.append(tag)
+    }
+    tip=document.createElement('div');tip.hidden=true;
+    tip.style.cssText='position:absolute;pointer-events:none;z-index:3;max-width:min(300px,70%);padding:8px 13px;color:#ffe7b3;background:#302117f7;border:1px solid #e1ae65;box-shadow:0 3px 9px #25180777;font:600 16px/1.3 Georgia,serif;text-align:center';
+    canvas.parentElement.append(tip)
+  }
+  function pick(ev){
+    if(!G.map||!hits.length)return;
+    // The canvas uses object-fit:contain. Exclude both letterboxing and border.
+    const rect=canvas.getBoundingClientRect();
+    const scale=Math.min((canvas.clientWidth||rect.width)/W,(canvas.clientHeight||rect.height)/H);
+    if(!scale)return;
+    const x=(ev.clientX-rect.left-rect.width*.5)/scale+W*.5;
+    const y=(ev.clientY-rect.top-rect.height*.5)/scale+H*.5;
+    let best,d=Math.max(29,(ev.pointerType==='touch'?18:11)/scale);
+    for(const h of hits){
+      const dist=Math.hypot(x-h.x,y-h.y);
+      if(dist<d){best=h;d=dist}
+    }
+    return best
+  }
+  canvas.addEventListener?.('pointerleave',()=>{if(tip)tip.hidden=true});
+  canvas.addEventListener?.('pointermove',ev=>{
+    if(!tip)return;
+    const h=pick(ev);
+    if(!h){tip.hidden=true;return}
+    const parent=canvas.parentElement,box=parent.getBoundingClientRect();
+    if(tip.textContent!==h.label)tip.textContent=h.label;
+    tip.hidden=false;
+    const tx=ev.clientX-box.left,ty=ev.clientY-box.top;
+    tip.style.left=Math.max(5,Math.min(parent.clientWidth-tip.offsetWidth-5,tx-tip.offsetWidth/2))+'px';
+    tip.style.top=(ty<tip.offsetHeight+32?ty+26:ty-tip.offsetHeight-25)+parent.scrollTop+'px'
+  });
+  function mapPoints(s,r,points,towns){
+    const {known,starter,steps}=G.lore,queue=[],pins=[],seen=new Set(),goal=r.q.id;
+    const gx=r.u*6,gy=r.v*6,ax=Math.min(W-74,Math.max(74,Math.round(gx))),ay=Math.round(gy+(gy<140?75:-75));
+    const active={x:ax,y:ay,label:Dolina.i18n.t(r.q.label),track:null};
+    if(s.track)active.label+=' · '+L('Prekliči sledenje','Stop tracking');
+    hits.push(active,{...active,x:gx,y:gy});
+    const add=(o,kind,track=o?.id,name=o?.name,num,done=false)=>{
+      if(!o||seen.has(o.id)||!Number.isFinite(o.x+o.y))return;
+      seen.add(o.id);
+      if(o.id===goal)return;
+      const label=symbols[kind][0]+' · '+Dolina.i18n.t(name);
+      const priority=num?0:kind==='start'||kind==='step'?1:kind==='home'?2:kind==='find'?4:3;
+      queue.push({x:o.x*6/G.T,y:o.y*6/G.T,kind,track,label,num,done,priority,
+        cottage:/trenta\s*80a/i.test(o.name)})
+    };
+    // Use the journal's live step and availability rules, including the ribbon
+    // prerequisite for Miroslava. Keep the six numbered stories distinguishable.
+    const main=starter?.('mira');
+    if(main)add(known('mira'),'start',null,main.name);
+    for(const q of steps||[]){
+      const stage=s.tales[q.id]||0,leg=q.path[stage],i=Dolina.places.settings.findIndex(v=>v[0]===q.id);
+      if(!leg){
+        if(i>=0)add(known(q.path[0][0]),'step',null,q.name,i+1,true);
+        continue
+      }
+      const o=known(leg[0]);
+      if(!o||o.secret&&!s.chests[o.id]||!stage&&starter?.(o.id)?.id!==q.id)continue;
+      add(o,stage?'step':'start',q.id,q.name+(o.name&&o.name!==q.name?' · '+o.name:''),i>=0?i+1:null)
+    }
+    for(const o of G.portals){
+      if(o.secret&&!s.chests[o.id])continue;
+      if(/trenta\s*80a/i.test(o.name))add(o,'home');
+      else if(G.lore.mazes[o.id])add(o,'cave');
+      else if(o.inn||o.id==='kresnikInn')add(o,'inn');
+      else if(o.mill||o.id==='riverMill')add(o,'mill')
+    }
+    for(const o of G.npcs)if(o.merchant||o.market||['neza','rok','brina','usnjar','ajda'].includes(o.id))add(o,'shop');
+    for(const o of G.adventure.lots)if(G.adventure.eligible(o))add(o,'home',o.id,G.adventure.own(o)?L('Moj dom','My home'):o.name);
+    for(const o of G.lore.places){
+      if(o.shape==='ferry')add(o,'boat');
+      else if(o.shape==='ledge'||o.shape==='aerie')add(o,'view');
+      else if(o.id==='castle'||o.id==='oldKeep')add(o,'castle',o.id,o.id==='castle'?L('Blejski grad','Bled Castle'):L('Stari grad Smlednik','Smlednik Castle'))
+    }
+    for(const o of [...G.lore.places,...(G.exploreSites||[])]){
+      if((!o.reward&&o.shape!=='cache')||s.discoveries[o.id]||!known(o.id))continue;
+      if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])add(o,'find')
+    }
+    // Offset crowded stamps in a stable order. Fine leaders keep the destination
+    // exact, and scattered loot never pushes a quest, shop or door out of place.
+    function free(x,y,radius){
+      if(x<47||x>W-47||y<46||y>H-46||x<310&&y<180||x>W-181&&y<191)return false;
+      if(Math.abs(x-W/2)<W*.34&&(gy>H*.9?y<195:y>H-195))return false;
+      if(Math.hypot(ax-x,ay-y)<80||Math.hypot(gx-x,gy-y)<44||Math.hypot(6*r.x-x,6*r.z-y)<49)return false;
+      if(towns.some(([l,t,r,b])=>x+26>l&&x-26<r&&y+26>t&&y-26<b))return false;
+      if(pins.some(h=>Math.hypot(x-h.x,y-h.y)<radius+h.radius))return false;
+      return !points.some(([a,b],i)=>i%2===0&&Math.hypot(x-a,y-b)<37)
+    }
+    queue.sort((a,b)=>a.priority-b.priority);
+    for(const p of queue){
+      let placed=false;
+      const radius=p.kind==='shop'||p.kind==='find'?22:27;
+      let vx=0,vy=0;
+      for(const q of queue){
+        const dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy;
+        if(!d2||d2>12500)continue;
+        vx+=dx/d2;vy+=dy/d2
+      }
+      const outward=Math.atan2(vy,vx);
+      for(let d=0;!placed&&d<=(p.kind==='find'?40:192);d+=32){
+        const n=d?d/2:1;
+        for(let i=0;i<n;i++){
+          const a=outward+(i%2?-1:1)*Math.ceil(i/2)*2*PI/n;
+          const x=Math.round(p.x+d*cos(a)),y=Math.round(p.y+d*sin(a));
+          if(!free(x,y,radius))continue;
+          const h={...p,x,y,radius,tx:p.x,ty:p.y};
+          pins.push(h);reserve(x,y,28,28);
+          if(!p.done)hits.push(h);
+          placed=true;break
+        }
+      }
+    }
+    for(const h of pins)if(h.cottage){
+      for(const [dx,dy] of [[0,61],[0,-39],[121,10],[-121,10]])if(text(c,'Trenta 80A',h.x+dx,h.y+dy,30))break
+    }
+    return ()=>{
+      for(const h of pins)if(Math.hypot(h.tx-h.x,h.ty-h.y)>25){
+        stroke(c,'#f9d99d',5,[h.x,h.y],[h.tx,h.ty]);stroke(c,'#674429',2.5,[h.x,h.y],[h.tx,h.ty]);
+        c.fillStyle='#522d20';c.beginPath();c.arc(h.tx,h.ty,5,0,2*PI);c.fill()
+      }
+      trail(c,points);
+      for(const h of pins)stampPin(c,h.x,h.y,h.kind,h.num,h.done)
+    }
+  }
   function legend(caption,y){
     const words=Dolina.i18n.t(caption).split(/\s+/),lines=[];
     c.save();c.textAlign='center';c.font='600 40px Jelsa, Georgia, serif';
@@ -204,7 +385,7 @@ Dolina.atlas=function(G,canvas){
     }
     lines.push(line);
     const w=Math.min(W-80,Math.max(...lines.map(s=>c.measureText(s).width))+164),h=38+lines.length*46;
-    c.translate(W/2,y>H*.7?32+h/2:H-32-h/2);
+    c.translate(W/2,y>H*.9?32+h/2:H-32-h/2);
     c.fillStyle='#341b40';c.strokeStyle='#f9d38c';c.lineWidth=3;
     c.fillRect(-w/2,-h/2,w,h);c.strokeRect(-w/2+6,-h/2+6,w-12,h-12);
     c.fillStyle='#fff2cd';
@@ -215,7 +396,7 @@ Dolina.atlas=function(G,canvas){
     }
     c.restore()
   }
-  const onSeal=(x,y)=>Dolina.places.settings.some(v=>Math.hypot(x-v[3]*6,y-v[4]*6)<36);
+  const onSeal=(x,y)=>hits.some(v=>v.kind&&Math.hypot(x-v.x,y-v.y)<43);
   function mark(x,y,u,v,caption,points=[]){
     legend(caption,v);
     // Keep the hero visible even if the quest starts right next to the fire.
@@ -240,7 +421,7 @@ Dolina.atlas=function(G,canvas){
       while(spacing<=length){
         const px=Math.round(x0+(x1-x0)*spacing/length),py=Math.round(y0+(y1-y0)*spacing/length);
         if(!onSeal(px,py)&&Math.hypot(u-px,v-py)>50&&Math.hypot(ax-px,ay-py)>108&&
-          px>30&&px<W-30&&py>30&&py<H-30&&(v>H*.7?py>200:py<H-200)){
+          px>30&&px<W-30&&py>30&&py<H-30&&(v>H*.9?py>200:py<H-200)){
           lights.push([px,py,Math.atan2(y1-y0,x1-x0)])
         }
         spacing+=130
@@ -341,40 +522,41 @@ Dolina.atlas=function(G,canvas){
     }
     caveRoute(s,m,r,visited,X,Y)
   }
-  return ()=>{
+  function draw(){
     stamp++;labels=null;
     if(!paper)init();
     const s=G.state,m=G.lore.room(),t=performance.now()/1000;
+    mapKey(m);
     if(m){underground(s,m,t);return}
-    const r=guide(G.questTarget()),u=6/G.T;
+    const r=guide(G.questTarget());
     const points=[[r.x*6,r.z*6],...r.steps.slice(r.at).map(([x,z])=>[6*x,6*z])];
     c.drawImage(paper.canvas,0,0);clouds(s,t);
     c.globalAlpha=.54;c.drawImage(fog.canvas,0,0);c.globalAlpha=1;
     labels=[];reserve(143,115,145,49);reserve(W-83,94,83,84);
-    reserve(r.x*6,r.z*6,27,27);reserve(r.u*6,r.v*6,65,136);
+    reserve(r.x*6,r.z*6,27,27);reserve(r.u*6,r.v*6,26,26);
+    reserve(r.u*6,r.v*6+(r.v*6<140?75:-75),56,59);
     for(let i=0;i<points.length;i+=3)reserve(...points[i],15,15);
-    for(const [,,,x,z] of Dolina.places.settings)reserve(x*6,z*6,27,27);
+    // Keep major towns readable even where trades and quest lines converge.
+    const firstTown=labels.length;
+    const towns=[[20,67,'Jelševa vas'],[51,76,'Kresnikovo'],[83,28,'Matjaževo'],
+      [331,11.8,'Trenta'],[299,49,'Orlov vrh'],[408,175,'Zvezdograd']];
+    for(const [x,z,title] of towns){
+      for(const dy of [0,36,-36,70,-70])if(text(c,title,6*x,6*z+dy,30))break
+    }
+    const pins=mapPoints(s,r,points,labels.slice(firstTown));
     // Numbered seals connect the six tales to the same locations as the journal.
     for(const [i,v] of Dolina.places.settings.entries()){
       const [id,,region,u,z]=v,active=s.track===id;
       text(c,region,(i===5?446:u)*6,(z+(i===2||i===3?-7:10))*6,active?36:32)
     }
-    for(const [x,y,n] of [[17,61,'Jelševa vas'],[43,69,'Kresnikovo'],[83,28,'Matjaževo'],[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[152,61,'Lipov Dol'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
-    for(const [x,z,title] of Dolina.province.regions)text(c,title,6*x,6*z,17);
+    for(const [x,y,n] of [[166,98,'Tihi marost'],[63,100,'Jaromirov mlin'],[152,61,'Lipov Dol'],[185,29,'Beli gaj'],[110,65,'Goblinska tabora'],[178,16,'Perunove ruševine']])text(c,n,x*6,y*6,22);
+    for(const [x,z,title] of Dolina.province.regions)if(!towns.some(v=>v[2]===title))text(c,title,6*x,6*z,17);
     for(const [i,title] of Dolina.east.districts.entries()){
       const x=i%2?431:385,z=i<2?201:231;
       text(c,title,x*6,z*6,26)
     }
     text(c,'Sivi zobje',102*6,14*6,17);
     text(c,'Matjaževa jama',84*6,9*6,16);
-    for(const o of G.portals)if(o.secret&&s.chests[o.id])text(c,'∩',o.x*u,o.y*u,25);
-    for(const o of G.lore.places)if(o.reward&&!s.discoveries[o.id]&&s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])
-      text(c,'✦',o.x*u,o.y*u,28);
-    for(const h of Dolina.east.pins)text(c,h.kind==='mill'?'⚙':'⚑',h.x*6,h.z*6,27);
-    for(const o of G.adventure.lots)if(G.adventure.eligible(o))text(c,G.adventure.own(o)?'⌂ Dom':'⌂ '+o.name,o.x*u,o.y*u,17);
-    for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda'),...G.npcs.filter(n=>n.market)]){
-      if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.merchant?'✧':o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
-    }
     labels=null;
     c.save();c.translate(143,115);c.fillStyle='#702e1f';c.font='600 43px Jelsa, Georgia';c.fillText(Dolina.i18n.t('Dolina Jelše'),0,0);
     stroke(c,'#723819',1.6,[-93,11],[93,11]);c.font='bold 14px Georgia';c.fillText(Dolina.i18n.t('K R O N I K E'),0,31);c.restore();
@@ -387,20 +569,13 @@ Dolina.atlas=function(G,canvas){
     for(let i=0;i<8;i++){const h=i%2?26:49;c.fillStyle='#5a3921';c.beginPath();c.moveTo(0,0);c.lineTo(0,-h);c.lineTo(7,-7);c.closePath();c.fill();stroke(c,'#5a3921',1,[-7,-7],[0,-h]);c.rotate(PI/4)}
     text(c,'S',0,-53);text(c,'J',0,66);text(c,'Z',-60,6);text(c,'V',60,6);c.restore();
     const total=Object.keys(s.explored||{}).filter(key=>{const [x,y]=key.split('_').map(Number);return x>=0&&x<Math.ceil(G.WW/5)&&y>=0&&y<Math.ceil(G.WH/5)}).length;
-    if(r.v*6<H*.7)text(c,'Raziskano  ·  '+Math.ceil(100*total/(Math.ceil(G.WW/5)*Math.ceil(G.WH/5)))+' %',W/2,53,24);
-    trail(c,points);
-    // Keep every interactive seal legible where a trail crosses it.
-    for(const [i,[id,,,u,z]] of Dolina.places.settings.entries()){
-      const active=s.track===id,done=s.tales[id]>=3;
-      c.save();c.translate(u*6,z*6);
-      c.fillStyle=done?'#3e5e48':active?'#622790':'#693c29';c.strokeStyle='#ffdc96';c.lineWidth=2;
-      c.beginPath();c.arc(0,0,23,0,2*Math.PI);c.fill();c.stroke();
-      c.font='bold 29px Georgia';c.fillStyle='#ffedbf';c.textAlign='center';c.fillText(done?'✓':i+1,0,10);
-      c.restore();
-    }
+    if(r.v*6<H*.9)text(c,'Raziskano  ·  '+Math.ceil(100*total/(Math.ceil(G.WW/5)*Math.ceil(G.WH/5)))+' %',W/2,53,24);
+    pins();
     const d=Math.round(Math.hypot(r.u-r.x,r.v-r.z));
     mark(6*r.x,6*r.z,6*r.u,6*r.v,Dolina.i18n.t(r.q.label)+(d>1?'   ·   '+d+' m':''),points)
   }
+  draw.pick=pick;
+  return draw
 };
 // A shared route for the folded map and the inset. Grid coordinates are metres.
 // Road cells are cheaper, so paths win over shortcuts when they are nearby.
@@ -439,10 +614,10 @@ Dolina.routeGuide=function(G){
   function open(i){
     if(pass[i])return pass[i]>0;
     const x=i%w,z=floor(i/w),nav=G.navigation;
-    if(x<=0||z<=0||x>=w-1||z>=h-1||G.waterTile(x,z)||nav?.wall(x+.5,z+.5,.43)){
+    if(x<=0||z<=0||x>=w-1||z>=h-1||G.waterTile(x,z,true)||nav?.wall(x+.5,z+.5,.43)){
       pass[i]=-1;return false
     }
-    pass[i]=1;heights[i]=nav?.ground(x+.5,z+.5)||0;return true
+    pass[i]=abs(x-G.riverCenter(z))<2.2&&G.waterTile(x,z)?2:1;heights[i]=nav?.ground(x+.5,z+.5)||0;return true
   }
   // Indexed binary heap. Decrease-key never adds a second copy of the cell.
   function push(i){
@@ -500,7 +675,7 @@ Dolina.routeGuide=function(G){
         }
         const rise=abs(heights[n]-heights[i]),len=diagonal?1.4142:1;
         if(rise>1.57*len)continue;
-        const g=cost[i]+len*(roads[n]===2?1:roads[n]?1.34:2.41)+rise*.94;
+        const g=cost[i]+len*(pass[n]===2?6:roads[n]===2?1:roads[n]?1.34:2.41)+rise*.94;
         if(index[n]&&cost[n]<=g)continue;
         const a=abs(n%w+.5-u),b=abs(floor(n/w)+.5-v);
         prev[n]=i;cost[n]=g;rank[n]=g+s.weight*(max(a,b)+.4142*min(a,b));push(n)

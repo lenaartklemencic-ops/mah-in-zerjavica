@@ -157,7 +157,7 @@ Dolina.waymarks=function(K,G,L,wall,obstacle){
     if(bin)for(const [a,b,r] of bin)if((a-x)**2+(b-z)**2<r*r)return false;
     return true
   }
-  const names=['Jelševa vas','Mlin','Bled','Trenta','Orlov vrh','Zvezdograd','Podorlica','Savica','Jesenik','Lipovec','Brinov Dol','Orlov rob','Ledena žila','Smlednik','Pri oglarjih','Dobrava','Blejski grad','Pletna'];
+  const names=['Jelševa vas','Mlin','Bled','Trenta','Orlov vrh','Zvezdograd','Podorlica','Savica','Jesenik','Lipovec','Brinov Dol','Orlov rob','Ledena žila','Smlednik','Pri oglarjih','Dobrava','Blejski grad','Pletna','Trenta 80A'];
   if(Dolina.i18n.en)Object.assign(names,{0:'Alder Village',1:'Mill',4:'Eagle Peak',11:'Eagle Crag',12:'Ice Vein',14:'Charcoal camp',16:'Bled Castle',17:'Island boat'});
   const texture=K.canvas(512,2048,c=>{
     c.fillStyle='#704229';c.fillRect(0,0,512,2048);
@@ -172,12 +172,13 @@ Dolina.waymarks=function(K,G,L,wall,obstacle){
   K.materials.directions=new T.MeshLambertMaterial({map:texture,vertexColors:true});
   const oak=0x664029,cedar=0xab7941;
   const post=model(({pole,b})=>{
-    pole('wood',oak,0,1.02,0,.098,.079,2.35,7);
-    pole('wood',cedar,0,2.23,0,.159,.029,.21,6);
+    pole('wood',oak,0,1.235,0,.098,.079,2.78,7);
+    pole('wood',cedar,0,2.68,0,.159,.029,.21,6);
     pole('wood',0x563421,0,.19,0,.141,.129,.45,7);
     b('plain',0xffd065,0,1.144,0,.172,.074,.174)
   });
   const plank=model(({b})=>{
+    b('wood',oak,-.557,0,0,.28,.244,.092);
     b('wood',oak,.11,0,0,1.45,.31,.098);
     b('wood',cedar,.823,0,0,.215,.215,.094,0,0,pi/4);
     b('wood',0xffd991,.845,0,.004,.094,.094,.112,0,0,pi/4)
@@ -185,7 +186,7 @@ Dolina.waymarks=function(K,G,L,wall,obstacle){
   const labels=names.map((name,i)=>model(({part})=>{
     const g=new T.PlaneGeometry(1,1),uv=g.attributes.uv;
     for(let j=0;j<uv.count;j++)uv.setY(j,1-(100*i+5+(1-uv.getY(j))*90)/2048);
-    for(const d of [1,-1])part(g,'directions',0xffffff,.083,0,.052*d,1.35,.265,1,0,d<0?pi:0);
+    for(const d of [1,-1])part(g,'directions',0xffffff,.131,0,.057*d,1.26,.265,1,0,d<0?pi:0);
     g.dispose()
   }));
   function fork(x,z,a,b){
@@ -211,7 +212,8 @@ Dolina.waymarks=function(K,G,L,wall,obstacle){
     [253,66,[12,0,-1],[6,1,.59]],[125,194,[10,-.31,1],[14,1,.58]],
     [194,196,[14,-.38,-1],[10,.22,1]],[78,181,[9,1,.7],[15,-1,0]],
     [26,163,[15,-.5,1],[9,1,.7]],[126,248,[9,-.3,-1],[10,1,-.36]],
-    [304,204,[5,1,1],[2,-.18,-1]]
+    [304,204,[5,1,1],[2,-.18,-1]],
+    [350,20,[18,1,-.28],[3,-1,-.21]]
   ])fork(...f);
   const hurdle=model(({b,pole,line})=>{
     for(const i of [-1,1]){
@@ -243,7 +245,8 @@ Dolina.waymarks=function(K,G,L,wall,obstacle){
       if(occluded(x,z,.42,y+2.35))continue;
       add(post,x,y,z);
       for(let j=0;j<2;j++){
-        const [id,r]=arrows[j],u=x+.14*sin(r),v=z+.14*cos(r),h=y+1.93-j*.389;
+        // Extend away from the pole along the arrow, so the post never covers the reverse text.
+        const [id,r]=arrows[j],u=x+.66*cos(r),v=z-.66*sin(r),h=y+2.39-j*.394;
         add(plank,u,h,v,r);add(labels[id],u,h,v,r)
       }
     }

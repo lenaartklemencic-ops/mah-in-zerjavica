@@ -135,9 +135,9 @@ Dolina.kit = function (scene) {
           groundPos=instanceMatrix*groundPos;
         #endif
         float span=length((modelMatrix*groundPos).xz-cameraPosition.xz);
-        // In the air objects dissolve into the real foothills, not a fog-coloured disc.
+        // Dissolve outdoor props into their distant silhouettes on foot and in flight.
         vHaze=smoothstep(horizon*.83,horizon+1.5,span);
-        vFlight=horizon>64.&&horizon<230.?1.:0.;`);
+        vFlight=horizon<230.?1.:0.;`);
       // Additive lights fade to black, otherwise the fog itself lights distant windows.
       if(m===materials.glow){
         s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=1.-vHaze;');

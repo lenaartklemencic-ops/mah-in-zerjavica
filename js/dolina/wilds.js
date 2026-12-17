@@ -263,24 +263,24 @@ Dolina.frontier=function(K,G,L){
       const x=100-9*k+5.41*sin(a),z=10.6+1.6*k+3.18*cos(a);
       if(see(x,z,1.62))add(eagle,x,25.9-5.3*k+.91*sin(a*2),z,atan2(5.41*cos(a),-3.18*sin(a)),1.26,1.26,1.26,0xffffff,.097*sin(2*a),.21+.176*sin(a))
     }
+    const density=zone.bog(px,pz),ford=G.riverBank(px,pz)<0;
+    if(!s.ride&&!G.player.air&&(ford||density&&zone.wet(px,pz))){
+      const step=G.player.walk;
+      if(step!==foot&&(lastSteps.length===0||t-lastSteps.at(-1)[2]>.29)){
+        lastSteps.push([px,pz,t,ford]);foot=step
+      }
+    }
+    while(lastSteps.length&&t-lastSteps[0][2]>1.05)lastSteps.shift();
+    for(const [x,z,born,splash] of lastSteps){
+      const f=(t-born)/1.05,r=.19+.58*f;
+      if(f>=0)add(ring,x,.014,z,0,r,1,r,K.color(splash?0xadd7de:0x466557).lerp(K.color(splash?0x214154:0x182925),f))
+    }
     if(px<141-45||pz<70-45)return;
     const air=!!s.ride,cut=air?21:[12,17,22][quality];
     for(const [x,z,h,a,size,pad] of reeds){
       if(abs(x-px)>cut||abs(z-pz)>cut||!see(x,z,.94))continue;
       const w=size*(1-ease(cut-3,cut,hypot(x-px,z-pz)));
       if(w>.035)add(pad?lily:rush,x,h,z,a,w)
-    }
-    const density=zone.bog(px,pz);
-    if(!air&&density&&zone.wet(px,pz)&&!G.player.air){
-      const step=G.player.walk;
-      if(step!==foot&&(lastSteps.length===0||t-lastSteps.at(-1)[2]>.29)){
-        lastSteps.push([px,pz,t]);foot=step
-      }
-    }
-    while(lastSteps.length&&t-lastSteps[0][2]>1.05)lastSteps.shift();
-    for(const [x,z,born] of lastSteps){
-      const f=(t-born)/1.05,r=.19+.58*f;
-      if(f>=0)add(ring,x,.014,z,0,r,1,r,K.color(0x466557).lerp(K.color(0x182925),f))
     }
     if(!s.settings.weatherFx&&density===0)return;
     if(s.settings.weatherFx){

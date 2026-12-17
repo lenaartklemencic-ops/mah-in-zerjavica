@@ -27,7 +27,11 @@ Dolina.lore=function(G,ops){
   const homes=[...G.cityPlots,[23,48],[20.3,56.9],[145,47],[153,46],[157,56],[194,19],...Dolina.wilds.huts];
   const titles=['Čevljarjeva izba','Hiša pri lipi','Pastirjev dom','Čebelarska hiša','Lončarjeva izba','Hiša pod gabrom'];
   homes.forEach(([x,y,,name],i)=>portals.push({...point('dom'+i,typeof name==='string'?name:titles[i%6],x,y,'house'),home:true,style:i%4}));
-  const index=new Map([...G.npcs,...portals,...places].map(o=>[o.id,o]));
+  const cottage={...point('trenta80a','Trenta 80A',357,16.5,'house'),home:true,extension:true};
+  portals.push(cottage);
+  const index=new Map([...G.exploreSites,...G.npcs,...portals,...places].map(o=>[o.id,o]));
+  // The loft is reachable only from the ground floor, never a second outdoor door.
+  index.set('trentaLoft',{...cottage,id:'trentaLoft',name:Dolina.i18n.en?'Trenta 80A · Loft':'Trenta 80A · Podstrešje'});
   index.set(path.room.id,path.room);
   const steps=[
     {id:'spring',name:'Zeleni Jurij',reward:24,skill:'forage',
@@ -205,7 +209,7 @@ Dolina.lore=function(G,ops){
         if(q.id==='eagle')s.inventory.herbStew=(s.inventory.herbStew||0)+2;
         gain(q.skill,35);GameAudio.play('quest');
         $('rewardKicker').textContent='PRIPOVEDKA KONČANA';$('rewardBtn').textContent=id==='vrana'?'Poglej čez dolino':'Nadaljuj pot';$('rewardTitle').textContent=q.name;
-        $('rewardText').textContent='+'+q.reward+L(' bakr. · +35 izkušenj',' coins · +35 XP')+(q.id==='lumi'?L(' · Lumi te spremlja in ti pomaga v boju',' · Lumi travels and fights by your side'):q.id==='glade'?L(' · Vilinska rosa [',' · Fairy Dew [')+key('3')+']':q.id==='king'?L(' · 2 hlebca',' · 2 loaves'):q.id==='eagle'?L(' · 2 enolončnici',' · 2 stews'):'');
+        $('rewardText').textContent='+'+q.reward+L(' bakr. · +35 izkušenj',' coins · +35 XP')+(q.id==='lumi'?L(' · Lumi te spremlja in ti pomaga v boju',' · Lumi travels and fights by your side'):q.id==='glade'?L(' · Vilinska rosa [',' · Fairy Dew [')+key('4')+']':q.id==='king'?L(' · 2 hlebca',' · 2 loaves'):q.id==='eagle'?L(' · 2 enolončnici',' · 2 stews'):'');
         if(q.bonus)$('rewardText').textContent+=' · '+q.count+' × '+G.items[q.bonus].name;
         if(q.choice){
           const bonus=s.decisions?.[q.id]===0?L('Zaščita za tri udarce','Ward for three hits'):s.decisions?.[q.id]===1?L('2 hlebca','2 loaves'):'';
@@ -221,6 +225,8 @@ Dolina.lore=function(G,ops){
   function hint(q){
     const s=G.state;
     if(s.scene==='world')return q.label;
+    if(s.scene==='trenta80a')return L('Ob peči je lestev do spalnic.','Take the ladder by the stove to the bedrooms.');
+    if(s.scene==='trentaLoft')return L('Prespi v postelji ali se vrni v pritličje.','Rest in a bed or go back downstairs.');
     if(s.scene===path.room.id)return L('Izberi skrinjo, posteljo ali ogenj','Choose the chest, bed or fire');
     if(s.scene==='kresnikInn'||known(s.scene)?.inn)return L('Hrana pri pultu, remi pri mizi','Food at the counter, rummy at the table');
     if(room()){
@@ -453,6 +459,8 @@ Dolina.lore=function(G,ops){
     if(chamber)return false;
     const {north,span,home,inn,mill,hall,bed,fireX,fireZ}=plan(id);
     if(abs(x-15)>span-.36-r||z<north+.36+r||z>17.37-r)return true;
+    if(id==='trenta80a')return rect(11.29,9.68,.76,1.25)||rect(13,9.51,.11,1.98)||rect(14.4,9.81,.67,1.38)||rect(16.85,8.55,1.71,.7)||rect(19.22,8.51,.83,.72)||rect(18.45,14.96,1.52,1.78)||rect(11.3,16.54,1.17,.54);
+    if(id==='trentaLoft')return rect(11.29,9.68,1.18,1.39)||rect(14,9.41,.1,1.9)||rect(14,15.46,.1,1.95)||rect(18.25,9.68,1.41,1.39)||rect(18.76,14.98,.83,1.4)||rect(11.61,16.3,1.33,.56);
     if(known(id)?.cellar&&(rect(12.2,12.6,.074,1.07)||rect(13.8,12.6,.074,1.07)))return true;
     if(rect(fireX,fireZ-.57,1.36,.71)||!home&&rect(615/T,8.52,.52,.36))return true;
     if(mill)return rect(11.45,7.68,1.07,.46)||rect(12.22,11.06,1.38,.54)||rect(12.22,12.05,.34,.34);
@@ -498,6 +506,14 @@ Dolina.lore=function(G,ops){
       if(hypot(x-m.goal.x,y-m.goal.y)<31)return {kind:'chest',label:s.scene==='matjazCave'?'Prisluhni Kralju Matjažu':s.chests[s.scene]?'Prazna skrinja':'Odpri skrinjo'};
       return null
     }
+    if(s.scene==='trenta80a'&&hypot(s.x/T-14.4,s.y/T-11.6)<1.17)
+      return {kind:'loft',label:L('Povzpni se do spalnic','Climb to the bedrooms')};
+    if(s.scene==='trentaLoft'){
+      if(hypot(s.x/T-15,s.y/T-17.03)<1.45)return {kind:'downstairs',label:L('V pritličje','Go downstairs')};
+      if([[11.29,9.68],[18.25,9.68],[18.76,14.98]].some(([u,v])=>hypot(Math.max(0,abs(s.x/T-u)-(u===18.25?1.41:.93)),Math.max(0,abs(s.y/T-v)-1.4))<1.1))
+        return {kind:'bed',o:plan().bed,label:plan().bed.name};
+      return null
+    }
     if(s.scene!=='world'&&base?.kind==='chest'&&known(s.scene)?.home)base={kind:'hearth',label:'Pogrej se ob ognju'};
     if(s.scene!=='world'&&s.scene!==path.room.id){
       const bed=plan().bed;
@@ -531,6 +547,12 @@ Dolina.lore=function(G,ops){
     if(!t)return false;
     const s=G.state;
     const building=known(s.scene);
+    if(t.kind==='loft'||t.kind==='downstairs'){
+      const up=t.kind==='loft';
+      clearControls();Object.assign(s,{scene:up?'trentaLoft':'trenta80a',x:(up?15:14.4)*T,y:(up?15:12.4)*T,dir:up?-Math.PI/2:Math.PI/2});
+      G.player.air=G.player.jumpHeight=0;G.player.safeGround=G.player.drop=null;
+      GameAudio.play('door');updateUI();save();notify(known(s.scene).name);return true
+    }
     if((t.o===stairs&&building?.cellar)||(t.kind==='exit'&&building?.parent)){
       clearControls();
       if(building.cellar){
@@ -621,6 +643,7 @@ Dolina.lore=function(G,ops){
     const supplies=resources.filter(o=>/^(?:berry|moon|ore)\d+$/.test(o.id));
     for(const o of resources){
       const u=o.x/T,v=o.y/T,zone=Dolina.wilds,near=fixed.get(cell(o.x,o.y));
+      if(abs(u-357)<5.43&&abs(v-14.5)<4.46)continue;
       if(o.id.includes('_')){
         if(supplies.some(p=>(p.x-o.x)**2+(p.y-o.y)**2<45**2))continue;
         if(o.type!=='rock'&&Dolina.paths.distance(u,v)<(o.type==='tree'?1.21:.91))continue;

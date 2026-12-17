@@ -78,15 +78,21 @@ Dolina.journey=(()=>{
   const groups=[
     ['Premikanje',[['w','Naprej'],['s','Nazaj / zavri'],['a','Levo / zavij'],['d','Desno / zavij'],[' ','Skok / vzpon'],['c','Počep / preval / spust']]],
     ['Pogled',[['arrowleft','Levo'],['arrowright','Desno'],['arrowup','Navzgor'],['arrowdown','Navzdol'],['r','Poravnaj / sprosti tarčo']]],
-    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['shift','Odbij udarec'],['1','Hrana'],['2','Kresnica'],['3','Vilinska rosa'],['4','Kramp'],['5','Sekira'],['6','Izvleci orožje'],['t','Zakleni / sprosti tarčo']]],
+    ['Dejanja',[['e','Uporabi / potrdi'],['tab','Zamenjaj cilj'],['f','Napad'],['shift','Odbij udarec'],['1','Meč'],['2','Hrana'],['3','Kresnica'],['4','Vilinska rosa'],['5','Kramp'],['6','Sekira'],['t','Zakleni / sprosti tarčo']]],
     ['Raziskovanje',[['q','Pokliči / pristani'],['i','Nahrbtnik'],['m','Zemljevid'],['j','Naloge']]]
   ];
   const list=groups.flatMap(([,a])=>a.map(b=>b[0])),defaults=()=>Object.fromEntries(list.map(a=>[a,a]));
   let binding=defaults(),pending=null;
   const valid=k=>/^[a-z0-9ščž]$/.test(k)||['arrowleft','arrowright','arrowup','arrowdown','tab',' ','shift','enter'].includes(k);
   try{
-    const b=JSON.parse(localStorage.getItem('mah-bindings'));
+    const fresh=localStorage.getItem('mah-bindings-v2');
+    const b=JSON.parse(fresh||localStorage.getItem('mah-bindings'));
     if(b)for(const k of ['4','5','6','t','shift'])if(!b[k])b[k]=[k,...'67890tyuopgklzxbnv'].find(v=>!Object.values(b).includes(v));
+    // Migrate explicit custom bindings by action. Unmodified number rows use the new order.
+    if(b&&!fresh&&['1','2','3','4','5','6'].some(k=>b[k]!==k)){
+      const old={...b};
+      for(let i=1;i<=6;i++)b[i]=old[i===1?6:i-1]
+    }
     if(b&&list.every(k=>valid(b[k]))&&new Set(list.map(k=>b[k])).size===list.length)binding=Object.fromEntries(list.map(k=>[k,b[k]]))
   }catch{}
   const name=k=>({' ':'Presledek',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',tab:'Tab',shift:'Shift',enter:'Enter'})[binding[k]]||binding[k].toUpperCase();
@@ -96,7 +102,7 @@ Dolina.journey=(()=>{
   };
   function hints(){
     document.querySelectorAll('[data-bind]').forEach(b=>b.textContent=name(b.dataset.bind));
-    for(const [id,key] of [['quickFood','1'],['quickSpell','2'],['quickDew','3'],['quickPick','4'],['quickAxe','5']]){
+    for(const [id,key] of [['quickSword','1'],['quickFood','2'],['quickSpell','3'],['quickDew','4'],['quickPick','5'],['quickAxe','6']]){
       const btn=$(id);btn.querySelector('kbd').textContent=name(key);
       btn.title=name(key)+' · '+btn.getAttribute('aria-label')
     }
@@ -118,7 +124,7 @@ Dolina.journey=(()=>{
       pending=e.target;e.target.textContent='…'
     }
   }
-  function persist(){try{localStorage.setItem('mah-bindings',JSON.stringify(binding))}catch{}hints()}
+  function persist(){try{localStorage.setItem('mah-bindings-v2',JSON.stringify(binding))}catch{}hints()}
   addEventListener('keydown',e=>{
     if(!pending||!pending.isConnected||pending.closest('.hidden')){pending=null;return}
     e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return;

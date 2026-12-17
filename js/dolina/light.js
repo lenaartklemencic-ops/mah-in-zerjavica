@@ -1,4 +1,4 @@
-// Forest light is integrated against the resolved scene depth on all tiers.
+// The original canopy-gap rays use the disc in the sky and the camera depth buffer.
 // The high tier alone needs an extra reduced-resolution AO and bloom pass.
 Dolina.light=function(T,renderer){
   const supported=renderer.extensions.has('EXT_color_buffer_float');
@@ -6,7 +6,10 @@ Dolina.light=function(T,renderer){
   const surface=new T.PlaneGeometry(2,2);
   const output=new T.Scene(),screen=new T.Mesh(surface,null);
   screen.frustumCulled=false;output.add(screen);
-  let frame=null,reduced=null,hdr=false,tier=-1;
+  let frame=null,reduced=null,shafts=null,hdr=false,tier=-1;
+  const fromClip=new T.Matrix4(),toShadow=new T.Matrix4(),eye=new T.Vector3(),body=new T.Vector3();
+  const disc=new T.Vector3(),tint=new T.Vector3(),facing=new T.Vector3();
+  let activeSteps=0;
   // MSAA belongs on the actual scene target. The last full-screen quad has no geometry edges.
   const gl=renderer.getContext();
   const formats=fmt=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,fmt,gl.SAMPLES)||[]);
@@ -22,7 +25,7 @@ Dolina.light=function(T,renderer){
     return pool.length?Math.max(...pool):0
   }
   const pixel=new T.Vector2(),clip=new T.Vector2();
-  const common={picture:{value:null},depthImage:{value:null},pixel:{value:pixel},clip:{value:clip},warmth:{value:0}};
+  const common={picture:{value:null},depthImage:{value:null},pixel:{value:pixel},clip:{value:clip},warmth:{value:0},sunUV:{value:disc},tint:{value:tint},shaftMap:{value:null},energy:{value:0}};
   const shader=(code,uniforms)=>new T.ShaderMaterial({
     uniforms:{...common,...uniforms},depthWrite:false,depthTest:false,
     vertexShader:`varying vec2 p;
@@ -31,12 +34,22 @@ Dolina.light=function(T,renderer){
       varying vec2 p;
       uniform sampler2D picture,depthImage;
       uniform vec2 pixel,clip;
-      uniform float warmth;
+      uniform float warmth,energy;
+      uniform vec3 sunUV,tint;
+      uniform sampler2D shaftMap;
       float zAt(vec2 uv){
         float depth=texture2D(depthImage,uv).r;
         return clip.x*clip.y / (clip.y-depth*(clip.y-clip.x));
       }
       float valleyLuma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+      vec3 shaftsAt(vec3 rgb){
+        if(energy<.001)return rgb;
+        vec2 light=texture2D(shaftMap,p).rg;
+        float z=zAt(p);
+        float edge=min(1.,(z+.27)/(light.y*24.+.27));
+        float highlight=1.-smoothstep(.19,.83,valleyLuma(rgb));
+        return rgb+tint*(energy*light.x*light.x*edge*highlight);
+      }
     `+code
   });
   // Directional FXAA in perceptual luma, with a bounded subpixel filter.
@@ -64,7 +77,7 @@ Dolina.light=function(T,renderer){
   const fast=shader(`
     ${edges}
     void main(){
-      gl_FragColor=vec4(smoothEdge(texture2D(picture,p).rgb),1.);
+      gl_FragColor=vec4(shaftsAt(smoothEdge(texture2D(picture,p).rgb)),1.);
       #include <colorspace_fragment>
     }`);
   const gather=shader(`
@@ -104,7 +117,7 @@ Dolina.light=function(T,renderer){
                   texture2D(lightMap,p+vec2(-s.x,s.y)).rgb+texture2D(lightMap,p-s).rgb);
       vec3 rgb=smoothEdge(texture2D(picture,p).rgb);
       rgb*=mix(1.,g.a,.88);
-      rgb+=bloom*.253;
+      rgb+=bloom*.186;
       float y=valleyLuma(rgb);
       rgb*=mix(vec3(.84,.966,1.06),vec3(1.05,1.,.945),smoothstep(.003,.29,y));
       rgb=mix(vec3(y),rgb,1.04);
@@ -114,120 +127,66 @@ Dolina.light=function(T,renderer){
       rgb*=mix(.79,1.12,smoothstep(.03,.24,y));
       rgb=(rgb*(2.03*rgb+.88))/(rgb*(2.00*rgb+1.07)+.68);
       rgb+=vec3(.001,.002,.003);
-      gl_FragColor=vec4(rgb,1.);
+      gl_FragColor=vec4(shaftsAt(rgb),1.);
       #include <colorspace_fragment>
     }`,{lightMap:{value:null}});
-  // Back faces enclose the illuminated air. For each covered pixel intersect the
-  // camera ray with the finite cylinder, then trim the interval at opaque depth.
-  // One instanced draw, no noisy temporal sampling and no shadow-map dependency.
-  const air=new T.Scene(),uAir={
-    depthImage:common.depthImage,pixel:common.pixel,clip:common.clip,
-    towards:{value:new T.Vector3()},lightTint:{value:new T.Vector3()},
-    seconds:{value:0},strength:{value:0}
-  };
-  const beamSource=`
-    varying vec3 vStart,vExit;
-    varying vec4 vTube;
-    uniform vec3 towards;
-    vec3 sideAxis(){return normalize(vec3(-towards.z,0.,towards.x));}
-  `;
-  const volume=new T.ShaderMaterial({
-    uniforms:uAir,transparent:true,side:T.BackSide,depthTest:false,depthWrite:false,
-    blending:T.AdditiveBlending,toneMapped:false,
-    vertexShader:beamSource+`
-      void main(){
-        float r=instanceMatrix[0].x, len=instanceMatrix[1].y;
-        vec3 start=instanceMatrix[3].xyz;
-        vec3 U=sideAxis(),V=cross(U,-towards);
-        vec3 pos=start-towards*((position.y+.5)*len)+1.06*r*(position.x*U+position.z*V);
-        vStart=start-cameraPosition;
-        vExit=pos-cameraPosition;
-        vTube=vec4(r,len,instanceMatrix[2].z,fract(dot(start.xz,vec2(.735,.218))));
-        gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
-      }`,
-    fragmentShader:beamSource+`
-      uniform sampler2D depthImage;
-      uniform vec2 clip,pixel;
-      uniform vec3 lightTint;
-      uniform float strength,seconds;
-      void main(){
-        vec3 D=normalize(vExit), A=-towards, origin=-vStart;
-        float q=dot(D,A),k=dot(origin,A),r=vTube.x,len=vTube.y;
-        vec3 P=D-q*A, O=origin-k*A;
-        float aa=max(1e-7,dot(P,P));
-        float mid=-dot(P,O)/aa;
-        vec3 closest=O+P*mid;
-        float delta=r*r-dot(closest,closest);
-        if(delta<=0.)discard;
-        float span=sqrt(delta/aa);
-        float iq=1./(abs(q)<1e-6?1e-6:q);
-        float bottom=-k*iq,top=(len-k)*iq;
-        float z=texture2D(depthImage,gl_FragCoord.xy*pixel).x;
-        float viewZ=clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
-        float stopAt=viewZ/max(.002,-(viewMatrix*vec4(D,0.)).z);
-        float lo=max(max(mid-span,min(bottom,top)),.08);
-        float hi=min(min(mid+span,max(bottom,top)),stopAt);
-        if(hi<=lo)discard;
-        vec3 U=sideAxis(),V=cross(U,A);
-        float scatter=0.,dust=0.;
-        float seed=vTube.w;
-        float wave=sin(seed*41.+seconds*.71);
-        // Stripes run parallel to the incoming light. Integrate the density of
-        // a broad shaft and a pair of softer filaments through the visible air.
-        for(int i=0;i<3;i++){
-          float t=mix(lo,hi,(float(i)+.5)/3.);
-          vec3 b=(O+P*t)/r;
-          float y=(k+t*q)/len;
-          float f=dot(b,U)+.035*wave;
-          float band=.34+.34*exp(-29.*f*f);
-          float fringe=1.-smoothstep(.015,1.,dot(b,b));
-          scatter+=fringe*band*smoothstep(0.,.135,y)*(1.-smoothstep(.77,1.,y))*smoothstep(.11,1.9,t);
+  // Pixel rays point at the same disc drawn by land.js. Only visible gaps in a
+  // canopy, roofline or ridge contribute. Completely open sky has no streaks.
+  const scatter=shader(`
+    #include <packing>
+    uniform mat4 fromClip,toShadow;
+    uniform sampler2D shadowAtlas;
+    uniform vec3 key,eye;
+    uniform float steps,hasAtlas;
+    void main(){
+      vec4 farPoint=fromClip*vec4(p*2.-1.,1.,1.);
+      vec3 ray=(farPoint.xyz/farPoint.w-eye)/clip.y;
+      float z=min(24.,zAt(p));
+      float face=max(0.,dot(normalize(ray),key));
+      float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+      float light=0.;
+      if(sunUV.z>0.&&face>.4){
+        vec2 delta=sunUV.xy-p;
+        float dist=length(delta*vec2(pixel.y/pixel.x,1.));
+        float sky=0.,weight=0.;
+        for(int i=0;i<20;i++){
+          if(float(i)>=steps)break;
+          float r=(float(i)+seed)/steps;
+          vec2 pos=p+delta*r*.94;
+          if(any(lessThan(pos,vec2(0.)))||any(greaterThan(pos,vec2(1.))))break;
+          float w=1.-.86*r;
+          sky+=w*smoothstep(164.,222.,zAt(pos));
+          weight+=w;
         }
-        // Trace the two narrow openings separately. Their axes stay fixed to the
-        // trees, even when the observer turns perpendicular to the shaft.
-        float threads=0.;
-        for(int i=0;i<2;i++){
-          float side=i==0?-.245:.33;
-          float width=i==0?.255:.148;
-          vec3 slit=O-r*(U*(side+.031*wave)+V*(.19-.26*float(i)));
-          float t=clamp(-dot(slit,P)/aa,lo,hi);
-          vec3 off=(slit+P*t)/(r*width);
-          float drift=(k+t*q)/len;
-          float fade=smoothstep(.03,.18,drift)*(1.-smoothstep(.76,.994,drift));
-          float edge=smoothstep(0.,r*width,min(t-lo,hi-t));
-          threads+=exp(-1.3*dot(off,off))*fade*edge*smoothstep(.36,2.4,t)*(i==0?.68:.49);
+        float gap=clamp(sky/max(.001,weight),0.,1.);
+        float canopy=pow(gap,1.32)*(1.-smoothstep(.67,1.,gap));
+        light=canopy*exp(-3.85*dist)*sunUV.z*smoothstep(1.2,6.,z)*1.58;
+      }
+      // Integrate the shadow of real branches only up to the nearest surface.
+      // Contrast with adjacent light cells removes the uniform haze in clearings.
+      if(hasAtlas>.5&&face>.08){
+        vec3 a=(toShadow*vec4(eye,1.)).xyz,b=(toShadow*vec4(ray,0.)).xyz;
+        float stride=min(18.,z)/steps;
+        float volume=0.;
+        for(int i=0;i<20;i++){
+          if(float(i)>=steps)break;
+          float d=(float(i)+seed)*stride;
+          vec3 q=a+b*d;
+          float edge=1.-smoothstep(.39,.493,max(abs(q.x-.5),abs(q.y-.5)));
+          float shade=unpackRGBAToDepth(texture2D(shadowAtlas,q.xy));
+          float side=unpackRGBAToDepth(texture2D(shadowAtlas,q.xy+vec2(.044,.014)));
+          float lit=smoothstep(-.001,.001,shade-q.z);
+          float occluded=1.-smoothstep(-.001,.001,side-q.z);
+          volume+=edge*lit*occluded*smoothstep(.35,2.1,d)*(1.-smoothstep(10.,18.,d));
         }
-        // Dust travels with the air inside each individual shaft in world space.
-        for(int j=0;j<2;j++){
-          float y=fract(seed+.5*float(j)+seconds*(.034+.016*seed));
-          float angle=6.28*y+18.*seed;
-          vec3 mote=vStart+A*(y*len)+r*(U*.39*sin(angle)+V*.37*cos(angle*2.));
-          float t=dot(D,mote);
-          vec3 gap=mote-t*D;
-          if(t>lo&&t<hi) dust+=exp(-dot(gap,gap)/(.00019+.000005*t*t))*sin(3.14159*y)*smoothstep(.75,2.,t);
-        }
-        float energy=(.211*min(2.51,(hi-lo)/r)*scatter+threads)*(.94+.26*max(0.,-q));
-        gl_FragColor=vec4(lightTint,strength*vTube.z*(energy*(1.+.055*wave)+dust*1.65));
-      }`
-  });
-  const beams=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,12,1,false),volume,128);
-  beams.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  beams.frustumCulled=false;beams.count=0;air.add(beams);
-  function illuminate(camera,source,seconds){
-    const {day,clear,energy,heat}=source;
-    if(!beams.count||clear<.11)return;
-    const warm=heat*day;
-    uAir.towards.value.copy(source.key);
-    uAir.lightTint.value.set(.38+.62*day,.62+.268*day-.271*warm,1.-.39*day-.282*warm);
-    uAir.strength.value=clear**1.48*energy*(.156+.075*day+.062*warm);
-    uAir.seconds.value=seconds;
-    beams.instanceMatrix.needsUpdate=true;
-    const previous=renderer.autoClear;
-    renderer.autoClear=false;
-    try{renderer.render(air,camera)}finally{renderer.autoClear=previous}
-  }
+        light+=volume*stride*.050*smoothstep(.08,.72,face)*(.48+.52*face*face);
+      }
+      gl_FragColor=vec4(sqrt(clamp(light,0.,1.)),z/24.,0.,1.);
+    }`,{fromClip:{value:fromClip},toShadow:{value:toShadow},eye:{value:eye},key:{value:body},
+      shadowAtlas:{value:null},hasAtlas:{value:0},steps:{value:14}});
   function release(){
-    frame?.dispose();reduced?.dispose();
+    frame?.dispose();reduced?.dispose();shafts?.dispose();
+    shafts=common.shaftMap.value=scatter.uniforms.shadowAtlas.value=null;
     frame=reduced=null;hdr=false;
     common.picture.value=common.depthImage.value=compose.uniforms.lightMap.value=null
   }
@@ -248,24 +207,50 @@ Dolina.light=function(T,renderer){
       reduced=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),{type:T.HalfFloatType,depthBuffer:false});
       compose.uniforms.lightMap.value=reduced.texture
     }
+    const ratio=hdr?3:quality?4:5;
+    shafts=new T.WebGLRenderTarget(Math.ceil(w/ratio),Math.ceil(h/ratio),{depthBuffer:false});
+    common.shaftMap.value=shafts.texture;
     pixel.set(1/w,1/h);common.picture.value=frame.texture;common.depthImage.value=frame.depthTexture
   }
   renderer.info.autoReset=false;
-  function draw(scene,camera,quality,source,indoor,_shadow,seconds=0){
+  function draw(scene,camera,quality,source,indoor,shadow){
     const {day,heat}=source;
     const {width,height}=renderer.domElement;
     allocate(width,height,quality);clip.set(camera.near,camera.far);
     common.warmth.value=indoor?0:heat*day;
     try{
       renderer.setRenderTarget(frame);renderer.render(scene,camera);
+      // Do not interpolate a synthetic disc between the sun and the moon at dawn.
+      const daylight=day>.5;
+      body.copy(daylight?source.solar:source.lunar);
+      const dot=camera.getWorldDirection(facing).dot(body);
+      eye.copy(camera.position);
+      fromClip.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
+      disc.copy(eye).addScaledVector(body,100).project(camera).multiplyScalar(.5).addScalar(.5);
+      const outside=Math.max(0,Math.abs(disc.x-.5)-.49,Math.abs(disc.y-.5)-.49);
+      disc.z=dot>.2?Math.max(0,1-outside*3.1):0;
+      const u=scatter.uniforms,atlas=quality>0&&shadow?.map&&body.dot(source.key)>.996;
+      if(atlas)toShadow.copy(shadow.matrix);
+      u.shadowAtlas.value=atlas?shadow.map.texture:null;
+      u.hasAtlas.value=atlas?1:0;
+      u.steps.value=quality===2?20:quality?14:10;
+      const dusk=heat*day;
+      if(daylight)tint.set(1.,.844-.277*dusk,.53-.281*dusk);
+      else tint.set(.31,.60,1.);
+      const strength=indoor||(!atlas&&!disc.z)||dot<-.66?0:
+        source.clear**2*source.energy*(daylight?(.119+.066*dusk)*day:.047*(1-day));
+      common.energy.value=strength;
+      activeSteps=strength>.001?u.steps.value:0;
+      if(activeSteps){
+        screen.material=scatter;renderer.setRenderTarget(shafts);renderer.render(output,quadCamera)
+      }
       if(hdr){
         screen.material=gather;renderer.setRenderTarget(reduced);renderer.render(output,quadCamera)
       }
       screen.material=hdr?compose:fast;renderer.setRenderTarget(null);renderer.render(output,quadCamera);
-      if(!indoor)illuminate(camera,source,seconds)
     }finally{renderer.setRenderTarget(null)}
   }
-  return {draw,beams,active:()=>hdr,samples:()=>resolved,mode:()=>mode,setMode(value){
+  return {draw,steps:()=>activeSteps,active:()=>hdr,samples:()=>resolved,mode:()=>mode,setMode(value){
     mode=value;localStorage.setItem('mah-smoothing',mode);release()
-  },dispose(){release();beams.dispose();beams.geometry.dispose();volume.dispose();surface.dispose();fast.dispose();gather.dispose();compose.dispose()}}
+  },dispose(){release();scatter.dispose();surface.dispose();fast.dispose();gather.dispose();compose.dispose()}}
 };
