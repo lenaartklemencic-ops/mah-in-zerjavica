@@ -81,7 +81,7 @@ Dolina.places=(()=>{
     settings.forEach((v,i)=>npcs.push({id:v[5],name:L(v[6],roles[i]),x:v[3]*T,y:v[4]*T,body:'#'+v[7].toString(16),hair:['#402a1d','#a07c4a','#504236','#715033','#d3c4a9','#513629'][i],ambient:after[i],regional:true}))
   }
   function props(point){
-    return [...trail.map(([id,x,z,shape,n,en])=>({...point(id,L(n,en),x,z,shape),storyProp:true,fixedProp:true})),point('minaRibbon',L('Minin trak ob ognju','Mina’s ribbon by the fire'),17,55.55,'ribbon'),
+    return [...trail.map(([id,x,z,shape,n,en])=>({...point(id,L(n,en),x,z,shape),storyProp:true,fixedProp:true})),point('minaRibbon',L('Minin trak ob ognju','Mina’s ribbon by the fire'),17.43,56.11,'ribbon'),
       {...point('minaHome','Mina',15.8,53.95,'sister'),body:0x9a4537,hair:0x633721,facing:.4},
       point('axle',L('Prevrnjeni voz','Overturned cart'),60.5,50.4,'cart'),
       ...settings.map(v=>({...point(v[8],L(v[9],v[10]),v[11],v[12],v[13]),storyProp:true}))]

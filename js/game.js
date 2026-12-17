@@ -1574,7 +1574,12 @@ if(lore){
     if(target?.o?.merchant)target.label=target.o.name;
     if(target&&['npc','place'].includes(target.kind)){
       const q=questTarget(),side=lore.current(target.o.id);
-      if(q.id&&q.id===target.o.id)target.label='◆ '+q.label;
+      if(q.id&&q.id===target.o.id){
+        const en=Dolina.i18n.en;
+        target.label=q.id==='minaRibbon'&&state.quest===0?(en?'Take ribbon':'Poberi trak'):
+          q.id==='mira'&&state.quest===0?(en?'Show ribbon':'Pokaži trak'):
+          q.id==='axle'?(en?'Inspect cart':'Preglej voz'):'◆ '+q.label
+      }
       else if(side&&state.track!==side.id)target.label=(Dolina.i18n.en?'Optional · ':'Stranska · ')+side.name
     }
     if(target?.kind==='standard'&&state.quest===5&&state.truce==='loaf')

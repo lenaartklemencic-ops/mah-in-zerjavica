@@ -5,11 +5,16 @@ Dolina.scenery=function(K,G,L){
   const shapes={};
   // Story props are modelled in world space so they share the light, shadows and scale.
   shapes.ribbon=model(({line,s,b})=>{
-    line('wood',0x604028,[-.3,0,0],[.22,.47,.03],.035);
-    for(let i=0;i<8;i++){
-      const a=i/8;b('plain',i%2?0xb52b24:0xdd3c2a,.22+a*.74,.47-a*.32+.072*sin(a*7),.04,.138,.17,.041,0,0,-.32+.36*cos(a*7))
+    // A fallen wool sash caught on a forked stick just outside the fire ring.
+    line('wood',0x563925,[-.33,-.18,.03],[-.23,.68,0],.061,.035);
+    line('wood',0xa87747,[-.24,.47,0],[-.4,.62,-.09],.037,.018);
+    s('plain',0xa41022,-.23,.61,.03,.19,.16,.15);
+    for(let i=0;i<10;i++){
+      const a=i/9;
+      b('plain',i===1||i===8?0xffbe64:i%2?0xa40927:0xd8142c,
+        -.215+a*.64,.599-a*.39+.063*sin(a*7),.051+.068*sin(a*4),.117,.181,.052,0,.22*cos(a*4),-.49+.42*cos(a*7))
     }
-    s('metal',gold,.24,.48,.06,.12,.13,.09)
+    for(const x of [-.22,-.021,.287])s('metal',gold,x,.656-(x+.24)*.68,.145,.082,.08,.063)
   });
   shapes.cart=model(({line,b,pole,s,part})=>{
     for(const i of [-1,1]){
@@ -465,9 +470,9 @@ Dolina.scenery=function(K,G,L){
       }
       if(o.shape==='blossom'&&s.tales.appleRoad>=3)add(shapes.hives,x+1.46,L.ground(x+1.46,z),z,0,.43);
       if(o.id==='minaRibbon'){
-        if(!G.state.embers.heard)add(shapes.ribbon,x-.36,y+.09,z);
+        if(!G.state.embers.heard)add(shapes.ribbon,x,y,z);
         if(!G.state.embers.heard||G.state.quest===25&&!G.state.embers.ending)
-          add(glow,x,y+.51+.07*sin(3*t),z,0,1.34,1.3,1,0xffcb71);
+          add(glow,x,y+.49+.054*sin(3*t),z-.09,0,.86,.81,1,0xffbe57);
         continue
       }
       if(o.id==='axle'){

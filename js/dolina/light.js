@@ -179,9 +179,23 @@ Dolina.light=function(T,renderer){
           vec3 b=(O+P*t)/r;
           float y=(k+t*q)/len;
           float f=dot(b,U)+.035*wave;
-          float band=.42+.47*exp(-29.*f*f)+.32*exp(-105.*(f-.48)*(f-.48));
+          float band=.34+.34*exp(-29.*f*f);
           float fringe=1.-smoothstep(.015,1.,dot(b,b));
           scatter+=fringe*band*smoothstep(0.,.135,y)*(1.-smoothstep(.77,1.,y))*smoothstep(.11,1.9,t);
+        }
+        // Trace the two narrow openings separately. Their axes stay fixed to the
+        // trees, even when the observer turns perpendicular to the shaft.
+        float threads=0.;
+        for(int i=0;i<2;i++){
+          float side=i==0?-.245:.33;
+          float width=i==0?.255:.148;
+          vec3 slit=O-r*(U*(side+.031*wave)+V*(.19-.26*float(i)));
+          float t=clamp(-dot(slit,P)/aa,lo,hi);
+          vec3 off=(slit+P*t)/(r*width);
+          float drift=(k+t*q)/len;
+          float fade=smoothstep(.03,.18,drift)*(1.-smoothstep(.76,.994,drift));
+          float edge=smoothstep(0.,r*width,min(t-lo,hi-t));
+          threads+=exp(-1.3*dot(off,off))*fade*edge*smoothstep(.36,2.4,t)*(i==0?.68:.49);
         }
         // Dust travels with the air inside each individual shaft in world space.
         for(int j=0;j<2;j++){
@@ -192,7 +206,7 @@ Dolina.light=function(T,renderer){
           vec3 gap=mote-t*D;
           if(t>lo&&t<hi) dust+=exp(-dot(gap,gap)/(.00019+.000005*t*t))*sin(3.14159*y)*smoothstep(.75,2.,t);
         }
-        float energy=.208*min(2.6,(hi-lo)/r)*scatter*(.93+.26*max(0.,-q));
+        float energy=(.211*min(2.51,(hi-lo)/r)*scatter+threads)*(.94+.26*max(0.,-q));
         gl_FragColor=vec4(lightTint,strength*vTube.z*(energy*(1.+.055*wave)+dust*1.65));
       }`
   });
@@ -205,7 +219,7 @@ Dolina.light=function(T,renderer){
     const warm=heat*day;
     uAir.towards.value.copy(source.key);
     uAir.lightTint.value.set(.38+.62*day,.62+.268*day-.271*warm,1.-.39*day-.282*warm);
-    uAir.strength.value=clear**1.65*energy*(.147+.048*day+.064*warm);
+    uAir.strength.value=clear**1.48*energy*(.156+.075*day+.062*warm);
     uAir.seconds.value=seconds;
     beams.instanceMatrix.needsUpdate=true;
     const previous=renderer.autoClear;

@@ -240,8 +240,21 @@ Dolina.land = function (K,G,scene) {
         vec3 meadow=texture2D(map,vMapUv).rgb;
         vec3 path=texture2D(dirt,vMapUv*1.36).rgb*vec3(2.5,2.1,1.68);
         vec3 stonePath=texture2D(stone,vMapUv*1.7).rgb;
-        vec3 cliff=texture2D(rocks,vMapUv*.48).rgb;
-        if(vMasks.z>.005)cliff=mix(cliff,texture2D(rocks,vMapUv*1.73+.13*cliff.rg).rgb,.29);
+        // Project cliff strata across each exposed side in metres. Ground UVs
+        // alone stretch a single patch of colour across an entire escarpment.
+        vec3 cliff=vec3(.39);
+        if(vMasks.z>.005){
+          vec3 weights=abs(landNormal);
+          weights*=weights;weights*=weights;
+          weights/=max(.001,weights.x+weights.y+weights.z);
+          vec3 stoneUV=site*vec3(.357,.472,.357);
+          stoneUV.y+=.23*sin(.47*site.x-.39*site.z)+.09*sin(site.z*1.37+.55*site.x);
+          cliff=weights.x*texture2D(rocks,stoneUV.zy).rgb+
+                weights.y*texture2D(rocks,stoneUV.xz).rgb+
+                weights.z*texture2D(rocks,stoneUV.xy).rgb;
+          float seam=.95+.083*sin(stoneUV.y*5.7+cliff.g*3.9);
+          cliff*=seam;
+        }
         float gravel=smoothstep(.15,.83,vMasks.x+.6*path.g-.07);
         vec3 ground=mix(meadow*vec3(.76,1.54,.79),mix(path,stonePath,vMasks.y),gravel);
         diffuseColor.rgb*=mix(ground,cliff*vec3(.84,.94,1.04),vMasks.z);
@@ -300,7 +313,7 @@ Dolina.land = function (K,G,scene) {
         masks.push(max(road(x,z),bank,village*.94,town*.29),village,max(steep,bank*.54));
         zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog,reliefHeight(x,z));
         p.setY(i,h);
-        uv.setXY(i,x/4+(alpine?.17*h:0),z/4+(alpine?.23*h:steep*h*.16));
+        uv.setXY(i,x/4,z/4);
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('masks',new T.Float32BufferAttribute(masks,3));
       geo.setAttribute('zone',new T.Float32BufferAttribute(zones,3));
@@ -768,11 +781,11 @@ Dolina.grove = function(K,G,L){
   }
   fan.computeVertexNormals();
   const fir=model(({pole,line,part,plane})=>{
-    pole('bark',0xd6c6ab,0,2.95,0,.159,.012,5.98,9);
-    pole('bark',0x9b9473,0,.27,0,.24,.14,.67,7);
+    pole('bark',0xd6c6ab,0,2.74,0,.17,.012,6.4,9);
+    pole('bark',0x9b9473,0,.067,0,.249,.14,1.076,7);
     for(let i=0;i<8;i++){
       const a=i*2.39;
-      line('bark',0x938569,[0,.43,0],[.57*sin(a),-.02,.55*cos(a)],.117,.033,4);
+      line('bark',0x938569,[0,.43,0],[.52*sin(a),-.24,.49*cos(a)],.117,.033,4);
       line('bark',0xbba486,[0,.67+i*.13,0],[.58*sin(a),.44+i*.13,.47*cos(a)],.038,.009,4)
     }
     for(let j=0;j<12;j++){
@@ -790,8 +803,8 @@ Dolina.grove = function(K,G,L){
     for(let i=0;i<3;i++)part(plane,'pine',0xa2b685,0,5.36,0,1.17,1.85,1,0,i*pi/3);
   });
   const midFir=model(({pole,part,plane,line})=>{
-    pole('bark',0xd3c2a7,0,2.79,0,.159,.024,5.72,7);
-    for(let i=0;i<4;i++)line('bark',0xa99074,[0,.36,0],[.5*sin(1.61*i),-.04,.47*cos(1.61*i)],.102,.023,4);
+    pole('bark',0xd3c2a7,0,2.525,0,.18,.024,6.25,7);
+    for(let i=0;i<4;i++)line('bark',0xa99074,[0,.36,0],[.45*sin(1.61*i),-.225,.43*cos(1.61*i)],.102,.023,4);
     for(let i=0;i<3;i++)part(plane,'pine',0xa2b685,0,4.52,0,1.97,3.54,1,0,i*pi/3);
     for(let j=0;j<6;j++)for(let i=0;i<4;i++){
       const a=i*1.571+j*2.39,l=(1.74-.21*j)*(.91+.14*sin(a*7));
@@ -805,8 +818,8 @@ Dolina.grove = function(K,G,L){
   }
   crownlet.computeVertexNormals();
   const oak=model(({pole,part,line,plane})=>{
-    pole('bark',0xd7d1bf,0,1.53,0,.245,.102,3.19,9);
-    for(let i=0;i<6;i++)line('bark',0x958672,[0,.67,0],[.61*sin(i*2.4),.02,.58*cos(i*2.4)],.143,.047,5);
+    pole('bark',0xd7d1bf,0,1.205,0,.275,.102,3.84,9);
+    for(let i=0;i<6;i++)line('bark',0x958672,[0,.67,0],[.54*sin(i*2.4),-.27,.49*cos(i*2.4)],.143,.047,5);
     for(let i=0;i<13;i++){
       const a=i*2.39,y=1.15+i*.132,w=1.03-i*.052;
       const u=sin(a)*w,v=cos(a)*w;
@@ -821,8 +834,8 @@ Dolina.grove = function(K,G,L){
   });
   // Off-axis cards fill the crown from above without a second full-detail tree.
   const midOak=model(({pole,part,line})=>{
-    pole('bark',0xd1c9a9,0,1.58,0,.209,.071,3.2,6);
-    for(let j=0;j<4;j++)line('bark',0xa89176,[0,.51,0],[.61*sin(j*2.4),.01,.57*cos(j*2.4)],.12,.032,4);
+    pole('bark',0xd1c9a9,0,1.24,0,.25,.071,3.88,6);
+    for(let j=0;j<4;j++)line('bark',0xa89176,[0,.51,0],[.54*sin(j*2.4),-.27,.49*cos(j*2.4)],.12,.032,4);
     for(let j=0;j<10;j++){
       const a=j*2.395,u=sin(a)*(1.23-j*.094),v=cos(a)*(1.23-j*.094),h=2.41+j*.23+.171*sin(a*4);
       if(j<6){
@@ -855,12 +868,12 @@ Dolina.grove = function(K,G,L){
     b.customProgramCacheKey=()=>key
   }
   const farFir=model(({part,plane,b})=>{
-    b('ridgelit',0x654932,0,.98,0,.235,2.4,.235);
+    b('ridgelit',0x654932,0,.68,0,.235,3,.235);
     for(let i=0;i<3;i++)part(plane,'ridgepine',0xb7cbae,0,3.1,0,3.72,6.2,1,-.078,i*pi/3);
     for(let j=0;j<6;j++)part(plane,'ridgespray',0x839d6a,.67*sin(j*1.047),2.65+.55*(j%2),.67*cos(j*1.047),2,2.17,1,-1.22,j*1.047)
   });
   const farOak=model(({part,plane,b})=>{
-    b('ridgelit',0x725842,0,1.3,0,.29,2.64,.29);
+    b('ridgelit',0x725842,0,.91,0,.29,3.42,.29);
     for(let j=0;j<5;j++){
       const a=j*2.4,u=.825*sin(a),v=.825*cos(a);
       part(plane,'ridgeleaf',j<3?0x859751:0xbac472,u,3.31+j*.122,v,2.93,2.94,1,-.42,a);
@@ -868,7 +881,7 @@ Dolina.grove = function(K,G,L){
     }
   });
   const farWinter=model(({part,plane,b,line})=>{
-    b('ridgelit',0x715342,0,1.08,0,.25,2.72,.25);
+    b('ridgelit',0x715342,0,.84,0,.25,3.2,.25);
     for(let i=0;i<3;i++)part(plane,'ridgepine',0x749e98,0,3.3,0,3.3,5.25,1,0,i*pi/3);
     for(let j=0;j<9;j++){
       const a=j*2.39,y=1.98+j*.41,r=1.45-.112*j;
@@ -931,12 +944,13 @@ Dolina.grove = function(K,G,L){
   const grove=[];
   // Frame the original starting clearing with a few non-harvestable boundary trees.
   for(const [x,z] of [[10,50],[8,55],[9,53],[10,56],[10,59.5],[24.6,56],[26.5,52],[26,47],[18.8,46],[8,43],[8.5,46],[22,44.5],[16,45.9],[27,60],[29,43]]){
+    if(abs(L.ground(x,z+.55)-L.ground(x,z-.55))>.64||abs(L.ground(x+.55,z)-L.ground(x-.55,z))>.64)continue;
     grove.push({type:'tree',x:x*32,y:z*32,id:'glade'+x+'_'+z})
   }
   // Stationary crowns follow the wooded western flank and northern pass.
   const skirt=rand(9204);
   function edgeTree(x,z){
-    if(abs(x-G.riverCenter(z))<5||Dolina.paths.distance(x,z)<.7||L.ground(x,z)<.25)return;
+    if(abs(x-G.riverCenter(z))<5||Dolina.paths.distance(x,z)<.7||L.ground(x,z)<.25||abs(L.ground(x,z+.4)-L.ground(x,z-.4))>.72||abs(L.ground(x+.4,z)-L.ground(x-.4,z))>.72)return;
     grove.push({type:'tree',x:x*32,y:z*32,id:'slope'+grove.length,frost:z<8})
   }
   for(let z=7;z<G.WH-13;z+=1.46+skirt()*1.28)edgeTree(.18+skirt()*1.69,z);
@@ -1072,16 +1086,16 @@ Dolina.grove = function(K,G,L){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
       if(G.state.harvested[o.id])continue;
       const d=(u-x)**2+(v-z)**2;
-      if(o.type==='tree'&&!o.snag&&!air&&!G.lore.look&&d<625&&yaw<1.38&&beams.count<128){
+      if(o.type==='tree'&&!o.snag&&!air&&!G.lore.look&&d<625&&yaw<1.68&&beams.count<128){
         const seed=(u*.643+v*.378)%1;
-        const level=(conifer?4.65:3.98)*size;
+        const level=(conifer?5.51:4.59)*size;
         const run=(level+1.12)/max(.18,source.key.y);
         const sx=source.key.x,sz=source.key.z;
         const gap=(seed<.5?-1:1)*(conifer?1.22:1.55)*size/hypot(sx,sz);
         const ax=u-sz*gap,az=v+sx*gap;
         if(see(ax-sx*run*.5,az-sz*run*.5,run*.5+2)){
           const data=beams.instanceMatrix.array,j=16*beams.count++;
-          data[j]=size*(.62+.52*seed);
+          data[j]=size*(.51+.45*seed);
           data[j+5]=run;
           data[j+10]=(1-K.ease(169,625,d))*(.62+.38*seed);
           data[j+12]=ax;data[j+13]=h+level;data[j+14]=az;data[j+15]=1

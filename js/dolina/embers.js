@@ -52,9 +52,7 @@ Dolina.embers=function(G,ops){
     const ribbon=G.lore.known('minaRibbon');
     if(story().heard||story().introduced||!ribbon||Math.hypot(s().x-ribbon.x,s().y-ribbon.y)>4*G.T)return;
     story().introduced=true;
-    const note=$('firstVoice');
-    note.textContent=L('Ob ognju leži Minin rdeči trak.','Mina’s red ribbon lies by the fire.')+'  ['+key('e')+']';
-    note.classList.add('heard');
+    // The marker and the action prompt already tell the player where to look.
     emit(ribbon.x,ribbon.y,'#ffc471',10)
   }
   function opening(){
@@ -136,8 +134,8 @@ Dolina.embers=function(G,ops){
     const a=s(),q=a.quest,b=story(),e=key('e'),bag=a.inventory;
     if(a.ride)return key('q')+L('  Pristani pri cilju','  Land near your goal');
     if([6,18,23].includes(q)||G.player.lock)return key('shift')+L(' Obramba  ·  ',' Parry  ·  ')+key('f')+L(' Protinapad',' Counter');
-    if(q===0&&!b.heard)return e+L('  Poberi trak','  Take ribbon');
-    if(q===0)return e+L('  Pokaži trak','  Show ribbon');
+    if(q===0&&!b.heard)return L('To je prva sled za tvojo sestro.','Your first clue about your sister.');
+    if(q===0)return L('Zadnja je videla Mino pri mostu.','She last saw Mina at the bridge.');
     if(q===1&&!b.bridge)return Math.hypot(a.x-60.5*32,a.y-50.4*32)<55?e+L('  Preglej voz','  Inspect cart'):a.x<54*32?L('Skozi Kresnikovo na vzhod','East through Kresnikovo'):L('Voz je na vzhodnem bregu','Cart on the east bank');
     if(q===1)return L('Sledi rdečim zastavam','Follow the red banners');
     if(q===2)return L('Sledi modrim zastavam','Follow the blue banners');

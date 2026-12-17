@@ -170,7 +170,7 @@ Dolina.start=function(G){
     const eye=camera.position,dx=x-eye.x,dz=z-eye.z;
     const depth=dx*forward.x+dz*forward.z;
     if(depth>=reach-.025||depth+rx+rz<0)return false;
-    const pad=(hidden?.104:.026)+.19*min(1,max(0,depth/reach));
+    const pad=(hidden?.129:.044)+.32*min(1,max(0,depth/reach));
     rx+=pad;rz+=pad;
     let a=0,b=reach-.025;
     if(abs(forward.x)<.00001){if(abs(dx)>rx)return false}
@@ -663,7 +663,7 @@ Dolina.start=function(G){
       // Stay above the ground at low pitch while still letting the player look up.
       if(!boat&&!vista&&!ride&&!panorama&&elevation<0)look.y-=sin(elevation)*length;
       camera.position.y=max(camera.position.y,land.height(camera.position.x,camera.position.z)+.68)
-      if(!ride&&!vista&&x>51&&x<171&&z<46){
+      if(!ride&&!vista&&(z<46&&x<171||x>288&&x<350&&z>84&&z<124)){
         // Keep the eye above a ridge when the orbit crosses an uphill bend.
         for(let i=1;i<9;i++){
           const f=i/9,u=x+(camera.position.x-x)*f,v=z+(camera.position.z-z)*f;
@@ -778,7 +778,7 @@ Dolina.start=function(G){
             if(!g.discoveries[o.id]&&r<4.4)diamond(a,h,b,r<2.6?G.items[o.reward].name:'');
             continue
           }
-          const mark=questMark(o,a,o.id==='minaRibbon'?h-.56:h,b,r);
+          const mark=questMark(o,a,o.id==='minaRibbon'?h-.64:h,b,r);
           if(o.id===q.id&&mark)marked=true;
           if(r<3.2&&o.id!=='minaRibbon'&&(mark||o.shape==='ledge'))caption(a,h+(mark?.73:.45),b,o.name,'#ffe7bf',15)
         }
