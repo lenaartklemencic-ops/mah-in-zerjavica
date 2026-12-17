@@ -60,10 +60,8 @@ Dolina.atlas=function(G,canvas){
       p.strokeStyle=color;p.lineWidth=w;p.stroke(river)
     }
     const pond=new Path2D();
-    for(let j=0;j<=96;j++){
-      const a=j*PI/48,d=1+.025*cos(11*a)+.019*sin(8*a);
-      pond.lineTo(1818+d*300*cos(a),900+d*204*sin(a))
-    }
+    for(const [x,z] of Dolina.east.outline)pond.lineTo(x*6,z*6);
+    pond.closePath();
     p.fillStyle=sea;p.fill(pond);p.lineWidth=2;p.strokeStyle=ink;p.stroke(pond);
     for(let j=0;j<125;j++){
       const x=1522+rnd()*592,y=703+rnd()*398;
@@ -206,7 +204,7 @@ Dolina.atlas=function(G,canvas){
     }
     for(const h of Dolina.east.pins)text(c,h.kind==='mill'?'⚙':'⚑',h.x*6,h.z*6,27);
     for(const o of G.adventure.lots)if(G.adventure.eligible(o))text(c,G.adventure.own(o)?'⌂ Dom':'⌂ '+o.name,o.x*u,o.y*u,17);
-    for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda')]){
+    for(const o of [...G.lore.ledges,G.lore.known('kresnikInn'),G.lore.known('ajda'),...G.npcs.filter(n=>n.market)]){
       if(s.explored?.[Math.floor(o.x/160)+'_'+Math.floor(o.y/160)])text(c,o.merchant?'✧':o.shape==='ledge'?'▲':'⚑',o.x*u,o.y*u,22)
     }
     const a=Date.now()/1000;

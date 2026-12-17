@@ -162,14 +162,18 @@ Dolina.land = function (K,G,scene) {
       const {position:p,uv}=geo.attributes,colors=[],masks=[],zones=[];
       for(let i=0;i<p.count;i++){
         const x=p.getX(i),z=p.getZ(i),h=height(x,z),d=shore(x,z);
-        const village=max(ease(1,0,Dolina.east.city(x,z)*.4),ease(1,0,max((abs(x-41)-7)/3,(abs(z-53)-9)/3)));
+        const town=ease(3,0,Dolina.east.city(x,z));
+        const square=max(abs(x-408)-12,abs(z-214)-7);
+        const main=min(abs(x-408),abs(z-214));
+        const paving=town?max(ease(1.8,0,square),ease(2.16,1.58,main),ease(.76,.15,Dolina.paths.distance(x,z))):0;
+        const village=max(town*paving,ease(1,0,max((abs(x-41)-7)/3,(abs(z-53)-9)/3)));
         const alpine=wild.snow(x,z),bog=wild.bog(x,z);
         const steep=alpine||h>1.3?ease(.46,1.39,hypot(height(x,z+.41)-height(x,z-.41),height(x+.41,z)-height(x-.41,z))):0;
         const ice=steep*.18,bank=ease(1.2,-.18,d);
         const heath=bog*.91;
         const brightness=(1+.22*sin(x*.82+z*.36)+.18*cos(z*1.27-x*.42))*(.94+.14*sin(x*.3+z*.43));
         colors.push(brightness*(1+heath*.07+ice*1.9),brightness*(1-heath*.25+ice*1.85),brightness*(.94+heath*.19+ice*2.15));
-        masks.push(max(road(x,z),bank,village*.78),village,max(steep,bank*.54));
+        masks.push(max(road(x,z),bank,village*.94,town*.29),village,max(steep,bank*.54));
         zones.push(alpine*(1-.91*steep)*(.9+.12*sin(x*2+z)),bog);
         p.setY(i,h);
         uv.setXY(i,x/4+(alpine?.17*h:0),z/4+(alpine?.23*h:steep*h*.16));
@@ -292,6 +296,10 @@ Dolina.land = function (K,G,scene) {
       const u=i/width,lobe=.5+.5*cos(6*pi*u+.83*layer);
       heights[i]=max(9,([129,88,60][layer]+[106,75,38][layer]*relief(u)+[44,24,17][layer]*lobe))
     }
+    if(layer===2)for(let i=0;i<width;i++){
+      const u=i/width;
+      heights[i]=max(52,heights[i]+17+6*noise(u,7)+4*noise(u,9))
+    }
     const h=i=>heights[(i+width)%width];
     for(let i=0;i<width;i++)lightness[i]=.21*(h(i+1)-h(i-1))+.088*(h(i+5)-h(i-5))+.031*(h(i+18)-h(i-18));
     const tex=canvas(width,rows,c=>{
@@ -315,13 +323,17 @@ Dolina.land = function (K,G,scene) {
     function clampShade(v){return max(.05,min(.95,v))}
     tex.colorSpace='';tex.wrapS=T.RepeatWrapping;
     const r=[158,129,106][layer],geometry=new T.CylinderGeometry(r,r,r*.49,96,1,true);
-    geometry.translate(0,r*.175,0);
+    geometry.translate(0,r*.192,0);
     const uniforms={ridge:{value:tex},haze:{value:scene.fog.color},day:skyUniforms.day,cloud:skyUniforms.cloud,
       low:{value:color([0x465b70,0x405569,0x28463e][layer])},high:{value:color([0xb4a69a,0x758380,0x53695a][layer])},
-      depth:{value:[.26,.32,.4][layer]}};
+      depth:{value:[.36,.31,.25][layer]}};
     const m=new T.Mesh(geometry,new T.ShaderMaterial({side:T.BackSide,uniforms,
-      vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec2 v;uniform sampler2D ridge; uniform vec3 low,high,haze;
+      vertexShader:`varying vec2 v;varying float altitude;
+        void main(){
+          v=uv;altitude=(modelMatrix*vec4(position,1.)).y;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec2 v;varying float altitude;uniform sampler2D ridge; uniform vec3 low,high,haze;
         uniform float day,cloud,depth;
         void main(){
           vec4 info=texture2D(ridge,v);
@@ -329,28 +341,72 @@ Dolina.land = function (K,G,scene) {
           vec3 rock=mix(low,high,info.r);
           vec3 snow=mix(vec3(.43,.54,.69),vec3(1.,.945,.84),info.r);
           vec3 mountain=mix(rock,snow,info.g)*mix(vec3(.064,.12,.199),vec3(1.),day);
-          float air=mix(1.,depth,smoothstep(.14,.43,info.b))+.16*cloud;
+          // Overlapping tree belts continue through the old mist band.
+          float grove=1.-smoothstep(.19,.42,info.b+.045*info.r);
+          vec3 forest=mix(vec3(.021,.069,.061),vec3(.155,.24,.135),info.r);
+          mountain=mix(mountain,forest*mix(vec3(.067,.12,.19),vec3(1.),day),grove*.88);
+          float foothill=smoothstep(.0,12.,altitude);
+          float air=mix(1.,depth,smoothstep(.05,.241,info.b)*foothill)+.16*cloud;
           gl_FragColor=vec4(mix(mountain,haze,min(air,1.)),1.);
           #include <colorspace_fragment>
         }`
     }));
     m.renderOrder=7;scene.add(m);mountains.push(m)
   }
+  // A low belt of conifers blends the last terrain tiles into the taller ridges.
+  // Bake the tree line once. Its lower edge dissolves into the same ground mist.
+  const spurTexture=canvas(4096,160,c=>{
+    const seed=rand(7057);
+    for(let i=0;i<4096;i++){
+      const a=i*2*pi/4096;
+      const h=57+16*sin(8*a)+21*sin(5*a+.6)+9*sin(17*a)+6*cos(41*a)+seed()*7;
+      const light=.29+.18*cos(a*27)+.19*seed();
+      c.fillStyle='rgba(255,255,255,'+light+')';c.fillRect(i,160-h,1,h);
+      if(seed()>.51)continue;
+      c.beginPath();c.moveTo(i-2,168-h);c.lineTo(i,156-h-seed()*14);
+      c.lineTo(i+2,168-h);c.closePath();c.fill()
+    }
+  });
+  const spurs=new T.Mesh(new T.CylinderGeometry(1,1,1,112,1,true),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.BackSide,
+    uniforms:{woods:{value:spurTexture},day:skyUniforms.day,haze:{value:scene.fog.color}},
+    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;uniform sampler2D woods;uniform float day;uniform vec3 haze;
+      void main(){
+        float density=texture2D(woods,v).a;
+        vec3 pine=mix(vec3(.003,.011,.018),vec3(.048,.112,.081),day);
+        gl_FragColor=vec4(mix(haze,pine,.78),smoothstep(.0,.32,v.y)*density*.81);
+        #include <colorspace_fragment>
+      }`
+  }));
+  scene.add(spurs);
   // Reflect the sky, distant ridges, trees and buildings in a small linear buffer.
   // Clip everything below the water plane in the reflected camera's view space.
   const water=new T.Mesh(new T.PlaneGeometry(WW+260,WH+260).rotateX(-pi/2),new T.MeshLambertMaterial({color:0xffffff}));
   const mirror=new T.PerspectiveCamera(),vp=new T.Matrix4(),target=new V();
   mirror.layers.set(1);
-  for(const m of [sky,...mountains,...field.children])m.layers.enable(1);
+  for(const m of [sky,spurs,...mountains,...field.children])m.layers.enable(1);
   const clipPlane=new T.Plane(),plane4=new T.Vector4(),q=new T.Vector4();
   const waves={value:map('trail-n')},reflected={value:null},blend={value:0};
   let reservoir=null,refreshAt=-1,reflectionActive=false;
+  // The foam reads the exact same contour as the terrain and navigation.
+  const lakeDepth=canvas(512,384,c=>{
+    const image=c.createImageData(512,384);
+    for(let i=0;i<512*384;i++){
+      const u=239+((i%512)+.5)/4,v=198-(floor(i/512)+.5)/4;
+      image.data[i*4]=Math.round(255*sat(.5-Dolina.east.shore(u,v)/10));
+      image.data[i*4+3]=255
+    }
+    c.putImageData(image,0,0)
+  });
+  lakeDepth.colorSpace='';
   water.material.onBeforeCompile=s=>{
+    s.uniforms.lakeDepth={value:lakeDepth};s.uniforms.horizon=K.horizon;
     Object.assign(s.uniforms,{clock:time,waves,reflected,blend,reflectionVP:{value:vp},
       sunlight:skyUniforms.sun,sunPower:skyUniforms.day,cloudy:skyUniforms.cloud});
     s.fragmentShader=`
-      uniform sampler2D waves,reflected;
-      uniform float clock,blend,sunPower,cloudy;
+      uniform sampler2D waves,reflected,lakeDepth;
+      uniform float clock,blend,sunPower,cloudy,horizon;
       uniform vec3 sunlight;
       uniform mat4 reflectionVP;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -378,8 +434,8 @@ Dolina.land = function (K,G,scene) {
       stream=max(stream,53.8-max(max(39.-wp.z,wp.z-47.),0.)*.65);
       stream=mix(stream,56.96,smoothstep(0.,9.2,11.-abs(wp.z-90.45)));
       float riverEdge=2.15-abs(wp.x-stream-.4);
-      float edge=min(riverEdge,34.-length((wp.xz-vec2(303.,150.))*vec2(.68,1.)));
-      edge=min(edge,(length((wp.xz-vec2(286.,152.))/vec2(11.,8.))-1.)*8.);
+      float pondEdge=(texture2D(lakeDepth,(wp.xz-vec2(239.,102.))/vec2(128.,96.)).r-.5)*10.;
+      float edge=max(riverEdge,pondEdge);
       float bay=1.-smoothstep(-.4,1.85,edge+.28*ripple.y);
       float surf=(1.-smoothstep(.0,.17,abs(edge+.15+.09*sin(clock*2.+wp.z*4.)+.24*ripple.x)))*(.55+.4*ripple.y);
       float ribbons=pow(max(0.,sin(dot(current,vec2(3.,7.))+6.*ripple.y-clock*1.6)),7.);
@@ -389,7 +445,7 @@ Dolina.land = function (K,G,scene) {
       lake=mix(lake,outgoingLight*vec3(.017,.046,.032)*(1.+ripple.y*.72),marsh);
       reflectedSky=mix(reflectedSky,reflectedSky*vec3(.55,.82,.65),marsh);
       outgoingLight=mix(lake,reflectedSky,fresnel)+vec3(2.4,1.66,.93)*glitter*(1.-.82*marsh)*sunPower*(1.-cloudy);
-      #include <opaque_fragment>`)
+      #include <opaque_fragment>`).replace('#include <fog_fragment>',`\n      #include <fog_fragment>\n      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(horizon*.84,horizon+2.,length(wp.xz-cameraPosition.xz)));`)
   };
   water.position.set(WW/2,0,WH/2);water.renderOrder=5;water.receiveShadow=true;scene.add(water);
   function releaseWater(){
@@ -436,16 +492,20 @@ Dolina.land = function (K,G,scene) {
     }
   }
   function update(cam,sun,day,cloud,indoor,dist){
-    sky.visible=water.visible=!indoor;field.visible=!indoor;
+    sky.visible=water.visible=spurs.visible=!indoor;field.visible=!indoor;
     if(indoor){for(const m of mountains)m.visible=false;return}
     const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(sun);
-    u.haze.value.copy(scene.fog.color).convertLinearToSRGB();sky.position.copy(cam.position);
+    u.haze.value.copy(scene.fog.color).convertLinearToSRGB().lerp(color(0xe4e9e9),day*.73);sky.position.copy(cam.position);
     mountains.forEach((m,i)=>{
       // Bring the foothills below the airborne horizon while keeping snow lines stable.
       const lift=max(0,cam.position.y-3),spread=lift*[.76,1.29,1.61][i];
       m.visible=true;m.scale.y=1+spread/(.49*[158,129,106][i]);
       m.position.set(cam.position.x*(.977-i*.024),cam.position.y*.86-spread*.86,cam.position.z*(.977-i*.024))
     });
+    const ring=dist*.963;
+    spurs.scale.set(ring,ring*.165,ring);
+    spurs.rotation.y=.00047*(cam.position.x+cam.position.z);
+    spurs.position.set(cam.position.x,ring*.0825,cam.position.z);
     field.ensure(cam.position.x,cam.position.z,dist);
     for(const mesh of field.children){
       mesh.geometry=G.state.ride||G.detail===0&&mesh.landscape.boundingSphere.center.x>25&&mesh.landscape.boundingSphere.center.z>46?mesh.airscape:mesh.landscape;

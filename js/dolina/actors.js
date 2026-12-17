@@ -220,7 +220,8 @@ Dolina.actors=function(K,G,L,B){
     pole('plain',0x59402e,0,-.346,.051,.057,.075,.233,9,-.35);
     s('plain',skin,0,-.489,.098,.124,.168,.135)});
   // The border travels with the cloth, so it never floats over deep folds.
-  function weave(heraldry){
+  const cloakWind={value:new T.Vector4()},stillAir={value:new T.Vector4()};
+  function weave(heraldry,playerCloak=heraldry){
     const fabric=K.canvas(1024,1536,c=>{
       c.scale(2,2);
       const dye=c.createLinearGradient(0,0,0,768);
@@ -266,13 +267,17 @@ Dolina.actors=function(K,G,L,B){
     fabric.anisotropy=8;
     const cloth=new T.MeshLambertMaterial({map:fabric,side:T.DoubleSide,vertexColors:true});
     cloth.onBeforeCompile=s=>{
-      s.uniforms.clothTime=K.time;
-      s.vertexShader='uniform float clothTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      s.uniforms.clothTime=K.time;s.uniforms.wind=playerCloak?cloakWind:stillAir;
+      s.vertexShader='uniform vec4 wind;uniform float clothTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
-        float pull=pow(1.-uv.y,1.8);
-        transformed.z+=pull*(.084*sin(clothTime*3.1+uv.y*8.+uv.x*6.)-.074+.045*sin(clothTime*1.41+uv.y*4.));
-        transformed.x+=.108*pull*sin(clothTime*2.7+uv.y*7.);
-        transformed.y+=.036*pull*sin(clothTime*2.+uv.x*5.);
+        float hem=1.-uv.y,pull=hem*hem;
+        float wave=clothTime*4.8-hem*8.+uv.x*2.;
+        float ripple=sin(wave)+.42*sin(wave*2.35+uv.x*5.);
+        float gust=wind.x+.65*wind.w;
+        transformed.z+=pull*((.046+.079*gust)*ripple-.069-.12*wind.x);
+        transformed.x+=pull*((.065+.072*gust)*sin(clothTime*3.1-hem*6.)+wind.y*.35);
+        transformed.y+=pull*(.036*sin(wave+uv.x*5.)+.104*wind.z-.13*wind.w);
+        transformed.x*=1.+hem*gust*.067;
       `);
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
         float velvet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
@@ -281,7 +286,7 @@ Dolina.actors=function(K,G,L,B){
     };
     return cloth
   }
-  K.materials.solar=weave(true);K.materials.wool=weave(false);
+  K.materials.solar=weave(true);K.materials.wool=weave(false);K.materials.travelWool=weave(false,true);
   function capeShape(m){
     return model(o=>{
       const g=new T.PlaneGeometry(1,1,48,28),p=g.attributes.position;
@@ -294,7 +299,7 @@ Dolina.actors=function(K,G,L,B){
       g.computeVertexNormals();o.part(g,m,0xffffff,0,0,0)
     })
   }
-  const mantle=capeShape('wool'),regalia=capeShape('solar');
+  const mantle=capeShape('wool'),regalia=capeShape('solar'),travelMantle=capeShape('travelWool');
   const clasps=model(o=>{
     for(const i of [-1,1]){
       o.line('plain',0x633333,[i*.225,1.209,-.104],[i*.168,1.198,.161],.062,.043,9);
@@ -554,8 +559,23 @@ Dolina.actors=function(K,G,L,B){
     }
     if(boss||troll)part(horns,0,0,0);
     if(hero||boss||o.elf||o.id==='mira'){
-      const ripple=seat?.94:.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
-      part(hero&&!robeOn&&!hood?regalia:mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero&&!hood&&!robeOn?0xffffff:body);
+      let ripple=.024*sin(K.time.value*3.6)+a.v*.29+stance*.44+lunge*.16;
+      if(hero){
+        const air=seat?K.sat((g.ride.speed||0)/14.4):0;
+        const jumpRate=max(-1,min(1,((a.lift??liftOff)-liftOff)/max(.001,dt*5)));
+        a.lift=liftOff;
+        const motion=cloakWind.value,relax=1-Math.exp(-dt*8);
+        const turn=seat?-g.ride.turn:max(-1,min(1,delta*1.9+(dx*cos(a.rot)-dz*sin(a.rot))/max(.001,dt*4)));
+        motion.x+=((seat?.4+air*.6:a.v)-motion.x)*relax;
+        motion.y+=(turn-motion.y)*relax;
+        motion.z+=((seat?g.ride.climb:jumpRate)-motion.z)*relax;
+        motion.w+=((seat?1:0)-motion.w)*relax;
+        const trail=seat?.88+.29*air+.082*sin(K.time.value*4.49-1.6)+.13*motion.z:
+          .04+.32*motion.x+.45*stance+.18*min(1,liftOff)+.37*max(0,motion.z)+.18*lunge+(sitting?.57:0);
+        a.trail=(a.trail??trail)+(trail-(a.trail??trail))*(1-Math.exp(-dt*12));
+        ripple=a.trail+.035*sin(K.time.value*3.6)+.043*sway
+      }
+      part(hero?(robeOn||hood?travelMantle:regalia):mantle,0,1.208-.158*sin(ripple),-.158*(1-cos(ripple)),ripple,-twist*.11,-twist*.07,hero&&!hood&&!robeOn?0xffffff:body);
       if(hero)part(clasps,0,0,0)
     }
     for(const i of [-1,1]){

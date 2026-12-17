@@ -223,7 +223,8 @@ Dolina.start=function(G){
     return true
   }
   let rumbleAt=0,wet=false,lightning=-5;
-  let rainAt=0,crackleAt=0;
+  let rainAt=0,crackleAt=0,rainMix=0,snowMix=0,squall=0,density=0;
+  const airTint=new T.Color();
   const rain=K.rand(715),motes=Array.from({length:470},()=>[rain(),rain(),rain()]);
   const flyGlow=document.createElement('canvas');flyGlow.width=flyGlow.height=48;
   const fc=flyGlow.getContext('2d'),fg=fc.createRadialGradient(24,24,0,24,24,24);
@@ -267,8 +268,8 @@ Dolina.start=function(G){
       }
     }
     ctx.restore();
-    const snow=Dolina.wilds.snow(x,z);
-    const storm=G.weather==='storm',raining=snow<.46&&(storm||G.weather==='rain');
+    const snow=snowMix;
+    const storm=squall>.55,raining=rainMix>.015;
     if(raining&&!G.menu){
       if(!wet)rumbleAt=clock+(storm?2.3:7.5);
       if(clock>=rumbleAt){
@@ -279,23 +280,25 @@ Dolina.start=function(G){
     }
     wet=raining&&!G.menu;
     if(!G.state.settings.weatherFx)return;
-    if(snow>=.46){
+    if(snow>.01){
       ctx.save();ctx.fillStyle='#effaff';
-      const count=storm?280:G.weather==='rain'?205:quality?108:66;
-      for(let i=0;i<count;i++){
+      const count=quality?108:66;
+      for(let i=0;i<280;i++){
         const [u,v,w]=motes[i],f=.34+.66*w;
         const a=((u+clock*.037*f+.012*sin(clock+i)+1)%1)*screenW;
         const b=((v+clock*(.08+.154*w))%1)*screenH;
-        ctx.globalAlpha=snow*(.33+.53*w);ctx.beginPath();ctx.arc(a,b,.42+1.54*w,0,pi*2);ctx.fill()
+        ctx.globalAlpha=snow*(.33+.53*w)*(i<count?1:i<205?cloud:squall);ctx.beginPath();ctx.arc(a,b,.42+1.54*w,0,pi*2);ctx.fill()
       }
       ctx.restore()
-    }else if(raining){
+    }
+    if(raining){
+      ctx.save();ctx.globalAlpha=rainMix;
       const gust=(.119+.034*sin(clock*.81)),wind=clock*.129+.057*sin(clock*.8);
       for(let layer=0;layer<3;layer++){
         ctx.strokeStyle=['#d8e6eb3d','#dceaf461','#eefaff80'][layer];ctx.lineWidth=.63+.29*layer;ctx.beginPath();
         for(let i=layer;i<(quality?470:230);i+=3){
           const [u,v,w]=motes[i],speed=.74+.48*layer+w*.33;
-          const a=((u+wind*speed)%1)*screenW,b=((v+clock*speed)%1)*screenH,len=(6+w*9+layer*5)*(storm?1.26:1);
+          const a=((u+wind*speed)%1)*screenW,b=((v+clock*speed)%1)*screenH,len=(6+w*9+layer*5)*(1+.26*squall);
           ctx.moveTo(a,b);ctx.lineTo(a+len*gust*screenW/screenH,b+len)
         }
         ctx.stroke()
@@ -309,7 +312,9 @@ Dolina.start=function(G){
         ctx.beginPath();ctx.ellipse(projected.x,projected.y,1+f*10,.46+f*2.3,0,0,pi*2);ctx.stroke()
       }
       if(storm&&!reduce&&clock-lightning<.48){ctx.fillStyle='rgba(201,223,248,'+.115*(1-(clock-lightning)/.48)+')';ctx.fillRect(0,0,screenW,screenH)}
-    }else{
+      ctx.restore()
+    }
+    if(snow+rainMix<.998){
       ctx.save();ctx.globalCompositeOperation='lighter';
       for(let i=0;i<57;i++){
         const [u,v,w]=motes[i];
@@ -318,7 +323,7 @@ Dolina.start=function(G){
         if(!alpha||!point(a,land.ground(a,b)+.86+w*2.8+cos(i+clock)*.28,b))continue;
         const r=(.66+.34*sin(i*7+clock*(1.9+w)))*(.57+.43*w);
         const size=(7+10*r)*(1.36-.61*day);
-        ctx.globalAlpha=alpha*r*(1-.64*day);ctx.drawImage(flyGlow,projected.x-size*.5,projected.y-size*.5,size,size)
+        ctx.globalAlpha=alpha*r*(1-.64*day)*(1-snow-rainMix);ctx.drawImage(flyGlow,projected.x-size*.5,projected.y-size*.5,size,size)
       }
       ctx.restore()
     }
@@ -431,7 +436,12 @@ Dolina.start=function(G){
     const y=indoor?0:land.ground(x,z);
     const panorama=menu&&first&&!indoor&&abs(x-17)<1.9&&abs(z-57)<2;
     const flying=ride?.phase==='fly'&&!reduce,cruise=flying?sat(ride.speed/14.4):0;
-    const drift=flying?(1-cruise)*.011*sin(clock*.81):0;
+    const drift=flying?(.022-.009*cruise)*sin(clock*.91)+.005*sin(clock*1.75):0;
+    const beat=flying?sin(clock*4.49-1.68):0;
+    const fov=54+cruise*4.2;
+    if(abs(camera.fov-fov)>.002){
+      camera.fov+=(fov-camera.fov)*(changed||reduce?1:1-Math.exp(-dt*3.1));camera.updateProjectionMatrix()
+    }
     const yaw=angle+drift+(flying?.105*ride.turn:0);
     const elevation=ride?smoothPitch+.21+drift*.64-(flying?ride.climb*.089:0):maze?smoothPitch+.61:indoor?smoothPitch+.18:smoothPitch;
     distance=zoom;
@@ -442,6 +452,12 @@ Dolina.start=function(G){
     if(!ride&&!indoor&&Dolina.wilds.snow(x,z)>.01)aimHeight=max(aimHeight,y-.32);
     look.set(x,aimHeight+(ride?.57:indoor?.87:1.04)-G.player.stance*.19+(G.player.jumpHeight||0)*(G.player.drop?.9:.22),z);
     camera.position.set(look.x+sin(yaw)*length*cos(elevation)+sin(clock*127)*shake,look.y+length*sin(elevation),look.z+cos(yaw)*length*cos(elevation));
+    if(flying){
+      const offset=.145*sin(clock*.89)+.23*ride.turn;
+      camera.position.x+=cos(yaw)*offset;camera.position.z-=sin(yaw)*offset;
+      camera.position.y+=.135*beat+.093*sin(clock*1.11)-.22*ride.climb;
+      look.y+=.048*sin(clock*4.49-.98)
+    }
     if(G.player.sitting&&!menu){
       const pan=yaw-1.09;
       look.set(19.22,.91,10.48);
@@ -476,7 +492,7 @@ Dolina.start=function(G){
         }
       }
     }
-    camera.lookAt(look);if(flying)camera.rotateZ(-ride.turn*.049+drift*.42);camera.updateMatrixWorld();camera.getWorldDirection(forward);
+    camera.lookAt(look);if(flying)camera.rotateZ(-ride.turn*.072+drift*.54+.004*beat);camera.updateMatrixWorld();camera.getWorldDirection(forward);
     forward.y=0;forward.normalize();
     reach=panorama||vista?0:hypot(look.x-camera.position.x,look.z-camera.position.z);
     focusY=ride?.phase==='mount'&&ride.t<1.78?y+1:min(look.y,aimHeight+1.04);
@@ -485,7 +501,13 @@ Dolina.start=function(G){
 
     const hour=G.hour,arc=(hour-6)*pi/12,day=ease(-.22,.19,sin(arc));
     const cloudTarget=G.weather==='sunny'?0:G.weather==='cloudy'?.55:.86;
-    cloud+=(cloudTarget-cloud)*min(1,dt*.5);
+    const fade=changed?1:1-Math.exp(-dt*1.32);
+    cloud+=(cloudTarget-cloud)*(changed?1:1-Math.exp(-dt*.62));
+    const snowy=indoor?0:ease(.06,.91,Dolina.wilds.snow(x,z));
+    const shower=!indoor&&(G.weather==='rain'||G.weather==='storm');
+    snowMix+=(snowy-snowMix)*fade;
+    rainMix+=((shower?1-snowy:0)-rainMix)*fade;
+    squall+=((G.weather==='storm'?1:0)-squall)*fade;
     sun.set(-.37*cos(arc)+.64*sin(arc),.167+.371*abs(sin(arc)),-1+.55*sin(arc)).normalize();
     const dusk=1-ease(.02,.62,abs(sin(arc)));
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
@@ -497,7 +519,7 @@ Dolina.start=function(G){
       light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
       hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
     }
-    scene.fog.color.set(0x253b59).lerp(color(0xd5e0e1).lerp(color(0xffd498),dusk*.66),day).lerp(color(0x8e9ba2),cloud*(.27+.39*day));
+    scene.fog.color.set(0x172b3b).lerp(color(0x83998d).lerp(color(0xd0a47e),dusk*.52),day).lerp(color(0x758890),cloud*(.16+.42*day));
     const range=ride||vista?flightRange():viewRange;
     horizon=range;K.horizon.value=indoor?500:range;
     // The morning bank lifts by 9.30. Keep local bog mist and storm visibility.
@@ -506,16 +528,19 @@ Dolina.start=function(G){
     scene.fog.density=indoor?(maze?.054:.024):((ride||vista?1.41:1.72)*(1-.32*fair)+cloud*(.43+.58*morning))/range;
     if(indoor)scene.fog.color.set(maze?0x131e25:0x493120);
     if(!indoor){
-      if(Dolina.east.shore(x,z)<15)scene.fog.density*=.47;
+      scene.fog.density*=.47+.53*ease(4,26,Dolina.east.shore(x,z));
       const haze=Dolina.wilds.bog(x,z)*(ride?.31:1);
       scene.fog.density+=.031*haze;
       if(haze)scene.fog.color.lerp(color(0x193845).lerp(color(0x96a799),day),haze*.76)
     }
+    density+=(scene.fog.density-density)*fade;
+    scene.fog.density=density;
+    airTint.lerp(scene.fog.color,fade);scene.fog.color.copy(airTint);
     scene.background=indoor?color(maze?0x0d141a:0x2e2119):scene.fog.color;
     land.update(camera,sun,day,cloud,indoor,range);
     const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
     if(!menu&&!G.map&&!bagOpen()){
-      if(!indoor&&Dolina.wilds.snow(x,z)<.46&&(G.weather==='rain'||G.weather==='storm')&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38}
+      if(rainMix>.11&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38+(1-rainMix)*.58}
       if(!ride&&clock>crackleAt&&(nearestFire||indoor&&!maze)){
         GameAudio.play('hearth');crackleAt=clock+.34+rain()*.93
       }

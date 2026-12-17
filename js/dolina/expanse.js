@@ -3,7 +3,22 @@ Dolina.east=(()=>{
   const {min,max,sin,cos,hypot,abs}=Math;
   const smooth=(a,b,x)=>{const u=max(0,min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
   const island=(x,z)=>hypot((x-286)/11,(z-152)/8);
-  const shore=(x,z)=>max(hypot((x-303)*.68,z-150)-34,(1-island(x,z))*8);
+  // Survey the coves clockwise from the eastern shore. Keep the two landings fixed.
+  const coast=[31,34,32,27,26,30,29,30,34,34.2,28,30,26,28,32,28,29,34,35,32,29,24,28,33,31,26,27,32,35,34,30,27,32,34,27,28];
+  function radius(a){
+    const t=(a/(2*Math.PI)+1)*coast.length,i=Math.floor(t),f=t-i;
+    const at=k=>coast[(i+k)%coast.length],A=at(-1),B=at(0),C=at(1),D=at(2);
+    return B+.5*f*(C-A+f*(2*A-5*B+4*C-D+f*(3*(B-C)+D-A)))+.42*sin(23*a)+.24*sin(41*a)
+  }
+  const outline=Array.from({length:360},(_,i)=>{
+    const a=i*Math.PI/180,r=radius(a);return [303+r*cos(a)/.68,150+r*sin(a)]
+  });
+  function shore(x,z){
+    const u=(x-303)*.68,v=z-150,d=hypot(u,v);
+    if(d>60)return d-34;
+    const edge=d-radius(Math.atan2(v,u));
+    return d<30?max(edge,(1-island(x,z))*8):edge
+  }
   const city=(x,z)=>max(abs(x-408)-50,abs(z-214)-38);
   const snow=(x,z)=>x<211||z>104?0:smooth(211,246,x)*smooth(103,77,z+sin(x*.23)*2+cos(x*.08)*3)*smooth(3,10,z);
   const ridges=[[248,52,21,28,14],[269,61,24,17,17],[300,61,28,24,26],[330,54,23,23,22],
@@ -88,6 +103,49 @@ Dolina.east=(()=>{
   for(const x of [398,403,413,418])for(const z of [217,209])if(x!==398||z!==209)stalls.push([x,z]);
   for(const [x,z,rot] of [[358,214,1],[458,214,1],[408,176,0],[408,252,0]])gates.push([x,z,rot]);
   people.push(['Pek Urban',401,215,'Za južnimi vrati pot skozi breze vodi k reki.'],['Kronist',409,196,'Onkraj Orlovega vrha ni cestnih straž. Tam se pozimi še volkovi izgubijo.'],['Pletnarka',301,187,'Pletna vozi na otok. Na drugi strani jezera se pot do gradu vije po severnem pobočju.'],['Mlivar',66,183,'V lesu za mlinom so nekoč skrivali popotne torbe.'],['Romarka',317,111,'Pred odhodom na otok preberi pismo z grajskega dvorišča.']);
+  // Append plots after the old east IDs so an existing save keeps its original door.
+  for(const [j,z] of [186,198,210,222,234,246].entries()){
+    for(const [i,x] of [374.9,393.05,422.95,447.1].entries()){
+      home(x,z+.28,((j+i)%3===0?3:(j+i)%3),1.09,['Cehovska hiša','Zeliščarjeva izba','Hiša pri loku','Zidarska hiša'][(i+j)%4])
+    }
+  }
+  for(const [x,z] of [[382,189],[435,189],[382,225],[435,225],[367,211.6],[449,211.6]])stalls.push([x,z]);
+  const neighbours=[
+    [362,215,'Vratar Janko','Kar naravnost. Za dvema križiščema zagledaš rdeče platno na tržnici.'],
+    [371,212.9,'Pismonoša','Na severu je lončar naložil toliko gline, da so se mu polomile napere.'],
+    [376,214.8,'Klicar','Svež kruh pri zahodnih vratih! Še vroč je!'],
+    [384,213,'Branjevka','Zjutraj pridejo po jagode, zvečer samo še po cene sprašujejo.'],
+    [391,215,'Goslač','Pri jelenu sem sinoči z eno samo pesmijo zaslužil več kot ves teden na ulici.'],
+    [397,213.8,'Lučkar','Vse te luči moram obhoditi, preden zvon odbije večernice.'],
+    [404,211.9,'Pisar','Kronista sem videl severno od tržnice. Najbrž še išče svoje pero.'],
+    [410,215.4,'Perica','Vsa ta rdeča volna! Še potok je bil rožnat.'],
+    [416,213,'Voznik','Če srečaš lokarko Vesno, ji povej, da je pošiljka prispela.'],
+    [424,214.8,'Kamnar','Za ta tlak smo pripeljali kamen izpod Orlovega vrha.'],
+    [431,213.5,'Vajenka','Pri Samu že tri zime vrtim meh. Jutri prvič primem kladivo.'],
+    [441,214.8,'Potujoči pevec','Na vzhodu za obzidjem veter zveni kakor piščal.'],
+    [454,213.4,'Vzhodna straža','Ob obzidju proti severu vodi pot v Jesenik.'],
+    [372,190,'Lončar','Če po vrču potrkaš in zazveni, bo držal vodo.'],
+    [389,190,'Barvarka','Za modro potrebujem celo košaro listov. Za zelene prste je dovolj eden.'],
+    [379,201,'Studenčar','Voda iz severnega vodnjaka je najbolj mrzla sredi poletja.'],
+    [397,202,'Apotekarka','Po mesečnice hodim šele po mraku. Tako jih lažje najdem.'],
+    [407,180,'Severna straža','Za snegom leži dežela brez poti. Vrni se pred nočjo.'],
+    [409,188,'Kočijaž','Do jezera pelji skozi zahodna vrata, potem zavij pri razcepu.'],
+    [415,202,'Knežji sel','Za nocojšnjo pojedino so naročili kar šestdeset hlebcev.'],
+    [426,190,'Čevljar','Dober podplat zdrži dve poti do Blejskega gradu. Slab niti ene.'],
+    [444,201,'Zlatar','Pod svetilko je še medenina videti zlata. Oglej si jo podnevi.'],
+    [450,190,'Čebelarka','Naš kostanjev med je temen kot jantar.'],
+    [372,225,'Šivilja','Za tak plašč bi potrebovala tri dni in noč.'],
+    [390,237,'Predica','Tkalci kupujejo lan pri južnem vodnjaku.'],
+    [399,226,'Sodar','Po gorskih cestah vino še v sodu dobi morsko bolezen.'],
+    [408,220,'Krojač','Zelene plašče šivam za lovce, rdeče pa za ljudi, ki hočejo biti opaženi.'],
+    [407,231,'Poštarica','Od južnih vrat do trga štejem štiri pare svetilk.'],
+    [409,246,'Južna straža','Po temi pazi, kje stopaš. Stražarji slišimo tudi volkove.'],
+    [415,226,'Orožar','Kovač Samo ima delavnico na severni strani trga.'],
+    [426,236,'Rudar','Če potrebuješ rudo, se oglasi v kovaški četrti.'],
+    [440,226,'Oglarka','Tri noči sem pazila na kopo. Danes pa spat!'],
+    [450,238,'Kolar','Sodi na voz gredo zlahka. Dol še lažje.']
+  ];
+  people.push(...neighbours.map(([x,z,n,t])=>[n,x,z,t]));
   function setup(G){
     for(const [i,z] of [162,218].entries()){
       const x=G.riverCenter(z)+4.54;
@@ -127,5 +185,5 @@ Dolina.east=(()=>{
       boxes.push({id:'pouch'+x,name:'Skrite bisage',shape:'cache',x:x*32,y:z*32});
     return boxes
   }
-  return {caches,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
+  return {outline,caches,shore,island,snow,city,paths,buildings,people,gates,stalls,regions,pins,setup,name,clear,height}
 })();

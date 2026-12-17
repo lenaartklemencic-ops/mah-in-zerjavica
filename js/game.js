@@ -177,7 +177,38 @@ function setQuest(q,msg){state.quest=q;if(q===3&&state.inventory.berry>=5&&state
 function activateStandard(){if(state.quest!==5){notify('Na kolu visijo ostanki številnih slabih odločitev.');return}state.inventory.banner=0;setQuest(6,'Nekaj velikega prihaja iz grmovja ...');shake=14;emit(standard.x,standard.y,'#e5b654',35);const b=enemy('boss',111,48,'boglug');enemies.push(b);speak('Boglug, jedec praporov',['BLOP! Nova zastava! Boglug poje barve. Potem poje diplomata.'])}
 function activatePerun(){if(state.quest!==17){notify('Oltar je hladen, toda zrak diši po dežju.');return}setQuest(18,'Perunov grom je prebudil varuha!');setWeather('storm',45);shake=18;emit(perunShrine.x,perunShrine.y,'#d9e7ff',45);enemies.push(enemy('boss',207,14,'gromovnik'));speak('Gromovnik',['Kdor zahteva grom, mora najprej preživeti njegov glas.'])}
 function activateRiver(){if(state.quest!==22){notify('Voda te opazuje brez oči.');return}state.inventory.wood-=3;state.inventory.mushroom-=4;setQuest(23,'Povodni mož je sprejel daritev ... in zahteva preizkus.');setWeather('rain',40);enemies.push(enemy('boss',60,111,'povodni'));speak('Povodni mož',['Ljudje vračate vodi le tisto, česar ne potrebujete. Pokaži mi, kaj si pripravljen braniti.'])}
-function transitionTip(){const tips=['Ozke poti so varnejše, a ob njih prežijo razbojniki.',dolinaControls?'1 za hrano · 2 za Kresnico · J za naloge in trgovino.':'Drži Space za hitre zaporedne udarce.','Vsaka kovina zahteva višjo bojno raven.','Mesečnice rastejo vzhodno od reke.','Vreme spreminja razpoloženje in glasbo doline.'];$('loadingTip').textContent='Namig: '+tips[Math.floor(Math.random()*tips.length)];window.Dolina?.journey?.loading();const s=$('loadingScreen');s.classList.remove('fade','hidden');setTimeout(()=>s.classList.add('fade'),850);setTimeout(()=>s.classList.add('hidden'),1550)}
+let holdingTale=false,fadeTale,endTale,initialTale=false;
+function presentTale(first=false){
+  const screen=$('loadingScreen'),btn=$('holdTale');
+  clearTimeout(fadeTale);clearTimeout(endTale);
+  holdingTale=false;initialTale=first;
+  screen.classList.remove('fade','hidden','reading');
+  const end=()=>{
+    screen.classList.add('fade');
+    endTale=setTimeout(()=>{
+      screen.classList.add('hidden');
+      if(initialTale)$('mainMenu').classList.remove('hidden')
+    },700)
+  };
+  if(btn){
+    btn.setAttribute('aria-pressed','false');btn.textContent='Presledek · Ustavi pripoved';
+    btn.onclick=()=>{
+      if(screen.classList.contains('hidden'))return;
+      clearTimeout(fadeTale);clearTimeout(endTale);
+      holdingTale=!holdingTale;
+      screen.classList.toggle('reading',holdingTale);
+      btn.setAttribute('aria-pressed',String(holdingTale));
+      btn.textContent=holdingTale?'Presledek · Nadaljuj':'Presledek · Ustavi pripoved';
+      if(holdingTale){
+        screen.classList.remove('fade');
+        for(const k of Object.keys(keys))keys[k]=false;
+        travel?.release()
+      }else end()
+    }
+  }
+  fadeTale=setTimeout(end,first?(view?3200:2200):view?1600:850)
+}
+function transitionTip(){const tips=['Ozke poti so varnejše, a ob njih prežijo razbojniki.',dolinaControls?'1 za hrano · 2 za Kresnico · J za naloge in trgovino.':'Drži Space za hitre zaporedne udarce.','Vsaka kovina zahteva višjo bojno raven.','Mesečnice rastejo vzhodno od reke.','Vreme spreminja razpoloženje in glasbo doline.'];$('loadingTip').textContent='Namig: '+tips[Math.floor(Math.random()*tips.length)];window.Dolina?.journey?.loading();presentTale()}
 function enterScene(p){player.air=player.jumpHeight=0;player.drop=null;player.lock=null;A.play('door');state.returnX=state.x;state.returnY=state.y;state.scene=p.id;if(view)state.dir=-Math.PI/2;if(lore&&state.track===p.id)state.track=null;player.air=player.jumpHeight=0;player.safeGround=null;player.bolts=[];state.x=W/2;state.y=H-110;camera.x=camera.y=0;updateUI();transitionTip();save()}
 function leaveScene(){A.play('door');player.air=player.jumpHeight=0;player.safeGround=null;player.drop=null;state.scene='world';state.x=state.returnX||camp.x;state.y=state.returnY||camp.y;if(!solidAt(state.x,state.y+28))state.y+=28;updateUI();transitionTip();save()}
 function openChest(){const id=state.scene;if(state.chests[id]){notify('Skrinja je prazna.');return}state.chests[id]=true;if(id==='miraHouse'){if(adventure)adventure.grant('ironSword');else state.inventory.ironSword=1;notify('Našel si železni meč!')}else if(id==='dwarfHall'){if(adventure)adventure.grant('adamantSword');else state.inventory.adamantSword=1;notify('Našel si adamantno rezilo. Zahteva 10. raven.')}else if(id==='velesCave'){state.inventory.bell=1;if(state.quest===11)setQuest(12,'Našel si Zlatorogov zvonček. Vrni se k Ladi.');notify('Srebrni zvonček zazveni v temi.')}else if(id==='elfLodge'){if(adventure)adventure.grant('mithrilSword');else state.inventory.mithrilSword=1;notify('Našel si mitrilni meč. Zahteva 8. raven.')}else{state.inventory.coin+=25;notify('Našel si 25 bakrencev.')}A.play('quest');updateUI();save()}
@@ -200,7 +231,7 @@ function stopWork(){
 function beginAction(o){if(view&&['tree','rock'].includes(o.type)&&player.tool!==o.type)return;if(player.action||player.attack||player.air||threat())return;const type=o.type==='tree'?'chop':o.type==='rock'?'mine':'pick';player.action={type,o,t:0,hit:false,total:type==='pick'?.42:.68,dir:Math.atan2(o.y-state.y,o.x-state.x)};if(!view)state.dir=player.action.dir}
 function applyAction(a){const o=a.o;if(state.harvested[o.id])return;if(o.type==='tree'||o.type==='rock'){o.hp--;o.bump=1;A.play(o.type==='tree'?'chop':'mine');view?.impact(o);emit(o.x,o.y,o.type==='tree'?'#a77a43':'#9cabad',9);if(o.hp<=0){A.play(o.type==='tree'?'timber':'crumble');state.harvested[o.id]=true;addItem(o.type==='tree'?'wood':'ore');gain(o.type==='tree'?'woodcut':'mining',o.type==='tree'?7:9)}}else{state.harvested[o.id]=true;addItem(o.type);gain('forage',6)}if(state.quest===3&&state.inventory.berry>=5&&state.inventory.ore>=3)setQuest(4,'Sestavine zbrane. Vrni se k Miri.');if(state.quest===10&&state.inventory.flower>=6)setQuest(state.inventory.bell?12:11,state.inventory.bell?'Vrni se k Ladi.':'Mesečnice kažejo pot v Velesovo jamo.');if(state.quest===14&&state.inventory.ore>=5&&state.inventory.scrap>=3)setQuest(15,'Material zbran. Vrni se h kovaču Boru.');if(state.quest===21&&state.inventory.wood>=3&&state.inventory.mushroom>=4)setQuest(22,'Daritev je pripravljena. Pojdi k rečnemu oltarju.');updateUI()}
 function interact(){A.init();if(menuOpen||state.hp<=0)return;if(dialogue){nextLine();return}if(mapOpen){toggleMap();return}if(!target)return;const a=target;if(a.kind==='npc'){const fn=({mira:talkMira,iva:talkIva,grub:talkGrub,nib:talkNib,lada:talkLada,bor:talkBor,radovan:talkRadovan,miller:talkMiller}[a.o.id]);(fn||(()=>talkAmbient(a.o)))();return}if(a.kind==='site'){discoverSite(a.o);return}if(a.kind==='standard'){activateStandard();return}if(a.kind==='perun'){activatePerun();return}if(a.kind==='river'){activateRiver();return}if(a.kind==='portal'){enterScene(a.o);return}if(a.kind==='exit'){leaveScene();return}if(a.kind==='chest'){openChest();return}beginAction(a.o)}
-function occupiedUI(){return !!(adventure?.open||lore?.look||$('tavern')?.open)}
+function occupiedUI(){return !!(holdingTale||adventure?.open||lore?.look||$('tavern')?.open)}
 function inControl(){
   return !player.sitting&&!occupiedUI()&&!menuOpen&&!mapOpen&&!dialogue&&!view?.bagOpen()&&state.hp>0&&ui.questReward.classList.contains('hidden')
 }
@@ -586,7 +617,7 @@ function drawMiniTerrain(cx,cy,x,y,scale){
       const river=new Path2D();
       for(let j=0;j<=66;j++)river.lineTo((riverCenter(miniY+j/2-16)+.4)*scale+dx,j/2*scale);
       c.strokeStyle='#416d74';c.lineWidth=4.34*scale;c.stroke(river);
-      c.fillStyle='#416d74';c.beginPath();c.ellipse(303*scale+dx,150*scale+dz,50*scale,34*scale,0,0,7);c.fill();
+      c.fillStyle='#416d74';c.beginPath();for(const [x,z] of Dolina.east.outline)c.lineTo(x*scale+dx,z*scale+dz);c.fill();
       for(let i=0;i<33;i++)for(let j=0;j<33;j++){
         const x=miniX+i-16,z=miniY+j-16;
         if(coastDepth(x,z)<0)c.fillRect(i*scale,j*scale,scale,scale)
@@ -728,10 +759,16 @@ if(window.Dolina){
   for(const [id,x,y,name,stock] of [
     ['eastForge',413,211,'Kovač Samo',{steelSword:72,mail4:65,mail8:188,mithrilSword:177}],
     ['eastBows',418,215,'Lokarka Vesna',{bow4:74,hood4:61,bow8:177,hood8:161}],
-    ['eastMagic',403,215,'Vidarka Danica',{staff4:75,robe4:68,staff8:179,robe8:155}]
+    ['eastMagic',403,215,'Vidarka Danica',{staff4:75,robe4:68,staff8:179,robe8:155}],
+    ['westBread',367,212.95,'Pekarna pri vratih',{bread:4,berry:5,herbStew:18}],
+    ['northHerb',382,190.45,'Zelišča pri lipi',{flower:9,mushroom:6,berry:4}],
+    ['northHide',435,190.45,'Usnjar Borut',{hide:12,leatherArmor:110,ranger:39}],
+    ['southCloth',382,226.45,'Tkalnica Zala',{sage:54,robe4:60,hood4:56}],
+    ['southOre',435,226.45,'Rudarjev hram',{ore:14,scrap:12,wood:8}],
+    ['eastShield',449,212.95,'Ščitarka Branka',{oakShield:99,goblinVest:64,mail4:62}]
   ]){
     shops[id]={title:name,stock};
-    npcs.push({id,x:x*T,y:y*T,name,merchant:true,body:'#5c4a69',hair:'#724829'})
+    npcs.push({id,x:x*T,y:y*T,name,market:true,merchant:true,body:['#285853','#993829','#534067'][npcs.length%3],hair:'#724829'})
   }
   Dolina.east.people.forEach(([name,x,z,ambient],i)=>npcs.push({name,x:x*T,y:z*T,ambient,id:'resident'+i,body:['#924235','#315c51','#58567a'][i%3],hair:'#68452a'}))
 }
@@ -1043,7 +1080,7 @@ function fallback(error){
 }
 function loop(now){
   const dt=Math.max(0,Math.min(.125,(now-last)/1000));last=now;
-  if(document.hidden){requestAnimationFrame(loop);return}
+  if(document.hidden||holdingTale){requestAnimationFrame(loop);return}
   const playing=!occupiedUI()&&!menuOpen&&!mapOpen&&ui.questReward.classList.contains('hidden')&&!view?.bagOpen();
   A.mood?.(dialogue?'story':player.sitting?'fire':player.lock||player.attack?'fight':state.ride?'sky':playing?'travel':'rest',dt);
   if(view)A.battle(playing&&!dialogue&&!state.ride&&state.hp>0&&state.scene==='world'&&
@@ -1072,6 +1109,10 @@ function escapeMenu(){
 }
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(e.code==='Space'&&$('holdTale')&&!$('loadingScreen').classList.contains('hidden')){
+    e.preventDefault();if(!e.repeat)$('holdTale').click();return
+  }
+  if(holdingTale){e.preventDefault();return}
   const k=window.Dolina?.journey?.input(e)??e.key.toLowerCase();
   if(!ui.questReward.classList.contains('hidden')&&(k==='e'||k==='escape')){
     e.preventDefault();if(!e.repeat)$('rewardBtn').click();return
@@ -1228,5 +1269,5 @@ load();buildWorld();markExplored();
 if(window.Dolina){
   try{view=window.Dolina.start(game);restoreWalkablePosition()}catch(error){fallback(error)}
 }
-updateUI();renderSlots();ui.track.textContent=A.trackName();setTimeout(()=>$('loadingScreen').classList.add('fade'),view?2800:2200);setTimeout(()=>{$('loadingScreen').classList.add('hidden');$('mainMenu').classList.remove('hidden')},view?3300:3000);setTimeout(()=>{const t=$('titleCard');if(t)t.remove()},6200);requestAnimationFrame(loop);
+updateUI();renderSlots();ui.track.textContent=A.trackName();presentTale(true);setTimeout(()=>{const t=$('titleCard');if(t)t.remove()},6200);requestAnimationFrame(loop);
 })();

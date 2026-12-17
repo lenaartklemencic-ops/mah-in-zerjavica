@@ -142,6 +142,7 @@ Dolina.lore=function(G,ops){
       row('ferry','Pletna na Blejski otok','Na južni obali jezera',false,s.track==='ferry')+
       row('matjazCave','Jama kralja Matjaža','Pod severnim grebenom',false,s.track==='matjazCave')+
       '<h3>Čez gorovje</h3>'+['aerie','crown','castle','vilenica','trollMine','ajdTomb'].map(id=>row(id,known(id).name,({aerie:'Orlov vrh · pot iz Podorlice',crown:'Zvezdograd · tržnica',castle:'Blejski grad · pristop s severa',vilenica:'Pesem kristalov',trollMine:'Skoki nad lavo',ajdTomb:'Tri ugasla ognjišča'})[id],false,s.track===id)).join('')+
+      '<h3>Zvezdograd · trgovci</h3>'+G.npcs.filter(n=>n.market).map(n=>row(n.id,n.name,east.name(n.x/32,n.y/32),false,s.track===n.id)).join('')+
       '<h3>Krčme in mlini</h3>'+east.pins.filter(o=>o.id!=='crown').map(o=>row(o.id,o.name,o.kind==='mill'?'Mlin ob reki':'Hrana, pijača in remi',false,s.track===o.id)).join('')+
       '<h3>Trgovina, počitek in razgledi</h3>'+[known('ajda'),known('kresnikInn'),...ledges].map(o=>row(o.id,o.name,o.merchant?'Modra stojnica na trgu':o.shape==='ledge'?'Razgledna točka':'Hrana, pijača in remi',false,s.track===o.id)).join('');
     if(!s.track&&s.quest<25)$('objectives').innerHTML=$('objectives').innerHTML.replace(/\bMiro\b/g,'Miroslavo').replace(/\bMiri\b/g,'Miroslavi');

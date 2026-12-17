@@ -352,7 +352,27 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
     }
   });
   const stalls=[stall(0x456783),stall(0x993627)];
-  for(const [x,z] of Dolina.east.stalls)put(stalls[(x+z)%2],x,z,1.22,1.21);
+  for(const [x,z] of Dolina.east.stalls)put(stalls[Math.floor(x+z)%2],x,z,1.22,1.21);
+  for(const [x,z] of [[394,192],[421,192],[394,228],[421,228],[411.8,204]])put(well,x,z,1.3);
+  const flags=model(({line,b})=>{
+    for(let i=0;i<14;i++){
+      const x=i*.49-3.43,h=4.04+.062*x*x;
+      line('wood',beam,[x,h,0],[x+.49,4.04+.062*(x+.49)**2,0],.014);
+      const dye=[0x963839,0xf5c371,0x236658,0xecc78d][i%4];
+      for(let j=0;j<4;j++)b('plain',dye,x,h-.074-j*.102,.036*j,.42-.09*j,.113,.029)
+    }
+  });
+  for(const z of [190,202,226,238])for(const x of [372,390,426,444]){
+    for(const side of [-1,1]){
+      const u=x+side*2.08;
+      put(lantern,u,z,1,1,-side*pi/2);
+      monuments.at(-1).lamp=[u-.39*side,L.ground(u,z)+2.04,z]
+    }
+  }
+  for(const x of [372,390,426,444]){
+    for(const side of [-1,1])put(banner,x+.32,214+side*3.43,1,1.78);
+    put(flags,x+.32,214,1,1,pi/2)
+  }
   for(const {x,z,kind} of Dolina.east.pins)if(kind==='inn')put(post,x-2.55,z+.44);
   for(const [x,z] of [[406,204],[411,222],[401,195],[415,195],[277,85],[130,197],[20,227]])put(post,x,z,1.28);
   const farStalls=[0x456783,0x993627].map(colour=>model(({b})=>{
@@ -705,7 +725,7 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       }
       for(const j of [-1,1]){
         part(plane,'plain',0x533625,j*.894,1.04,side*1.242,.55,.69,1,0,side>0?0:pi);
-        part(plane,'glass',0xffdc98,j*.894,1.04,side*1.27,.41,.569,1,0,side>0?0:pi)
+        part(plane,'glass',0xffdc98,j*.894,1.05,side*1.336,.395,.534,1,0,side>0?0:pi)
       }
       part(gable,'plain',0x574431,side*1.352,e-.024,0,1,1,1,0,side*pi/2)
     }
@@ -765,26 +785,15 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       const opacity=h.alpha=K.sat((h.alpha??1)+(h.hidden?-6.5:3.8)*step);
       if(opacity<.04)continue;
       const d=(x-px)**2+(z-pz)**2;
-      h.lit=sin(.73*x+z+G.hour*.43)>-.46||x===61;
-      if(opacity>.9&&h.lit&&strength>.19){
-        const side=eye.z>z?1:-1,d2=(x-eye.x)**2+(z-eye.z)**2;
-        const rad=w*strength*(1.68+.46*cloud+.095*sin(t*4.27+x));
-        if(air||d2>144){
-          const spread=(air?3.9:2.78)*rad;
-          add(glow,x,y+1.05*w,z+side*1.52*w,0,spread,spread*.79,1,0xff963b,-pi/2)
-        }else for(const i of [-1,1]){
-          add(glow,x+i*.88*w,y+w,z+side*1.434*w,0,rad,rad*1.22,1);
-          add(glow,x+i*.88*w,y+.05,z+side*1.86*w,0,rad*1.45,rad*1.38,1,0xffae6a,-pi/2)
-        }
-      }
+      // Window occupancy belongs to the plot. Only the sky changes its brightness.
+      h.lit=sin(.73*x+z)>-.51||x===61;
       const far=!!G.state.ride;
-      if(air&&opacity>.9&&strength>.18&&h.lit){
-        const distance=hypot(x-eye.x,z-eye.z),alpha=min(1,distance/22)*strength;
-        const yaw=Math.atan2(eye.x-x,eye.z-z);
-        for(const s of [-1,1]){
-          const u=x+s*.76*w,v=z+(eye.z>z?1:-1)*1.48*w;
-          add(glow,u,y+1.26*w,v,yaw,(3.4+distance*.029)*alpha,3.72*alpha,1,0xff8529);
-          add(glow,u,y+1.24*w,v,yaw,1.38*alpha,1.4*alpha,1,0xffc25a)
+      if(h.lit&&strength>.015){
+        const rad=w*strength*opacity*(1.93+.37*cloud);
+        for(const side of [-1,1])for(const j of [-1,1]){
+          const u=x+j*.894*w;
+          add(glow,u,y+w,z+side*1.41*w,0,rad,rad*1.17,1,0xffb661);
+          add(glow,u,y+.063,z+side*1.87*w,0,rad*1.63,rad*1.49,1,0xffa354,-pi/2)
         }
       }
       if(x>72&&x<94&&z<24||Dolina.east.snow(x,z)>.56)add(K.fadeModel(snowCap,opacity),x,y+(i===3?2.674:1.834)*w,z,0,w);
@@ -810,9 +819,9 @@ Dolina.buildings=function(K,G,L,boundaryTrees){
       }
       if(o.lamp){
         const [x,y,z]=o.lamp;
-        const halo=1.6+strength*(air?2.36:.73);
+        const halo=1.4+strength*1.15;
         add(glow,x,y,z,Math.atan2(eye.x-x,eye.z-z),halo,halo,1,0xffac52);
-        if(strength>.26)add(glow,x,y-1.97,z,0,air?6.2:3.4,air?6.2:3.4,1,0xffa44a,-pi/2)
+        if(strength>.01)add(glow,x,y-1.97,z,0,4.2*strength,4.2*strength,1,0xffa44a,-pi/2)
       }
       const d2=(o.x-px)**2+(o.z-pz)**2,far=d2>[15,20,26][quality]**2;
       const stallId=stalls.indexOf(o.shape);

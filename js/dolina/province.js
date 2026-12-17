@@ -311,7 +311,7 @@ Dolina.landmarks=function(K,G,L,wall){
   });
   icons.kurent=model(({s,pole,line,b})=>{
     s('reed',chalk,0,.97,0,.94,1.38,.83);
-    for(let j=0;j<24;j++)pole('reed',j%3?chalk:rock,.39*sin(j*2.39),.93+.26*cos(j*3),.084,.13,1.12,5,0,j,.07);
+    for(let j=0;j<24;j++)pole('reed',j%3?chalk:rock,.39*sin(j*2.39),.93+.26*cos(j*3),.31*cos(j*2.39),.084,.13,1.12,5,0,j,.07);
     s('wood',dark,0,1.71,.19,.58,.61,.51);
     for(const i of [-1,1]){
       line('plain',chalk,[.19*i,1.89,.16],[.52*i,2.4,0],.133,.008);

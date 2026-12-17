@@ -136,6 +136,11 @@ Dolina.kit = function (scene) {
         #endif
         float span=length((modelMatrix*groundPos).xz-cameraPosition.xz);
         vHaze=smoothstep(horizon*.84,horizon+2.,span);`);
+      // Additive lights fade to black, otherwise the fog itself lights distant windows.
+      if(m===materials.glow){
+        s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=1.-vHaze;');
+        return
+      }
       s.fragmentShader='varying float vHaze;\n'+s.fragmentShader.replace('#include <fog_fragment>',`
         #include <fog_fragment>
         #ifdef USE_FOG

@@ -310,6 +310,10 @@ try{
     let timer=performance.now();
     function draw(){t.view.draw(timer+=100,.03);ok(t.view.stats().triangles>100,'empty scene')}
     ok(G.portals.length===44+Dolina.east.buildings.length&&t.mazeReachable(),'maze or portal count');
+    const east=Dolina.east,city=G.npcs.filter(n=>east.city(n.homeX/32,n.homeY/32)<0);
+    ok(city.length>=44&&city.filter(n=>n.market&&t.shops[n.id]).length>=9,'city markets');
+    ok(east.outline.every(([x,z])=>Math.abs(east.shore(x,z))<.0001),'Bled map and terrain');
+    ok(east.shore(303,185.25)>0&&east.shore(303,182.45)<0,'south pier and boat');
     // Flood-fill the outdoor collision grid at quarter-tile resolution. Keep candidates
     // only if a player can actually stand there and choose the correct interaction.
     const stride=G.WW*4,cells=stride*G.WH*4,seen=new Uint8Array(cells),reachable=[];
@@ -542,6 +546,16 @@ try{
     ok(S().tales.eagle===4&&G.lore.steps.every(q=>S().tales[q.id]===q.path.length),'lost tales');
     use(G.lore.known('kresnikInn'));S().hp=S().maxHp-10;use(G.lore.inn[0]);ok($('tavern').open,'counter');
     const move=k=>$('tavern').querySelector('[data-move="'+k+'"]').click();
+    // Overlapping runs, sets and table extensions must never duplicate or lose a card.
+    for(let i=0;i<12;i++){
+      const hand=Dolina.inn.deal();
+      for(let j=0;j<72&&hand.won===null;j++){
+        Dolina.inn.bot(hand);
+        const deck=[...hand.hands.flat(),...hand.stock,...hand.discard,...hand.melds.flat()];
+        ok(deck.length===52&&new Set(deck).size===52&&hand.melds.every(Dolina.inn.valid),'legal rummy turn')
+      }
+      ok(hand.won!==null,'rummy finished')
+    }
     move('eat3');ok(S().hp===S().maxHp-6,'drink');move('play');move('draw');
     ok($('tavern').querySelectorAll('.hand button').length===8,'rummy draw');
     $('tavern').querySelector('.hand button').click();move('drop');
