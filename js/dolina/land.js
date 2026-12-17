@@ -217,27 +217,30 @@ Dolina.land = function (K,G,scene) {
     return holder
   }
   const field=terrain();
-  const skyUniforms={day:{value:1},cloud:{value:0},sun:{value:new V()},clock:time,haze:{value:new T.Color()}};
+  const skyUniforms={moon:{value:new V()},key:{value:new V()},heat:{value:0},energy:{value:1},day:{value:1},cloud:{value:0},sun:{value:new V()},clock:time,haze:{value:new T.Color()}};
   // Sky rendered in display space. Ridgelines move in parallax below it.
   const sky=new T.Mesh(new T.SphereGeometry(195,40,18),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms:skyUniforms,vertexShader:`
     varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`
-    varying vec3 v; uniform float clock,day,cloud; uniform vec3 sun,haze;
+    varying vec3 v; uniform float clock,day,cloud,heat; uniform vec3 sun,moon,haze;
     float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
     void main(){
       vec3 n=normalize(v);float alt=max(n.y,0.);
-      float cosS=max(0.,dot(n,sun));float dusk=1.-smoothstep(.2,.72,sun.y);
+      float cosS=max(0.,dot(n,sun));float dusk=heat;
       vec3 noon=mix(vec3(.24,.50,.72),vec3(.39,.50,.56),cloud);
-      vec3 zenith=mix(vec3(.026,.06,.135),noon,day);
-      vec3 c=mix(haze,zenith,smoothstep(.0,.54,alt));
+      vec3 zenith=mix(vec3(.018,.04,.113),mix(noon,vec3(.39,.245,.391),heat),day);
+      vec3 c=mix(haze,zenith,smoothstep(.0,.64,alt));
+      float ribbon=exp(-19.*(alt-.21)*(alt-.21))*heat*day;
+      c=mix(c,vec3(1.,.317,.151),ribbon*(.28+.58*cosS));
       float r=length(n-sun);
-      vec3 warm=mix(vec3(1.,.945,.84),vec3(1.,.56,.212),dusk);
+      vec3 warm=mix(vec3(1.,.945,.84),vec3(1.,.506,.18),dusk);
       // A soft solar disc behind two drifting layers. Shafts depend on canopy depth.
-      float scatter=.22*exp(-4.3*r)+.39*exp(-16.*r)+.24*exp(-48.*r);
+      float scatter=.26*exp(-4.3*r)+.46*exp(-14.*r)+.28*exp(-46.*r);
       c+=warm*scatter*day*(1.-cloud*.93);
-      c=mix(c,vec3(1.13,1.08,.95),day*(1.-cloud)*(1.-smoothstep(.017,.023,r)));
+      float apparent=.023+.009*heat;
+      c=mix(c,vec3(1.5,1.29,1.08),day*(1.-cloud)*(1.-smoothstep(apparent-.002,apparent+.002,r)));
       vec2 drift=clock*vec2(.018,-.0052);
       vec2 p=n.xz*vec2(1.59,2.1)/(alt+.16)+drift;
       float bank=noise(p*.61);
@@ -250,11 +253,16 @@ Dolina.land = function (K,G,scene) {
       float shadow=noise(fold*1.73+drift*.18+sun.xz*.19);
       float shape=clamp(.65+(billow-shadow)*2.1+.36*(detail-.6)-.48*cover,0.,1.);
       vec3 shade=mix(vec3(.575,.681,.77),vec3(.374,.428,.52),cloud);
-      shade=mix(shade,vec3(.695,.49,.5),dusk*.56);
-      vec3 lit=mix(vec3(1.,.985,.916),vec3(1.,.748,.519),dusk)-cloud*.21;
+      shade=mix(shade,vec3(.507,.178,.255),dusk*.87);
+      vec3 lit=mix(vec3(1.,.985,.916),vec3(1.,.531,.236),dusk)-cloud*.21;
       vec3 pigment=mix(shade,lit,.52*shape+.48*smoothstep(.15,.55,shape));
       pigment+=warm*(.22+.48*(1.-cover))*pow(cosS,16.)*(1.-cloud);
-      c=mix(c,mix(vec3(.093,.14,.212),pigment,day),veil*(.91+.08*cloud));
+      // Silver lining along moving banks of cloud, with the bright limb facing the moon.
+      float md=length(n-moon);
+      float halo=exp(-4.5*md)*(1.-day)*(1.-cloud);
+      vec3 silver=vec3(.081,.116,.21)+vec3(.33,.51,.76)*halo*(.32+.68*shape);
+      pigment+=vec3(.37,.2,.08)*day*pow(cosS,12.)*4.*veil*(1.-veil)*(1.-cloud);
+      c=mix(c,mix(silver,pigment,day),veil*(.91+.08*cloud));
       float clear=(1.-cloud*.91)*(1.-veil*.86);
       vec2 cell=n.xz/(1.+alt)*89.;
       vec2 cellId=floor(cell);
@@ -262,19 +270,21 @@ Dolina.land = function (K,G,scene) {
       vec2 off=.23+.54*vec2(hash(cellId+12.),hash(cellId-27.));
       float size=mix(.058,.17,star*star);
       float stars=step(.819,star)*(1.-smoothstep(.0,size,length(fract(cell)-off)));
-      float night=(1.-day)*clear*smoothstep(.038,.19,alt);
+      float moonlight=(1.-day)*smoothstep(.038,.19,alt)*(1.-cloud*.94)*(1.-veil*(.32+.59*cloud));
+      float night=(1.-day)*clear*smoothstep(.038,.19,alt)*smoothstep(.052,.09,md);
       float belt=exp(-19.*abs(n.x-.41*n.z+.34*n.y+.09*noise(n.xz*12.)));
       c+=night*vec3(.26,.26,.56)*belt*(.26+.54*noise(n.xz*26.)+.21*noise(n.xz*87.));
       vec2 dp=abs(fract(cell)-off);
       float flare=step(.987,star)*exp(-min(dp.x,dp.y)*43.-length(dp)*6.);
       c+=mix(vec3(.74,.87,1.),vec3(1.,.86,.64),hash(cellId+9.))*(stars*1.42+flare)*night*(.86+.14*sin(clock*1.7+star*536.));
-      vec3 moon=normalize(vec3(-.53-.47*sun.x, .31,-1.));
-      vec2 lunar=vec2(dot(n,normalize(vec3(-moon.z,0.,moon.x))),n.y-moon.y)/.061;
-      float radius=length(n-moon)/.061;
-      float maria=smoothstep(.34,.77,noise(lunar*4.)+.18*noise(lunar*12.));
-      c+=vec3(.39,.55,.92)*.48*night*exp(-radius*.64)+vec3(.32,.43,.69)*night*exp(-abs(radius-1.11)*8.)*.26;
-      c=mix(c,vec3(.94,.961,1.)-.18*maria-.077*radius,night*(1.-smoothstep(.93,1.,radius)));
-      c=mix(c,c*vec3(1.13,.91,.86)+vec3(.045,.018,.02),dusk*day*(1.-cloud));
+      vec3 east=normalize(vec3(-moon.z,0.,moon.x));
+      vec2 lunar=vec2(dot(n,east),dot(n,cross(east,moon)))/.053;
+      float radius=md/.053;
+      float maria=smoothstep(.38,.76,noise(lunar*4.4)+.19*noise(lunar*13.)+.055*noise(lunar*29.));
+      float limb=sqrt(max(0.,1.-radius*radius));
+      c+=moonlight*vec3(.4,.61,.985)*(.33*exp(-radius*.27)+.51*exp(-abs(radius-1.)*2.7));
+      vec3 disc=vec3(.921,1.014,1.115)*(.883+.25*limb-.148*maria-.03*lunar.x);
+      c=mix(c,disc,moonlight*(1.-smoothstep(.96,1.012,radius)));
       gl_FragColor=sRGBTransferEOTF(vec4(mix(haze,c,smoothstep(.0,.115,alt)),1.));
       #include <colorspace_fragment>
     }`
@@ -403,10 +413,10 @@ Dolina.land = function (K,G,scene) {
   water.material.onBeforeCompile=s=>{
     s.uniforms.lakeDepth={value:lakeDepth};s.uniforms.horizon=K.horizon;
     Object.assign(s.uniforms,{clock:time,waves,reflected,blend,reflectionVP:{value:vp},
-      sunlight:skyUniforms.sun,sunPower:skyUniforms.day,cloudy:skyUniforms.cloud});
+      sunlight:skyUniforms.key,heat:skyUniforms.heat,energy:skyUniforms.energy,sunPower:skyUniforms.day,cloudy:skyUniforms.cloud});
     s.fragmentShader=`
       uniform sampler2D waves,reflected,lakeDepth;
-      uniform float clock,blend,sunPower,cloudy,horizon;
+      uniform float clock,blend,sunPower,cloudy,horizon,heat,energy;
       uniform vec3 sunlight;
       uniform mat4 reflectionVP;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -420,6 +430,7 @@ Dolina.land = function (K,G,scene) {
       float angle=1.-clamp(dot(N,V),0.,1.);
       float fresnel=.155+.74*pow(angle,2.);
       vec3 skyColour=mix(vec3(.016,.043,.082),vec3(.29,.446,.556),sunPower);
+      skyColour=mix(skyColour,vec3(.793,.215,.082),heat*sunPower*.86);
       vec3 reflectedSky=skyColour*(.72+.35*ripple.x);
       if(blend>.001){
         vec4 proj=reflectionVP*vec4(wp,1.);
@@ -444,7 +455,17 @@ Dolina.land = function (K,G,scene) {
       float marsh=smoothstep(141.,151.,wp.x)*smoothstep(70.,80.,wp.z)*(1.-smoothstep(210.,215.,wp.x))*(1.-smoothstep(119.,124.,wp.z));
       lake=mix(lake,outgoingLight*vec3(.017,.046,.032)*(1.+ripple.y*.72),marsh);
       reflectedSky=mix(reflectedSky,reflectedSky*vec3(.55,.82,.65),marsh);
-      outgoingLight=mix(lake,reflectedSky,fresnel)+vec3(2.4,1.66,.93)*glitter*(1.-.82*marsh)*sunPower*(1.-cloudy);
+      // Broken glints run down the light's azimuth toward the observer.
+      vec2 bearing=normalize(sunlight.xz);
+      vec2 viewDir=-V.xz/max(length(V.xz),.001);
+      float side=dot(viewDir,vec2(-bearing.y,bearing.x))+.11*ripple.x;
+      float path=exp(-92.*side*side)*smoothstep(.71,.97,dot(viewDir,bearing));
+      float slope=V.y-sunlight.y;
+      float wave=sin(dot(wp.xz,bearing)*15.8+10.*ripple.y+1.6*clock);
+      float sparkle=smoothstep(.63,.995,wave*.71+.55*ripple.x+.35*ripple.y+.16);
+      glitter+=path*exp(-6.3*slope*slope)*(.046+.52*sparkle)*(1.-.84*bay);
+      vec3 sheen=mix(vec3(.44,.77,1.43),mix(vec3(2.3,1.98,1.55),vec3(3.1,.884,.19),heat),sunPower);
+      outgoingLight=mix(lake,reflectedSky,fresnel)+sheen*glitter*(1.-.82*marsh)*energy*(1.-cloudy);
       #include <opaque_fragment>`).replace('#include <fog_fragment>',`\n      #include <fog_fragment>\n      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(horizon*.84,horizon+2.,length(wp.xz-cameraPosition.xz)));`)
   };
   water.position.set(WW/2,0,WH/2);water.renderOrder=5;water.receiveShadow=true;scene.add(water);
@@ -491,11 +512,13 @@ Dolina.land = function (K,G,scene) {
       renderer.setRenderTarget(null)
     }
   }
-  function update(cam,sun,day,cloud,indoor,dist){
+  function update(cam,source,day,cloud,indoor,dist){
     sky.visible=water.visible=spurs.visible=!indoor;field.visible=!indoor;
     if(indoor){for(const m of mountains)m.visible=false;return}
-    const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(sun);
-    u.haze.value.copy(scene.fog.color).convertLinearToSRGB().lerp(color(0xe4e9e9),day*.73);sky.position.copy(cam.position);
+    const u=skyUniforms;u.day.value=day;u.cloud.value=cloud;u.sun.value.copy(source.solar);
+    u.moon.value.copy(source.lunar);u.key.value.copy(source.key);
+    u.heat.value=source.heat;u.energy.value=source.energy;
+    u.haze.value.copy(scene.fog.color).convertLinearToSRGB().lerp(color(0xe4e9e9),day*.73*(1-source.heat));sky.position.copy(cam.position);
     mountains.forEach((m,i)=>{
       // Bring the foothills below the airborne horizon while keeping snow lines stable.
       const lift=max(0,cam.position.y-3),spread=lift*[.76,1.29,1.61][i];
@@ -534,7 +557,7 @@ Dolina.grove = function(K,G,L){
         transformed.x+=sin(clock*1.72+stem.x*.83+stem.z*.73+position.y*1.6)*${wind}*max(0.,position.y);
         vec3 N=normalize(mat3(instanceMatrix)*normal+vec3(.2,2.1,.19));
         float scatter=max(0.,dot(normalize(cameraPosition-stem),-sunVec));
-        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.18*scatter*scatter);
+        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.42*scatter*scatter*scatter);
       `)
     };
     m.customProgramCacheKey=()=>key+'-leaf'
@@ -781,9 +804,77 @@ Dolina.grove = function(K,G,L){
   }
   const {WH,WW}=G;
   const winter=Dolina.winterTrees(K,fan);
-  function draw(x,z,quality,dist,see,occluded,day,clock,sun,cloud){
-    sunVec.value.copy(sun);
-    tint.value.setRGB(.083+day*1.24,.137+day*1.13,.207+day*.92).multiplyScalar(1-cloud*.38);
+  // Translucent air below the canopy. Each selected crown carries one cluster of
+  // narrow openings. Anchor its top in the world and project the foot along the
+  // current solar/lunar vector. Scene depth clips out every intervening trunk.
+  const breaks=canvas(256,64,c=>{
+    const dice=rand(7116);
+    for(let i=0;i<16;i++){
+      const centre=105+dice()*46;
+      for(let j=0;j<12;j++){
+        const at=j?centre+dice()*151-75:centre;
+        const w=j?2+dice()**2*24:26+dice()*21;
+        const gradient=c.createLinearGradient(at-w,0,at+w,0);
+        const a=j?.12+dice()*.63:.88;
+        gradient.addColorStop(0,'rgba(255,255,255,0)');
+        gradient.addColorStop(.5,'rgba(255,255,255,'+a+')');
+        gradient.addColorStop(1,'rgba(255,255,255,0)');
+        c.fillStyle=gradient;c.fillRect(at-w,4*i,w*2,4)
+      }
+    }
+  });
+  const streaks=materials.shaft=new T.ShaderMaterial({
+    uniforms:{key:sunVec,clock:time,openings:{value:breaks},lightTint:{value:new T.Vector3()},power:{value:0}},
+    side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+    vertexShader:`
+      uniform vec3 key;
+      varying vec2 st;
+      varying float row,visibility;
+      void main(){
+        vec3 root=instanceMatrix[3].xyz;
+        float size=instanceMatrix[0].x;
+        float seed=fract(root.x*.643+root.z*.378);
+        vec3 transverse=normalize(vec3(-key.z,0.,key.x));
+        vec3 top=root+transverse*size*(seed>.5?1.:-1.)*(1.02+.55*seed);
+        float h=instanceMatrix[1].y;
+        top.y+=h;
+        vec3 axis=top-key*(.5*h/key.y);
+        vec3 eye=axis-cameraPosition;
+        vec3 side=cross(normalize(eye),key);
+        float sinAngle=length(side);
+        side/=max(.001,sinAngle);
+        float t=1.-uv.y;
+        vec3 w=top-key*(t*h/key.y)+side*position.x*size*(1.14+seed)*(1.+t*.65);
+        st=vec2(uv.x,t);row=(floor(seed*16.)+.5)/16.;
+        visibility=instanceMatrix[2].z*smoothstep(.04,.37,sinAngle)*
+          smoothstep(.8,3.8,length(w-cameraPosition))*(.44+.56*smoothstep(-.4,.86,dot(normalize(eye),key)));
+        gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      varying float row,visibility;
+      uniform float clock,power;
+      uniform vec3 lightTint;
+      uniform sampler2D openings;
+      void main(){
+        float sway=sin(clock*1.07+row*71.);
+        float u=st.x+.018*sway+.01*sin(clock*1.53+row*35.+st.x*15.);
+        float light=texture2D(openings,vec2(u,row)).a;
+        float m=smoothstep(.01,.27,st.y)*(1.-smoothstep(.38,1.,st.y));
+        m*=smoothstep(.0,.11,min(st.x,1.-st.x));
+        m*=.86+.14*sin(clock*.81+st.y*6.+st.x*4.+row*82.);
+        gl_FragColor=vec4(lightTint,power*visibility*light*m);
+        #include <colorspace_fragment>
+      }`
+  });
+  streaks.forceSinglePass=true;
+  const shafts=[{g:new T.PlaneGeometry(1,1,1,6),m:'shaft',far:true}];
+  function draw(x,z,quality,dist,see,occluded,day,clock,source,cloud){
+    sunVec.value.copy(source.key);
+    const fire=source.heat*day;
+    streaks.uniforms.lightTint.value.set(.31+.69*day,.6+.32*day-.36*fire,1.-.27*day-.51*fire);
+    streaks.uniforms.power.value=source.clear**2*source.energy*(.177+.118*fire-.038*day);
+    tint.value.setRGB(.064+day*1.22+fire*.79,.135+day*1.08-fire*.73,.315+day*.77-fire*.89).multiplyScalar(1-cloud*.38);
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
     const air=G.state.ride;
@@ -796,8 +887,13 @@ Dolina.grove = function(K,G,L){
     };
     for(const tree of trees){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
-      if(G.state.harvested[o.id]||!see(u,v,3.7))continue;
+      if(G.state.harvested[o.id])continue;
       const d=(u-x)**2+(v-z)**2;
+      if(o.type==='tree'&&!o.snag&&!o.frost&&!air&&!G.lore.look&&d<529&&yaw<1.46&&streaks.uniforms.power.value>.006){
+        const fadeOut=1-K.ease(169,529,d);
+        add(shafts,u,h,v,0,size,(conifer?4.63:3.85)*size,(tree.alpha??1)*fadeOut)
+      }
+      if(!see(u,v,3.7))continue;
       if(o.type==='tree'){
         // Cull the crown, trunk, undergrowth and contact shadow together.
         if(o.snag||o.frost){

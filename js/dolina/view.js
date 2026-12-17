@@ -16,6 +16,9 @@ Dolina.start=function(G){
   const {ease,sat,V,add,color}=K,light=new T.DirectionalLight(0xffe6c1,2.1);
   const hemi=new T.HemisphereLight(0xdce9ff,0xb49571,1.42),fire=new T.PointLight(0xff922e,0,7.6,1.7);
   const sun=new V(),projected=new V(),forward=new V(),look=new V();
+  // One moving key light and one shadow atlas. Both celestial bodies keep their
+  // own position through twilight, when direct illumination is weakest.
+  const skyLight={solar:new V(),lunar:new V(),key:sun,heat:0,clear:1,energy:1,day:1};
   scene.add(light,light.target,hemi,fire);
   for(const l of [light,hemi,fire])l.layers.enable(1);
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -508,18 +511,28 @@ Dolina.start=function(G){
     snowMix+=(snowy-snowMix)*fade;
     rainMix+=((shower?1-snowy:0)-rainMix)*fade;
     squall+=((G.weather==='storm'?1:0)-squall)*fade;
-    sun.set(-.37*cos(arc)+.64*sin(arc),.167+.371*abs(sin(arc)),-1+.55*sin(arc)).normalize();
-    const dusk=1-ease(.02,.62,abs(sin(arc)));
+    const solarHeight=sin(arc),east=cos(arc);
+    const dusk=1-ease(.02,.62,abs(solarHeight));
+    const amber=(1-ease(.12,.78,abs(solarHeight)))*(.83+.17*east);
+    const clear=1-cloud*.91,heat=amber*clear;
+    const handoff=ease(-.207,.042,solarHeight);
+    // Keep a low azimuth at dawn. The night arc runs from east to west too.
+    skyLight.solar.set(.79*east,.32+.65*solarHeight,-1+.27*solarHeight).normalize();
+    skyLight.lunar.set(-.79*east-.13,.303-.137*solarHeight,-1).normalize();
+    sun.copy(skyLight.lunar).lerp(skyLight.solar,handoff).normalize();
+    const direct=1-3.68*handoff*(1-handoff);
+    Object.assign(skyLight,{heat,clear,energy:direct,day});
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
-    light.color.set(0xa6c8ff).lerp(color(0xfff8ec).lerp(color(0xffaa53),dusk),day);
-    light.intensity=indoor?1.12:(.43+day*3.47)*(1-cloud*.83);
-    hemi.color.set(0x7794bc).lerp(color(0xe0eaff),day);
-    hemi.intensity=indoor?1.94:.84+day*.8+cloud*.39;
+    light.color.set(0x9bbfff).lerp(color(0xfffaf0).lerp(color(0xff6329),heat),handoff);
+    light.intensity=(1.03+day*3.13+1.4*heat*day)*direct*(1-cloud*.89);
+    hemi.color.set(0x668ac5).lerp(color(0xdce9ff).lerp(color(0xff956b),heat),day);
+    hemi.groundColor.set(0x44567e).lerp(color(0xb49571).lerp(color(0xd16338),heat),day);
+    hemi.intensity=.78+day*.87+cloud*.35;
     if(indoor){
-      light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
+      hemi.groundColor.set(0xb49571);light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
       hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
     }
-    scene.fog.color.set(0x172b3b).lerp(color(0x83998d).lerp(color(0xd0a47e),dusk*.52),day).lerp(color(0x758890),cloud*(.16+.42*day));
+    scene.fog.color.set(0x203758).lerp(color(0x8c9f96).lerp(color(0xff7946),heat),day).lerp(color(0x758890),cloud*(.12+.4*day));
     const range=ride||vista?flightRange():viewRange;
     horizon=range;K.horizon.value=indoor?500:range;
     // The morning bank lifts by 9.30. Keep local bog mist and storm visibility.
@@ -537,7 +550,7 @@ Dolina.start=function(G){
     scene.fog.density=density;
     airTint.lerp(scene.fog.color,fade);scene.fog.color.copy(airTint);
     scene.background=indoor?color(maze?0x0d141a:0x2e2119):scene.fog.color;
-    land.update(camera,sun,day,cloud,indoor,range);
+    land.update(camera,skyLight,day,cloud,indoor,range);
     const nearestFire=indoor?null:buildings.fires.find(([u,h,v])=>hypot(x-u,z-v)<8);
     if(!menu&&!G.map&&!bagOpen()){
       if(rainMix>.11&&clock>rainAt){GameAudio.play('rain');rainAt=clock+.38+(1-rainMix)*.58}
@@ -555,14 +568,17 @@ Dolina.start=function(G){
     }else if(indoor&&!maze){
       const {fireX,fireZ}=G.lore.plan();
       fire.position.set(fireX,1.35,fireZ+1.03);fire.intensity=10.6+cos(clock*9)*.86
-    }else if(indoor||day<.55){fire.position.set(x+.38,y+1.46,z+.5);fire.intensity=indoor?4.8:3.3}
+    }else if(indoor||day<.72){
+      fire.position.set(x+.38,y+1.46,z+.5);
+      fire.intensity=indoor?4.8:1.55*(1-ease(.07,.72,day))
+    }
     else fire.intensity=0;
     K.begin();const rooms=indoor?buildings.interior(g.scene,clock,camera.position,occluded):null;
     if(!indoor){
       tracked=G.questTarget();
       scenery.world(see,clock,actor,dt,occluded);extra.world(see,clock);
       frontier.draw(x,z,camera,see,occluded,clock,quality,day);
-      plants.draw(x,z,quality,range,see,occluded,day,clock,sun,cloud);buildings.draw(see,occluded,clock,ride?0:quality,day,dusk,camera.position,cloud);
+      plants.draw(x,z,quality,range,see,occluded,day,clock,skyLight,cloud);buildings.draw(see,occluded,clock,ride?0:quality,day,dusk,camera.position,cloud);
       for(const group of [G.npcs,G.enemies])for(const o of group){
         if(o.dead)continue;
         const u=o.x/32,v=o.y/32,d=hypot(u-x,v-z);
@@ -664,7 +680,7 @@ Dolina.start=function(G){
     if(renderer.shadowMap.needsUpdate)shadowAt=now;
     renderer.info.reset();
     land.reflectWater(renderer,camera,ride?0:quality,x,z,now);
-    optics.draw(scene,camera,quality,sun,day,dusk,cloud,indoor);
+    optics.draw(scene,camera,quality,skyLight,indoor,ride?null:shadow,K.time.value);
     if(!indoor)atmosphere(x,z,day);
     sparks();
     if(ride?.touch&&ride.phase==='land'){
