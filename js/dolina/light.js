@@ -53,7 +53,7 @@ Dolina.light=function(T,renderer){
       float z=min(22.,zAt(p));
       float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
       float forward=max(0.,dot(normalize(ray),key));
-      float phase=.09+.28*forward*forward+.63*pow(forward,8.);
+      float phase=.055+.32*forward*forward+.425*pow(forward,6.);
       float intensity=0.;
       if(hasAtlas>.5){
         vec3 a=(toShadow*vec4(eye,1.)).xyz;
@@ -77,9 +77,9 @@ Dolina.light=function(T,renderer){
         }
         intensity=phase*volume*stride*.052;
       }
-      // A narrower glint between actual sky gaps. This also supplies a light
-      // fallback during flight and in the absence of a cached shadow map.
-      if(sunUV.z>0.&&forward>.49){
+      // During flight there is no local shadow atlas. Use only partial sky
+      // openings here so looking directly into clear sky adds no second halo.
+      else if(sunUV.z>0.&&forward>.49){
         vec2 delta=sunUV.xy-p;
         float light=0.;
         for(int i=0;i<12;i++){
@@ -88,9 +88,10 @@ Dolina.light=function(T,renderer){
           float visibility=smoothstep(104.,186.,zAt(pos));
           light+=visibility*(1.-r*.77);
         }
-        float radial=light*.135;
+        float gap=clamp(light/(12.-.77*(5.5+seed)),0.,1.);
+        float radial=4.*gap*(1.-gap);
         float facing=pow(forward,7.);
-        intensity+=radial*facing*sunUV.z*smoothstep(.8,8.,z)*mix(.47,.22,hasAtlas);
+        intensity+=radial*facing*sunUV.z*smoothstep(.8,8.,z)*.23;
       }
       gl_FragColor=vec4(sqrt(clamp(intensity*strength,0.,1.)),z/22.,0.,1.);
     }`,{fromClip:{value:fromClip},toShadow:{value:toShadow},eye:{value:origin},key:{value:key},
@@ -204,8 +205,8 @@ Dolina.light=function(T,renderer){
     sunUV.copy(origin).addScaledVector(key,100).project(camera).multiplyScalar(.5).addScalar(.5);
     const outside=Math.max(0,Math.abs(sunUV.x-.5)-.49,Math.abs(sunUV.y-.5)-.49);
     sunUV.z=facing<.25?0:Math.max(0,1-outside*4.5);
-    common.strength.value=indoor?0:energy*clear*clear*(.67+.33*heat);
-    shaftColor.set(.048+.275*day+.35*heat*day,.112+.152*day-.066*heat*day,.254-.085*day-.118*heat*day);
+    common.strength.value=indoor?0:energy*clear*clear*(.15+.065*day+.125*heat*day);
+    shaftColor.set(.059+.242*day+.18*heat*day,.112+.152*day-.024*heat*day,.219-.05*day-.063*heat*day);
     common.day.value=day;common.warmth.value=indoor?0:heat*day;common.outdoor.value=indoor?0:1;
     try{
       renderer.setRenderTarget(frame);renderer.render(scene,camera);

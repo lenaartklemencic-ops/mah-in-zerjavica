@@ -523,16 +523,16 @@ Dolina.start=function(G){
     const direct=1-3.68*handoff*(1-handoff);
     Object.assign(skyLight,{heat,clear,energy:direct,day});
     light.position.set(x,y,z).addScaledVector(sun,31);light.target.position.set(x,y,z);
-    light.color.set(0x9bbfff).lerp(color(0xfffaf0).lerp(color(0xff6329),heat),handoff);
-    light.intensity=(1.03+day*3.13+1.4*heat*day)*direct*(1-cloud*.89);
-    hemi.color.set(0x668ac5).lerp(color(0xdce9ff).lerp(color(0xff956b),heat),day);
-    hemi.groundColor.set(0x44567e).lerp(color(0xb49571).lerp(color(0xd16338),heat),day);
+    light.color.set(0x9bbfff).lerp(color(0xfffaf0).lerp(color(0xff8848),heat),handoff);
+    light.intensity=(1.03+day*2.93+.47*heat*day)*direct*(1-cloud*.89);
+    hemi.color.set(0x668ac5).lerp(color(0xdce9ff).lerp(color(0xffb486),heat),day);
+    hemi.groundColor.set(0x44567e).lerp(color(0xb49571).lerp(color(0xca784d),heat),day);
     hemi.intensity=.78+day*.87+cloud*.35;
     if(indoor){
       hemi.groundColor.set(0xb49571);light.color.set(maze?0x99b3ce:0xffc383);hemi.color.set(maze?0x7d99b3:0xf8d9b2);
       hemi.intensity=maze?1.17:1.55;light.intensity=maze?.73:1.12
     }
-    scene.fog.color.set(0x203758).lerp(color(0x8c9f96).lerp(color(0xff7946),heat),day).lerp(color(0x758890),cloud*(.12+.4*day));
+    scene.fog.color.set(0x203758).lerp(color(0x8c9f96).lerp(color(0xe29264),heat),day).lerp(color(0x758890),cloud*(.12+.4*day));
     const range=ride||vista?flightRange():viewRange;
     horizon=range;K.horizon.value=indoor?500:range;
     // The morning bank lifts by 9.30. Keep local bog mist and storm visibility.

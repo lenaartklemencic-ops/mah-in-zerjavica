@@ -233,14 +233,14 @@ Dolina.land = function (K,G,scene) {
       vec3 zenith=mix(vec3(.018,.04,.113),mix(noon,vec3(.39,.245,.391),heat),day);
       vec3 c=mix(haze,zenith,smoothstep(.0,.64,alt));
       float ribbon=exp(-19.*(alt-.21)*(alt-.21))*heat*day;
-      c=mix(c,vec3(1.,.317,.151),ribbon*(.28+.58*cosS));
+      c=mix(c,vec3(1.,.317,.151),ribbon*(.15+.46*cosS));
       float r=length(n-sun);
       vec3 warm=mix(vec3(1.,.945,.84),vec3(1.,.506,.18),dusk);
       // A soft solar disc behind two drifting layers. Shafts depend on canopy depth.
-      float scatter=.26*exp(-4.3*r)+.46*exp(-14.*r)+.28*exp(-46.*r);
+      float scatter=.14*exp(-4.3*r)+.31*exp(-14.*r)+.3*exp(-46.*r);
       c+=warm*scatter*day*(1.-cloud*.93);
       float apparent=.023+.009*heat;
-      c=mix(c,vec3(1.5,1.29,1.08),day*(1.-cloud)*(1.-smoothstep(apparent-.002,apparent+.002,r)));
+      c=mix(c,vec3(1.18,1.086,.976),day*(1.-cloud)*(1.-smoothstep(apparent-.002,apparent+.002,r)));
       vec2 drift=clock*vec2(.018,-.0052);
       vec2 p=n.xz*vec2(1.59,2.1)/(alt+.16)+drift;
       float bank=noise(p*.61);
@@ -282,7 +282,7 @@ Dolina.land = function (K,G,scene) {
       float radius=md/.053;
       float maria=smoothstep(.38,.76,noise(lunar*4.4)+.19*noise(lunar*13.)+.055*noise(lunar*29.));
       float limb=sqrt(max(0.,1.-radius*radius));
-      c+=moonlight*vec3(.4,.61,.985)*(.33*exp(-radius*.27)+.51*exp(-abs(radius-1.)*2.7));
+      c+=moonlight*vec3(.4,.61,.985)*(.19*exp(-radius*.32)+.24*exp(-abs(radius-1.)*2.1));
       vec3 disc=vec3(.921,1.014,1.115)*(.883+.25*limb-.148*maria-.03*lunar.x);
       c=mix(c,disc,moonlight*(1.-smoothstep(.96,1.012,radius)));
       gl_FragColor=sRGBTransferEOTF(vec4(mix(haze,c,smoothstep(.0,.115,alt)),1.));
@@ -557,7 +557,7 @@ Dolina.grove = function(K,G,L){
         transformed.x+=sin(clock*1.72+stem.x*.83+stem.z*.73+position.y*1.6)*${wind}*max(0.,position.y);
         vec3 N=normalize(mat3(instanceMatrix)*normal+vec3(.2,2.1,.19));
         float scatter=max(0.,dot(normalize(cameraPosition-stem),-sunVec));
-        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.42*scatter*scatter*scatter);
+        vColor.rgb*=canopy*(.72+.48*max(0.,dot(N,sunVec))+.24*scatter*scatter*scatter);
       `)
     };
     m.customProgramCacheKey=()=>key+'-leaf'
@@ -804,18 +804,19 @@ Dolina.grove = function(K,G,L){
   }
   const {WH,WW}=G;
   const winter=Dolina.winterTrees(K,fan);
-  // Translucent air below the canopy. Each selected crown carries one cluster of
+  // Eco only. On higher tiers the shadow pass already resolves these gaps.
+  // Each selected crown carries one cluster of
   // narrow openings. Anchor its top in the world and project the foot along the
   // current solar/lunar vector. Scene depth clips out every intervening trunk.
   const breaks=canvas(256,64,c=>{
     const dice=rand(7116);
     for(let i=0;i<16;i++){
       const centre=105+dice()*46;
-      for(let j=0;j<12;j++){
+      for(let j=0;j<5;j++){
         const at=j?centre+dice()*151-75:centre;
-        const w=j?2+dice()**2*24:26+dice()*21;
+        const w=j?12+dice()**2*25:32+dice()*24;
         const gradient=c.createLinearGradient(at-w,0,at+w,0);
-        const a=j?.12+dice()*.63:.88;
+        const a=j?.08+dice()*.32:.63;
         gradient.addColorStop(0,'rgba(255,255,255,0)');
         gradient.addColorStop(.5,'rgba(255,255,255,'+a+')');
         gradient.addColorStop(1,'rgba(255,255,255,0)');
@@ -873,8 +874,8 @@ Dolina.grove = function(K,G,L){
     sunVec.value.copy(source.key);
     const fire=source.heat*day;
     streaks.uniforms.lightTint.value.set(.31+.69*day,.6+.32*day-.36*fire,1.-.27*day-.51*fire);
-    streaks.uniforms.power.value=source.clear**2*source.energy*(.177+.118*fire-.038*day);
-    tint.value.setRGB(.064+day*1.22+fire*.79,.135+day*1.08-fire*.73,.315+day*.77-fire*.89).multiplyScalar(1-cloud*.38);
+    streaks.uniforms.power.value=source.clear**2*source.energy*(.027+.027*fire+.012*day);
+    tint.value.setRGB(.064+day*1.22+fire*.39,.135+day*1.08-fire*.47,.315+day*.77-fire*.59).multiplyScalar(1-cloud*.38);
     materials.moon.opacity=(1-day)*(.73+.121*sin(clock*2.7));
     if(abs(lastX-x)>3||abs(lastZ-z)>3||oldCount!==G.resources.length||lastD!==dist)refresh(x,z,dist);
     const air=G.state.ride;
@@ -889,8 +890,8 @@ Dolina.grove = function(K,G,L){
       const {o,u,v,h,yaw,size,conifer,tone}=tree;
       if(G.state.harvested[o.id])continue;
       const d=(u-x)**2+(v-z)**2;
-      if(o.type==='tree'&&!o.snag&&!o.frost&&!air&&!G.lore.look&&d<529&&yaw<1.46&&streaks.uniforms.power.value>.006){
-        const fadeOut=1-K.ease(169,529,d);
+      if(quality===0&&o.type==='tree'&&!o.snag&&!o.frost&&!air&&!G.lore.look&&d<324&&yaw<.53&&streaks.uniforms.power.value>.006){
+        const fadeOut=1-K.ease(81,324,d);
         add(shafts,u,h,v,0,size,(conifer?4.63:3.85)*size,(tree.alpha??1)*fadeOut)
       }
       if(!see(u,v,3.7))continue;
